@@ -1,0 +1,255 @@
+<robot name="stair_climber" version="1.0">
+  <joint name="left_hip_joint" type="revolute">
+    <limit lower="-3.14000" upper="3.14000" effort="0.00000" velocity="0.00000"/>
+    <origin rpy="-3.14159 -1.57080 0.00000" xyz="0.00935 -0.06228 0.01084"/>
+    <parent link="base_link"/>
+    <child link="left_hip_link"/>
+    <axis xyz="0.00000 0.00000 1.00000"/>
+  </joint>
+  <joint name="left_femur_servo_fixed" type="fixed">
+    <origin rpy="-2.83639 1.57080 -1.26559" xyz="0.00021 0.02388 0.04249"/>
+    <parent link="left_hip_link"/>
+    <child link="left_femur_servo_link"/>
+    <axis xyz="0.00000 0.00000 1.00000"/>
+  </joint>
+  <joint name="left_femur_joint" type="revolute">
+    <limit lower="-3.14000" upper="3.14000" effort="0.00000" velocity="0.00000"/>
+    <origin rpy="0.00000 -0.00000 0.00000" xyz="0.00055 0.00006 0.00024"/>
+    <parent link="left_femur_servo_link"/>
+    <child link="left_femur_link"/>
+    <axis xyz="0.00000 0.00000 1.00000"/>
+  </joint>
+  <joint name="left_tibia_joint" type="revolute">
+    <limit lower="-3.14000" upper="3.14000" effort="0.00000" velocity="0.00000"/>
+    <origin rpy="3.14159 -0.00000 0.00000" xyz="-0.01307 0.11536 0.00397"/>
+    <parent link="left_femur_link"/>
+    <child link="left_tibia_link"/>
+    <axis xyz="0.00000 0.00000 1.00000"/>
+  </joint>
+  <joint name="right_hip_joint" type="revolute">
+    <limit lower="-3.14000" upper="3.14000" effort="0.00000" velocity="0.00000"/>
+    <origin rpy="3.14159 -1.57080 0.00000" xyz="0.00934 0.06233 0.00989"/>
+    <parent link="base_link"/>
+    <child link="right_hip_link"/>
+    <axis xyz="0.00000 0.00000 1.00000"/>
+  </joint>
+  <joint name="right_femur_fixed" type="fixed">
+    <origin rpy="-1.57082 1.56724 3.14157" xyz="0.00019 -0.02465 0.04194"/>
+    <parent link="right_hip_link"/>
+    <child link="right_femur_servo_link"/>
+    <axis xyz="0.00000 0.00000 1.00000"/>
+  </joint>
+  <joint name="right_femur_joint" type="revolute">
+    <limit lower="-3.14000" upper="3.14000" effort="0.00000" velocity="0.00000"/>
+    <origin rpy="-0.00000 -0.00000 0.00356" xyz="-0.00026 0.00020 0.00124"/>
+    <parent link="right_femur_servo_link"/>
+    <child link="right_femur_link"/>
+    <axis xyz="0.00000 0.00000 1.00000"/>
+  </joint>
+  <joint name="right_tibia_joint" type="revolute">
+    <limit lower="-3.14000" upper="3.14000" effort="0.00000" velocity="0.00000"/>
+    <origin rpy="-3.14159 0.00000 0.00000" xyz="-0.01297 -0.11481 0.00254"/>
+    <parent link="right_femur_link"/>
+    <child link="right_tibia_link"/>
+    <axis xyz="0.00000 0.00000 1.00000"/>
+  </joint>
+  <link name="base_link">
+    <collision name="base_collision">
+      <origin rpy="-1.56587 -0.00000 -0.00000" xyz="0.00000 -0.00000 0.00000"/>
+      <geometry>
+        <mesh filename="../meshes/dae/Pieza_Simetrica.dae" scale="1.00000 1.00000 1.00000"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <inertia ixx="0.00099" ixy="-0.00060" ixz="-0.00013" iyy="0.00093" iyz="-0.00013" izz="0.00178"/>
+      <origin rpy="0.00000 0.00000 0.00000" xyz="0.00721 0.00383 -0.00081"/>
+      <mass value="0.27500"/>
+    </inertial>
+    <visual name="base">
+      <material name="Pieza_Simetrica"/>
+      <origin rpy="-1.56587 0.00000 -0.00000" xyz="0.00000 -0.00000 0.00000"/>
+      <geometry>
+        <mesh filename="../meshes/dae/Pieza_Simetrica.dae" scale="1.00000 1.00000 1.00000"/>
+      </geometry>
+    </visual>
+  </link>
+  <link name="left_hip_link">
+    <collision name="left_hip_collision">
+      <origin rpy="-2.83639 1.57080 -1.26559" xyz="-0.01074 -0.00074 -0.01967"/>
+      <geometry>
+        <mesh filename="../meshes/dae/left_hip_servo001.dae" scale="1.00000 1.00000 1.00000"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <inertia ixx="0.00001" ixy="0.00000" ixz="0.00000" iyy="0.00002" iyz="0.00000" izz="0.00001"/>
+      <origin rpy="0.00000 0.00000 0.00000" xyz="-0.01071 -0.00074 -0.01969"/>
+      <mass value="0.04500"/>
+    </inertial>
+    <visual name="left_hip">
+      <material name="Solid039"/>
+      <origin rpy="-1.57080 1.57080 0.00000" xyz="-0.01074 -0.00074 -0.01967"/>
+      <geometry>
+        <mesh filename="../meshes/dae/left_hip_servo001.dae" scale="1.00000 1.00000 1.00000"/>
+      </geometry>
+    </visual>
+  </link>
+  <link name="left_femur_servo_link">
+    <collision name="left_femur_servo_collision">
+      <origin rpy="3.14159 0.00000 -0.00000" xyz="0.01380 0.00000 -0.02125"/>
+      <geometry>
+        <mesh filename="../meshes/dae/Pieza_Simetrica.002.dae" scale="1.00000 1.00000 1.00000"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <inertia ixx="0.00001" ixy="-0.00000" ixz="0.00000" iyy="0.00001" iyz="0.00000" izz="0.00001"/>
+      <origin rpy="0.00000 0.00000 0.00000" xyz="0.01297 0.00012 -0.02180"/>
+      <mass value="0.04500"/>
+    </inertial>
+    <visual name="left_femur_servo">
+      <material name="Pieza_Simetrica"/>
+      <origin rpy="3.14159 -0.00000 -0.00000" xyz="0.01380 0.00000 -0.02125"/>
+      <geometry>
+        <mesh filename="../meshes/dae/Pieza_Simetrica.002.dae" scale="1.00000 1.00000 1.00000"/>
+      </geometry>
+    </visual>
+  </link>
+  <link name="left_femur_link">
+    <collision name="left_femur_collision">
+      <origin rpy="-3.13667 -0.00000 -1.88988" xyz="-0.00355 0.03554 0.02144"/>
+      <geometry>
+        <mesh filename="../meshes/dae/left_femur_servo_horn001.dae" scale="1.00000 1.00000 1.00000"/>
+      </geometry>
+    </collision>
+    <visual name="left_femur">
+      <material name="Solid025"/>
+      <origin rpy="-3.13667 -0.00000 -1.88988" xyz="-0.00355 0.03554 0.02144"/>
+      <geometry>
+        <mesh filename="../meshes/dae/left_femur_servo_horn001.dae" scale="1.00000 1.00000 1.00000"/>
+      </geometry>
+    </visual>
+  </link>
+  <link name="left_tibia_link">
+    <collision name="left_tibia_collision">
+      <origin rpy="0.00493 -0.00000 1.94042" xyz="-0.00008 -0.00017 -0.00000"/>
+      <geometry>
+        <mesh filename="../meshes/dae/left_tibia001.dae" scale="1.00000 1.00000 1.00000"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <inertia ixx="0.00002" ixy="0.00000" ixz="0.00001" iyy="0.00003" iyz="-0.00000" izz="0.00001"/>
+      <origin rpy="0.00000 0.00000 0.00000" xyz="0.02251 -0.03795 -0.00661"/>
+      <mass value="0.01200"/>
+    </inertial>
+    <visual name="left_tibia">
+      <material name="Solid028"/>
+      <origin rpy="0.00493 -0.00000 1.94042" xyz="-0.00008 -0.00017 -0.00000"/>
+      <geometry>
+        <mesh filename="../meshes/dae/left_tibia001.dae" scale="1.00000 1.00000 1.00000"/>
+      </geometry>
+    </visual>
+  </link>
+  <link name="right_hip_link">
+    <collision name="right_hip_collision">
+      <origin rpy="-1.57080 1.57080 0.00000" xyz="-0.01131 -0.00000 -0.02009"/>
+      <geometry>
+        <mesh filename="../meshes/dae/right_hip_servo.dae" scale="1.00000 1.00000 1.00000"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <inertia ixx="0.00001" ixy="0.00000" ixz="0.00000" iyy="0.00002" iyz="-0.00000" izz="0.00001"/>
+      <origin rpy="0.00000 0.00000 0.00000" xyz="-0.01078 0.00002 -0.01962"/>
+      <mass value="0.04500"/>
+    </inertial>
+    <visual name="right_hip">
+      <material name="Solid002"/>
+      <origin rpy="-0.40269 1.57080 1.16318" xyz="-0.01131 -0.00000 -0.02009"/>
+      <geometry>
+        <mesh filename="../meshes/dae/right_hip_servo.dae" scale="1.00000 1.00000 1.00000"/>
+      </geometry>
+    </visual>
+  </link>
+  <link name="right_femur_servo_link">
+    <collision name="right_femur_servo_collision">
+      <origin rpy="0.00000 -0.00000 0.00356" xyz="0.01351 0.00005 -0.02148"/>
+      <geometry>
+        <mesh filename="../meshes/dae/right_femur_servo.dae" scale="1.00000 1.00000 1.00000"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <inertia ixx="0.00001" ixy="-0.00000" ixz="0.00000" iyy="0.00001" iyz="-0.00000" izz="0.00001"/>
+      <origin rpy="0.00000 0.00000 0.00000" xyz="0.01279 -0.00007 -0.02207"/>
+      <mass value="0.04500"/>
+    </inertial>
+    <visual name="right_femur_servo">
+      <material name="Solid001"/>
+      <origin rpy="-0.00000 -0.00000 0.00356" xyz="0.01351 0.00005 -0.02148"/>
+      <geometry>
+        <mesh filename="../meshes/dae/right_femur_servo.dae" scale="1.00000 1.00000 1.00000"/>
+      </geometry>
+    </visual>
+  </link>
+  <link name="right_femur_link">
+    <collision name="right_femur_collision">
+      <origin rpy="0.00493 -0.00000 0.93249" xyz="-0.00331 -0.03439 0.01990"/>
+      <geometry>
+        <mesh filename="../meshes/dae/right_femur_2.dae" scale="1.00000 1.00000 1.00000"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <inertia ixx="0.00004" ixy="0.00000" ixz="-0.00000" iyy="0.00003" iyz="0.00000" izz="0.00001"/>
+      <origin rpy="0.00000 0.00000 0.00000" xyz="-0.00321 -0.03506 0.01480"/>
+      <mass value="0.02275"/>
+    </inertial>
+    <visual name="right_femur">
+      <material name="Solid005"/>
+      <origin rpy="0.00493 0.00000 0.93249" xyz="-0.00331 -0.03439 0.01990"/>
+      <geometry>
+        <mesh filename="../meshes/dae/right_femur_2.dae" scale="1.00000 1.00000 1.00000"/>
+      </geometry>
+    </visual>
+  </link>
+  <link name="right_tibia_link">
+    <collision name="right_tibia_collision">
+      <origin rpy="-3.13667 -0.00000 -0.65850" xyz="-0.00070 -0.00063 0.00027"/>
+      <geometry>
+        <mesh filename="../meshes/dae/right_tibia.dae" scale="1.00000 1.00000 1.00000"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <inertia ixx="0.00002" ixy="-0.00000" ixz="0.00001" iyy="0.00003" iyz="0.00000" izz="0.00001"/>
+      <origin rpy="0.00000 0.00000 0.00000" xyz="0.02243 0.03790 -0.00651"/>
+      <mass value="0.01200"/>
+    </inertial>
+    <visual name="right_tibia">
+      <material name="Solid009"/>
+      <origin rpy="-3.13667 -0.00000 -0.65850" xyz="-0.00070 -0.00063 0.00027"/>
+      <geometry>
+        <mesh filename="../meshes/dae/right_tibia.dae" scale="1.00000 1.00000 1.00000"/>
+      </geometry>
+    </visual>
+  </link>
+  <material name="Pieza_Simetrica">
+    <color rgba="0.44706 0.47451 0.50196 1.00000"/>
+  </material>
+  <material name="Solid001">
+    <color rgba="0.62745 0.62745 0.62745 1.00000"/>
+  </material>
+  <material name="Solid002">
+    <color rgba="0.62745 0.62745 0.62745 1.00000"/>
+  </material>
+  <material name="Solid005">
+    <color rgba="0.62745 0.62745 0.62745 1.00000"/>
+  </material>
+  <material name="Solid009">
+    <color rgba="0.62745 0.62745 0.62745 1.00000"/>
+  </material>
+  <material name="Solid025">
+    <color rgba="0.62745 0.62745 0.62745 1.00000"/>
+  </material>
+  <material name="Solid028">
+    <color rgba="0.62745 0.62745 0.62745 1.00000"/>
+  </material>
+  <material name="Solid039">
+    <color rgba="0.62745 0.62745 0.62745 1.00000"/>
+  </material>
+</robot>

@@ -1,0 +1,187 @@
+<?xml version="1.0"?>
+<robot name="escalera_18cm">
+  <!-- Escalera estática para PyBullet. Unidades SI: metros y kilogramos. -->
+  <!-- 6 escalones; altura por contrahuella: 0.18 m; huella: 0.28 m; ancho: 1.00 m. -->
+  <link name="base_link">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.001"/>
+      <inertia ixx="0.000001" ixy="0" ixz="0" iyy="0.000001" iyz="0" izz="0.000001"/>
+    </inertial>
+  </link>
+  <link name="escalon_1">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="1.0"/>
+      <inertia ixx="0.01" ixy="0" ixz="0" iyy="0.01" iyz="0" izz="0.01"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.280 1.000 0.180"/>
+      </geometry>
+      <material name="gris">
+        <color rgba="0.55 0.58 0.62 1"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.280 1.000 0.180"/>
+      </geometry>
+    </collision>
+  </link>
+<joint name="fijacion_1" type="fixed">
+    <parent link="marco_girado"/>
+    <child link="escalon_1"/>
+    <origin xyz="0.140 0 0.090" rpy="0 0 0"/>
+  </joint>
+  <link name="escalon_2">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="1.0"/>
+      <inertia ixx="0.01" ixy="0" ixz="0" iyy="0.01" iyz="0" izz="0.01"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.280 1.000 0.360"/>
+      </geometry>
+      <material name="gris">
+        <color rgba="0.55 0.58 0.62 1"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.280 1.000 0.360"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <link name="marco_girado">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.001"/>
+      <inertia ixx="0.000001" ixy="0" ixz="0" iyy="0.000001" iyz="0" izz="0.000001"/>
+    </inertial>
+  </link>
+  <joint name="giro_escalera" type="fixed">
+    <parent link="base_link"/>
+    <child link="marco_girado"/>
+    <origin xyz="0 0 0" rpy="0 0 1.57079632679"/>
+  </joint>
+  <joint name="fijacion_2" type="fixed">
+    <parent link="marco_girado"/>
+    <child link="escalon_2"/>
+    <origin xyz="0.420 0 0.180" rpy="0 0 0"/>
+  </joint>
+  <link name="escalon_3">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="1.0"/>
+      <inertia ixx="0.01" ixy="0" ixz="0" iyy="0.01" iyz="0" izz="0.01"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.280 1.000 0.540"/>
+      </geometry>
+      <material name="gris">
+        <color rgba="0.55 0.58 0.62 1"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.280 1.000 0.540"/>
+      </geometry>
+    </collision>
+  </link>
+  <joint name="fijacion_3" type="fixed">
+    <parent link="marco_girado"/>
+    <child link="escalon_3"/>
+    <origin xyz="0.700 0 0.270" rpy="0 0 0"/>
+  </joint>
+  <link name="escalon_4">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="1.0"/>
+      <inertia ixx="0.01" ixy="0" ixz="0" iyy="0.01" iyz="0" izz="0.01"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.280 1.000 0.720"/>
+      </geometry>
+      <material name="gris">
+        <color rgba="0.55 0.58 0.62 1"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.280 1.000 0.720"/>
+      </geometry>
+    </collision>
+  </link>
+  <joint name="fijacion_4" type="fixed">
+    <parent link="marco_girado"/>
+    <child link="escalon_4"/>
+    <origin xyz="0.980 0 0.360" rpy="0 0 0"/>
+  </joint>
+  <link name="escalon_5">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="1.0"/>
+      <inertia ixx="0.01" ixy="0" ixz="0" iyy="0.01" iyz="0" izz="0.01"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.280 1.000 0.900"/>
+      </geometry>
+      <material name="gris">
+        <color rgba="0.55 0.58 0.62 1"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.280 1.000 0.900"/>
+      </geometry>
+    </collision>
+  </link>
+  <joint name="fijacion_5" type="fixed">
+    <parent link="marco_girado"/>
+    <child link="escalon_5"/>
+    <origin xyz="1.260 0 0.450" rpy="0 0 0"/>
+  </joint>
+  <link name="escalon_6">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="1.0"/>
+      <inertia ixx="0.01" ixy="0" ixz="0" iyy="0.01" iyz="0" izz="0.01"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.450 1.000 1.080"/>
+      </geometry>
+      <material name="gris">
+        <color rgba="0.55 0.58 0.62 1"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.450 1.000 1.080"/>
+      </geometry>
+    </collision>
+  </link>
+  <joint name="fijacion_6" type="fixed">
+    <parent link="marco_girado"/>
+    <child link="escalon_6"/>
+    <origin xyz="1.625 0 0.540" rpy="0 0 0"/>
+  </joint>
+</robot>
