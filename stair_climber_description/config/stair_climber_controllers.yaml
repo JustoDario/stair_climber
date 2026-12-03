@@ -1,0 +1,25 @@
+controller_manager:
+  ros__parameters:
+    update_rate: 100  # Hz
+
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+
+    legs_controller:
+      type: joint_trajectory_controller/JointTrajectoryController
+
+legs_controller:
+  ros__parameters:
+    joints:
+      - left_hip_joint
+      - left_femur_joint
+      - left_tibia_joint
+      - right_hip_joint
+      - right_femur_joint
+      - right_tibia_joint
+    command_interfaces:
+      - position
+    state_interfaces:
+      - position
+      - velocity
+    allow_nonzero_velocity_at_trajectory_end: true

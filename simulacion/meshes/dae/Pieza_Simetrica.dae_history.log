@@ -1,3 +1,0 @@
-Instantiated with filepath=None->None, scale=[1.0, 0.9999999403953552, 0.9999999403953552], mesh=<bpy_struct, Mesh("Pieza_Simetrica") at 0x75c089bc3d20>, meshname=Pieza_Simetrica, material=None, mesh_orientation=None
-->trying export of <bpy_struct, Mesh("Pieza_Simetrica") at 0x75c089bc3d20> to /home/justo/Escritorio/Modelado/3d/calleja/calleja_robot/meshes/dae/Pieza_Simetrica.dae
-->wrote dae to /home/justo/Escritorio/Modelado/3d/calleja/calleja_robot/meshes/dae/Pieza_Simetrica.dae from bpy_types.Mesh

@@ -1,0 +1,13 @@
+# Registro de contribuciones
+
+Base para el informe de autoevaluación (la rúbrica exige ≥250 caracteres de justificación por
+miembro; si falta, todo el grupo tiene un 1 en ese apartado). Cada integrante añade sus filas en
+el mismo PR en el que hace el trabajo.
+
+| Fecha | Integrante | Tarea | PR / commit |
+|-------|------------|-------|-------------|
+| — | Justo Valverde | CAD del robot y export a URDF con Phobos (`stair_climber_description`) | d8ba36c |
+| — | Juansnm | Simulación inicial en PyBullet con escalera de 6 peldaños (`simulacion/`) | bd74fdb |
+| 2026-12-03 | Justo Valverde | Reglas del proyecto, CI y plantilla de PR | — |
+| 2026-12-03 | Justo Valverde | Concepto de locomoción (gateo) y subida validado; documento de contexto (`docs/contexto/`) y `CLAUDE.md` | — |
+| 2026-12-04 | Justo Valverde | Paquetes ROS 2 `stair_climber_description` y `stair_climber_bringup` (xacro, ros2_control, Gazebo con escalera); PDF de contexto v1.1 con la geometría del CAD | — |

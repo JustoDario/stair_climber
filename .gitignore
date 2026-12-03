@@ -1,0 +1,25 @@
+# colcon workspace artifacts (in case someone builds inside the repo)
+build/
+install/
+log/
+
+# Python
+__pycache__/
+*.pyc
+
+# Phobos / Blender export leftovers
+*_history.log
+*.blend1
+
+# Editors and OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# Claude Code: personal settings stay local, shared settings (.claude/settings.json) are versioned
+.claude/settings.local.json
+
+# ROS bags (link large recordings from the README instead)
+*.mcap
+*.db3

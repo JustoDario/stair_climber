@@ -1,3 +1,0 @@
-Instantiated with filepath=None->None, scale=[1.0, 1.0, 1.0], mesh=<bpy_struct, Mesh("right_bar_linkage") at 0x75c089bc4b20>, meshname=right_bar_linkage, material=None, mesh_orientation=None
-->trying export of <bpy_struct, Mesh("right_bar_linkage") at 0x75c089bc4b20> to /home/justo/Escritorio/Modelado/3d/calleja/calleja_robot/meshes/dae/right_bar_linkage.dae
-->wrote dae to /home/justo/Escritorio/Modelado/3d/calleja/calleja_robot/meshes/dae/right_bar_linkage.dae from bpy_types.Mesh

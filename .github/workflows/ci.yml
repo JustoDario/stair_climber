@@ -1,0 +1,115 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  hygiene:
+    name: Repo hygiene
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: No AI agents as authors or co-authors
+        run: |
+          AI='claude|anthropic|copilot|openai|chatgpt|gemini|cursor|codex|devin'
+          bad=$(git log HEAD --format='%H %an <%ae> | %cn <%ce>%n%B' \
+                | grep -inE "(co-authored-by:.*($AI))|(generated with .*($AI))|(<[^>]*($AI)[^>]*>)" || true)
+          if [ -n "$bad" ]; then
+            echo "::error::Commits with AI attribution found (see CONTRIBUTING.md, section 2):"
+            echo "$bad"
+            exit 1
+          fi
+
+      - name: No forbidden or oversized files
+        run: |
+          forbidden=$(git ls-files | grep -E '(_history\.log$|^(build|install|log)/|__pycache__/|\.pyc$)' || true)
+          if [ -n "$forbidden" ]; then
+            echo "::error::Forbidden files tracked:"; echo "$forbidden"; exit 1
+          fi
+          big=$(git ls-files -z | xargs -0 -r stat -c '%s %n' | awk '$1 > 10*1024*1024 {print}')
+          if [ -n "$big" ]; then
+            echo "::error::Files larger than 10 MB:"; echo "$big"; exit 1
+          fi
+
+      - name: Every ROS package has a README
+        run: |
+          fail=0
+          for pkg in $(git ls-files '*package.xml' | xargs -r -n1 dirname); do
+            if [ ! -f "$pkg/README.md" ]; then
+              echo "::error file=$pkg/package.xml::Package '$pkg' has no README.md"
+              fail=1
+            fi
+          done
+          exit $fail
+
+      - name: Changed packages update their README (warning)
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          changed=$(git diff --name-only "$BASE" "$HEAD")
+          for pkg in $(git ls-files '*package.xml' | xargs -r -n1 dirname); do
+            if echo "$changed" | grep -q "^$pkg/" && ! echo "$changed" | grep -qx "$pkg/README.md"; then
+              echo "::warning::'$pkg' changed but '$pkg/README.md' did not. If the change is significant, document it (CONTRIBUTING.md, section 3)."
+            fi
+          done
+
+  build:
+    name: Build and test (ROS 2 Jazzy)
+    runs-on: ubuntu-24.04
+    container: ros:jazzy
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: src/stair_climber
+
+      - name: Install dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            python3-colcon-common-extensions liburdfdom-tools ros-jazzy-xacro
+          if [ -n "$(find src -name package.xml)" ]; then
+            rosdep update --rosdistro jazzy
+            # Only what is needed to build and test (Gazebo, RViz, etc. are runtime-only)
+            rosdep install --from-paths src --ignore-src -y --rosdistro jazzy \
+              --dependency-types build --dependency-types buildtool \
+              --dependency-types build_export --dependency-types test
+          fi
+
+      - name: colcon build
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          colcon build --event-handlers console_cohesion+
+
+      - name: colcon test
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          colcon test --event-handlers console_cohesion+
+          colcon test-result --verbose
+
+      - name: Validate robot description (xacro + check_urdf)
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          [ -f install/setup.bash ] && source install/setup.bash
+          fail=0
+          # Entry-point xacros live in <pkg>/robots/ (same layout as the reference repo)
+          for f in $(find src -path '*/robots/*.urdf.xacro'); do
+            echo "== $f"
+            xacro "$f" > /tmp/robot.urdf && check_urdf /tmp/robot.urdf || fail=1
+          done
+          # Plain URDFs, except the legacy PyBullet copy
+          for f in $(find src -name '*.urdf' -not -path '*/simulacion/*'); do
+            echo "== $f"
+            check_urdf "$f" || fail=1
+          done
+          exit $fail
