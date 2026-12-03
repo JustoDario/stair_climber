@@ -1,0 +1,31 @@
+<?xml version="1.0"?>
+<!-- Entry point of the Calleja (stair_climber) robot description. -->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="stair_climber">
+  <xacro:include filename="$(find stair_climber_description)/urdf/stair_climber_body.urdf.xacro"/>
+  <xacro:include filename="$(find stair_climber_description)/urdf/casters.urdf.xacro"/>
+  <xacro:include filename="$(find stair_climber_description)/urdf/ros2_control.urdf.xacro"/>
+
+  <xacro:arg name="use_casters" default="true"/>
+  <xacro:arg name="use_ros2_control" default="true"/>
+  <xacro:arg name="config_controllers"
+             default="$(find stair_climber_description)/config/stair_climber_controllers.yaml"/>
+
+  <!-- REP-103 root frame: x forward (towards the front face of the head, the face that touches the
+       riser), z up. The Phobos frame of the head points backwards, hence the yaw of pi. -->
+  <link name="base_link"/>
+  <joint name="base_to_head" type="fixed">
+    <parent link="base_link"/>
+    <child link="head_link"/>
+    <origin xyz="0 0 0" rpy="0 0 ${pi}"/>
+  </joint>
+
+  <xacro:stair_climber_body/>
+
+  <xacro:if value="$(arg use_casters)">
+    <xacro:ball_casters/>
+  </xacro:if>
+
+  <xacro:if value="$(arg use_ros2_control)">
+    <xacro:stair_climber_ros2_control config_controllers="$(arg config_controllers)"/>
+  </xacro:if>
+</robot>

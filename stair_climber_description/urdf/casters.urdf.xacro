@@ -1,0 +1,48 @@
+<?xml version="1.0"?>
+<!--
+  Two ball casters under the head, used for crawling. Their final size and position are NOT defined
+  yet: every value below is an assumption (estimado) and must be replaced by the real part.
+  Frame: head_link (Phobos frame, the front face of the head is at -x).
+  Head mesh bounding box in head_link: x [-0.038, 0.068], z [-0.0314, 0.0223]; centre x = 0.0151.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:property name="caster_radius" value="0.0075"/>   <!-- estimado: 15 mm ball -->
+  <xacro:property name="caster_mass" value="0.005"/>      <!-- estimado -->
+  <xacro:property name="caster_dx" value="0.03"/>         <!-- estimado: +-3 cm from the head centre -->
+  <xacro:property name="head_centre_x" value="0.0151"/>   <!-- head mesh bounding box -->
+  <xacro:property name="head_bottom_z" value="-0.0314"/>  <!-- head mesh bounding box -->
+
+  <xacro:macro name="ball_caster" params="name x">
+    <link name="${name}_caster_link">
+      <inertial>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <mass value="${caster_mass}"/>
+        <inertia ixx="${0.4 * caster_mass * caster_radius**2}" ixy="0" ixz="0"
+                 iyy="${0.4 * caster_mass * caster_radius**2}" iyz="0"
+                 izz="${0.4 * caster_mass * caster_radius**2}"/>
+      </inertial>
+      <visual>
+        <geometry><sphere radius="${caster_radius}"/></geometry>
+        <material name="caster_black"><color rgba="0.1 0.1 0.1 1"/></material>
+      </visual>
+      <collision>
+        <geometry><sphere radius="${caster_radius}"/></geometry>
+      </collision>
+    </link>
+    <joint name="${name}_caster_joint" type="fixed">
+      <parent link="head_link"/>
+      <child link="${name}_caster_link"/>
+      <origin xyz="${x} 0 ${head_bottom_z - caster_radius}" rpy="0 0 0"/>
+    </joint>
+    <!-- A ball caster rolls freely: modelled as a frictionless sphere -->
+    <gazebo reference="${name}_caster_link">
+      <mu1>0.0</mu1>
+      <mu2>0.0</mu2>
+    </gazebo>
+  </xacro:macro>
+
+  <xacro:macro name="ball_casters">
+    <xacro:ball_caster name="front" x="${head_centre_x - caster_dx}"/>
+    <xacro:ball_caster name="rear" x="${head_centre_x + caster_dx}"/>
+  </xacro:macro>
+</robot>

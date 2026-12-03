@@ -23,7 +23,7 @@ from matplotlib.patches import Circle, FancyArrowPatch, Polygon, Rectangle  # no
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT_PDF = os.path.join(HERE, 'contexto_calleja.pdf')
-VERSION = '1.0 (2026-12-03)'
+VERSION = '1.1 (2026-12-04)'
 
 # ---------------- parameters (cm) and their origin ----------------
 L1 = 11.6         # femur, axis to axis. URDF
@@ -31,8 +31,9 @@ L2 = 12.0         # tibia, from its axis to the foot. Justo (120 mm)
 HEAD_L = 10.7     # head length (side view). URDF mesh
 HEAD_H = 5.3      # head height. URDF mesh
 HEAD_W = 15.5     # head width. URDF mesh
-HIP_BACK = 5.13   # femur axis behind the head centre. URDF (femur joint x = 0.0513 m)
-HIP_DZ = 1.1      # femur axis above the head centre. URDF (z = 0.011 m)
+HIP_BACK = 3.62   # femur axis behind the head centre. URDF: femur axis x = 0.0513 m, head mesh
+                  # bounding box centre x = 0.0151 m (box x from -0.038 to 0.068 m)
+HIP_DZ = 1.59     # femur axis above the head centre: 4.24 cm above the head bottom. URDF + mesh
 HIP_Y = 8.7       # femur axis lateral offset (legs outside the head). URDF
 CR = 0.75         # ball caster radius. ASSUMED (real size unknown)
 CASTER_DX = 3.0   # caster offset from head centre along x. ASSUMED
@@ -76,19 +77,23 @@ def ik(hip, foot, knee):
 def climb_geometry(cr=CR, cdx=CASTER_DX):
     """Margins of the rise/crest phases (all in cm)."""
     h_req = RISER + 2 * cr + HEAD_H / 2 + HIP_DZ
-    if h_req >= LEG:
-        return dict(h_req=h_req, margin=LEG - h_req, half=0.0, hip_start=None, hip_max=None,
-                    front=None, rear=None, rear_margin=None)
-    half = np.sqrt(LEG ** 2 - h_req ** 2)
     hip_start = -(HEAD_L / 2 + HIP_BACK)
-    hip_max = hip_start + 2 * half
     front = -(HIP_BACK + cdx)
     rear = -(HIP_BACK - cdx)
+    if h_req >= LEG:
+        return dict(h_req=h_req, margin=LEG - h_req, half=0.0, hip_start=hip_start, hip_max=None,
+                    front=front, rear=rear, rear_margin=None)
+    half = np.sqrt(LEG ** 2 - h_req ** 2)
+    hip_max = hip_start + 2 * half
     return dict(h_req=h_req, margin=LEG - h_req, half=half, hip_start=hip_start,
                 hip_max=hip_max, front=front, rear=rear, rear_margin=hip_max - rear)
 
 
 G = climb_geometry()
+# Hip x used to draw F4-F5: the computed one if the rear caster reaches the tread, otherwise the target
+# posture (rear caster just on the tread), which the text flags as not reachable with these numbers.
+FEASIBLE = G['rear_margin'] is not None and G['rear_margin'] >= 0
+HIP_X_LAND = G['hip_max'] if FEASIBLE else G['rear'] + 0.5
 
 
 # ---------------- drawing ----------------
@@ -203,12 +208,12 @@ def f3(ax):
     ax.plot([-14, 2], [RISER, RISER], ls='--', lw=0.8, color='k')
     ax.annotate('casters > 18 cm', (cx + CASTER_DX, cy - HEAD_H / 2 - 2 * CR), (6, 10),
                 fontsize=7, arrowprops=dict(arrowstyle='->', lw=0.7))
-    note(ax, f'piernas casi rectas; parte superior de la cabeza ≈ {cy + HEAD_H / 2:.1f} cm')
+    note(ax, f'postura objetivo, piernas rectas; parte superior de la cabeza ≈ {cy + HEAD_H / 2:.1f} cm')
     limit25(ax)
 
 
 def f4(ax):
-    hip_x = G['hip_max'] if G['hip_max'] is not None else -2
+    hip_x = HIP_X_LAND
     cy = head_cy(RISER)
     cx = hip_x + HIP_BACK
     foot = (G['hip_start'] + G['half'], 0)
@@ -217,12 +222,13 @@ def f4(ax):
     ax.text(cx + 6.5, cy + 3.2, 'peso (cabeza)', fontsize=7.5, color=C_WEIGHT)
     arrow(ax, (cx + CASTER_DX, RISER - 4.5), (0, 3.6), C_REACT)
     ax.text(cx + CASTER_DX + 1, RISER - 4.5, 'apoyo en\nla huella', fontsize=7, color=C_REACT)
-    note(ax, 'tu dibujo arriba-derecha (con el eje del fémur atrás)')
+    note(ax, 'postura objetivo' + ('' if FEASIBLE else
+             ': con las medidas actuales la pierna NO llega al suelo (ver sección 5)'))
     limit25(ax)
 
 
 def f5(ax):
-    hip_x = G['hip_max'] if G['hip_max'] is not None else -2
+    hip_x = HIP_X_LAND
     cy = head_cy(RISER)
     cx = hip_x + HIP_BACK
     draw_robot(ax, cx, cy, (hip_x - 5, 4), 'back', ghost=True)
@@ -332,7 +338,9 @@ PHASES = [
         'del empuje y esta lleva la cabeza hacia delante, sobre la huella.',
         'Es la postura de máxima altura: las piernas van casi rectas y la parte superior de la cabeza queda '
         'a unos 24 cm del suelo inferior (estimación de Justo a ojo).',
-        'Ver la comprobación geométrica de la sección 5: el margen de esta fase es pequeño.',
+        'Ver la comprobación geométrica de la sección 5: con las medidas del CAD, el margen de esta '
+        'fase es de milímetros (o negativo, según los casters). Las figuras F3-F5 muestran la postura '
+        'objetivo.',
     ]),
     ('F4', 'Apoyo en la huella y transferencia del peso', f4, [
         'Los casters apoyan en la huella. El fémur queda inclinado hacia atrás y la tibia baja casi vertical '
@@ -392,7 +400,7 @@ ROSI_TASK = [
 
 def geometry_table():
     rows = []
-    for d, cdx in ((1.5, 3.0), (1.5, 1.0), (1.0, 3.0), (0.0, 3.0)):
+    for d, cdx in ((1.5, 3.0), (1.0, 3.0), (1.0, 1.0), (0.5, 3.0), (0.0, 3.0)):
         g = climb_geometry(d / 2, cdx)
         if g['hip_max'] is None:
             rows.append((d, cdx, g['h_req'], g['margin'], '—', 'no alcanza la altura'))
@@ -404,7 +412,7 @@ def geometry_table():
            '<th>¿apoya entero?</th></tr>']
     for d, cdx, h, mg, rm, ok in rows:
         out.append(f'<tr><td>{d:.1f} cm</td><td>{cdx:.1f} cm</td><td>{h:.2f} cm</td><td>{mg:.2f} cm</td>'
-                   f'<td>{rm} cm</td><td>{ok}</td></tr>')
+                   f'<td>{rm}{"" if rm == "—" else " cm"}</td><td>{ok}</td></tr>')
     out.append('</table>')
     return '\n'.join(out)
 
@@ -420,6 +428,15 @@ def build_html(fig_dir):
     hw = ''.join(f'<tr><td>{esc(a)}</td><td>{esc(b)}</td><td>{esc(c)}</td></tr>' for a, b, c in HARDWARE)
     rosi = ''.join(f'<li>{esc(t)}</li>' for t in ROSI_TASK)
     dmax = 100 * TAU / (M_TOTAL * 9.81 / 2)
+    if G['hip_max'] is None:
+        geom = (f"Con los supuestos actuales (casters de Ø {2 * CR:.1f} cm) la pierna <b>no llega</b>: la "
+                f"cadera necesita {G['h_req']:.2f} cm y la pierna mide {LEG:.1f} cm, así que faltan "
+                f"{-G['margin'] * 10:.1f} mm.")
+    elif G['rear_margin'] < 0:
+        geom = (f"Con los supuestos actuales (Ø {2 * CR:.1f} cm, ±{CASTER_DX:.0f} cm), al caster trasero le "
+                f"faltan ≈ {-G['rear_margin']:.1f} cm para apoyar en la huella.")
+    else:
+        geom = f"Con los supuestos actuales hay un margen de ≈ {G['rear_margin']:.1f} cm."
     return f'''<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">
 <title>Calleja - documento de contexto</title><style>
 @page {{ size: A4; margin: 15mm 15mm 15mm 15mm; }}
@@ -486,7 +503,7 @@ y electrónica, y <b>dos piernas</b> articuladas en su parte trasera, por fuera 
 el fémur. Desde ahí acciona la tibia mediante un <b>bar linkage</b> que replica su giro. Si el fémur se
 mueve y el servo de la tibia no, la tibia acompaña al fémur.</p>
 <p><b>Medidas:</b> cabeza 10.7 × 15.5 × 5.3 cm (URDF); fémur ≈ 11.6 cm de eje a eje (URDF); tibia 120 mm
-desde su eje (Justo). El eje del fémur está ≈ 5.1 cm por detrás del centro de la cabeza, casi en su cara
+desde su eje (Justo). El eje del fémur está ≈ 3.6 cm por detrás del centro de la cabeza (a ≈ 1.7 cm de su cara
 trasera. <b>Masa total estimada ≈ {M_TOTAL} kg</b> (diseño preliminar del equipo; falta pesar el robot
 montado). El robot está impreso pero todavía sin ensamblar.</p>
 <table><tr><th>Componente</th><th>Dato</th><th>Por confirmar</th></tr>{hw}</table>
@@ -506,14 +523,14 @@ Solo se dibuja una pierna. Diámetro y posición de los casters: <i>supuestos</i
 <h2 class="pb">5. Comprobaciones de viabilidad (estimaciones, a validar en simulación)</h2>
 <h3>Geometría de F2-F4</h3>
 <p>Para que los casters pasen por encima de los 18 cm, el eje del fémur tiene que subir a
-18 + Ø caster + 2.65 (media cabeza) + 1.1 (eje sobre el centro) cm, con piernas de {LEG:.1f} cm. Después,
-con los pies en el suelo inferior, la cadera solo puede avanzar un poco hacia la huella. Con los supuestos
-actuales (Ø {2 * CR:.1f} cm, ±{CASTER_DX:.0f} cm) el caster delantero llega a la huella, pero al trasero
-le faltan ≈ {-G['rear_margin']:.1f} cm. El resultado es <b>muy sensible</b> al tamaño y la posición de
-los casters:</p>
+18 + Ø caster + 4.24 cm (altura del eje sobre la base de la cabeza, del CAD), y la pierna mide
+{LEG:.1f} cm. Después, con los pies en el suelo inferior, la cadera solo puede avanzar un poco hacia la
+huella. {geom} El resultado es <b>muy sensible</b> al tamaño y la posición de los casters:</p>
 {geometry_table()}
-<div class="warn"><b>Conclusión:</b> con casters de poca altura o colocados más cerca del centro hay
-margen; con casters de 1.5 cm muy separados, no. Hay que elegir los casters con este cálculo en mente y
+<div class="warn"><b>Conclusión:</b> con las medidas del CAD, el margen es de pocos milímetros. Unos casters
+de Ø 1.5 cm no llegan; hace falta que sean muy bajos (o empotrados en la cabeza) y estén cerca del
+centro. Si no, hay que cambiar el diseño (por ejemplo, piernas algo más largas dentro de los 25 cm, o que
+la cabeza se incline al coronar). Hay que elegir los casters con este cálculo en mente y
 comprobarlo en simulación (y con el robot real) en cuanto se conozcan sus medidas. El cálculo supone la
 cabeza horizontal y la pierna como 2 segmentos rectos. El script recalcula la tabla al cambiar los
 parámetros.</div>
@@ -538,10 +555,14 @@ estados autónoma. Después, el hardware interface para PCA9685 en la Raspberry,
 controladores. La simulación avanza <b>en paralelo</b> al montaje, sin bloquearlo.</p></div>
 <p>Para la simulación: los casters, como esferas con fricción casi nula; los salientes de la cara frontal,
 con fricción baja; los pies, con fricción alta. Los servos, con interfaz de posición y par/velocidad del
-servo real. Problemas conocidos del URDF: <code>left_femur_link</code> sin inercial (Gazebo elimina la
-pierna izquierda); effort y velocity a 0; límites de ±π (el servo es de 180°); rutas
-<code>../meshes</code>; falta el servo de la tibia (44 g) sobre el fémur; y <code>base_link</code> mira
-hacia −x (el frente de la cabeza está en −x). Detalle en <code>CLAUDE.md</code>.</p>
+servo real.</p>
+<p><b>Estado (v0.1 de los paquetes):</b> <code>ros2 launch stair_climber_bringup simulation.launch.py</code>
+abre Gazebo con la escalera y el robot, y deja activos <code>joint_state_broadcaster</code> y
+<code>legs_controller</code>. Ya están corregidos el inercial de <code>left_femur_link</code>, el par y la
+velocidad de los servos, las rutas de meshes y la orientación de <code>base_link</code> (REP-103), y se
+han añadido los casters supuestos. Quedan pendientes los límites de 180° y el cero de cada servo, el servo
+de la tibia (44 g), la batería y la electrónica, las colisiones simplificadas, revisar las inercias de
+Phobos y el ultrasonidos. Detalle en los README de cada paquete y en <code>CLAUDE.md</code>.</p>
 
 <h2>7. Tareas pendientes</h2>
 <div class="box"><b>CAD de la cabeza · Responsable: Rosi</b> (texto de Justo):
@@ -577,7 +598,7 @@ def main():
                    check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     shutil.rmtree(tmp, ignore_errors=True)
     print('written', OUT_PDF)
-    print(f"geometry: hip needs {G['h_req']:.2f} cm, rear caster margin {G['rear_margin']:+.2f} cm")
+    print(f"geometry: hip needs {G['h_req']:.2f} cm (leg {LEG} cm), rear caster margin {G['rear_margin']}")
 
 
 if __name__ == '__main__':

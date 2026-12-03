@@ -10,3 +10,4 @@ el mismo PR en el que hace el trabajo.
 | — | Juansnm | Simulación inicial en PyBullet con escalera de 6 peldaños (`simulacion/`) | bd74fdb |
 | 2026-12-03 | Justo Valverde | Reglas del proyecto, CI y plantilla de PR | — |
 | 2026-12-03 | Justo Valverde | Concepto de locomoción (gateo) y subida validado; documento de contexto (`docs/contexto/`) y `CLAUDE.md` | — |
+| 2026-12-04 | Justo Valverde | Paquetes ROS 2 `stair_climber_description` y `stair_climber_bringup` (xacro, ros2_control, Gazebo con escalera); PDF de contexto v1.1 con la geometría del CAD | — |

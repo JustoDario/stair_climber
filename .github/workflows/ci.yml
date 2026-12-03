@@ -80,7 +80,10 @@ jobs:
             python3-colcon-common-extensions liburdfdom-tools ros-jazzy-xacro
           if [ -n "$(find src -name package.xml)" ]; then
             rosdep update --rosdistro jazzy
-            rosdep install --from-paths src --ignore-src -y --rosdistro jazzy
+            # Only what is needed to build and test (Gazebo, RViz, etc. are runtime-only)
+            rosdep install --from-paths src --ignore-src -y --rosdistro jazzy \
+              --dependency-types build --dependency-types buildtool \
+              --dependency-types build_export --dependency-types test
           fi
 
       - name: colcon build

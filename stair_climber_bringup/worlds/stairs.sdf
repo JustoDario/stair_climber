@@ -1,0 +1,75 @@
+<?xml version="1.0"?>
+<!--
+  Test world: 6-step staircase. First riser at x = 0.5 m.
+  Riser 18 cm (team, from memory), tread 28 cm and width 1 m copied from the
+  PyBullet model (simulacion/escalera.urdf). PENDING: measure the real stairs of Lab III.
+  Geometry documented in stair_climber_bringup/README.md.
+-->
+<sdf version="1.9">
+  <world name="stairs">
+    <physics name="1ms" type="ignored">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+
+    <light type="directional" name="sun">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 10 0 0 0</pose>
+      <diffuse>0.8 0.8 0.8 1</diffuse>
+      <specular>0.2 0.2 0.2 1</specular>
+      <direction>-0.5 0.1 -0.9</direction>
+    </light>
+
+    <model name="ground_plane">
+      <static>true</static>
+      <link name="link">
+        <collision name="collision"><geometry><plane><normal>0 0 1</normal><size>20 20</size></plane></geometry></collision>
+        <visual name="visual"><geometry><plane><normal>0 0 1</normal><size>20 20</size></plane></geometry>
+          <material><ambient>0.8 0.8 0.8 1</ambient><diffuse>0.8 0.8 0.8 1</diffuse></material></visual>
+      </link>
+    </model>
+
+    <model name="stairs">
+      <static>true</static>
+      <link name="step_1">
+        <pose>0.640 0 0.090 0 0 0</pose>
+        <collision name="collision"><geometry><box><size>0.280 1.000 0.180</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.280 1.000 0.180</size></box></geometry>
+          <material><ambient>0.55 0.58 0.62 1</ambient><diffuse>0.55 0.58 0.62 1</diffuse></material></visual>
+      </link>
+      <link name="step_2">
+        <pose>0.920 0 0.180 0 0 0</pose>
+        <collision name="collision"><geometry><box><size>0.280 1.000 0.360</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.280 1.000 0.360</size></box></geometry>
+          <material><ambient>0.55 0.58 0.62 1</ambient><diffuse>0.55 0.58 0.62 1</diffuse></material></visual>
+      </link>
+      <link name="step_3">
+        <pose>1.200 0 0.270 0 0 0</pose>
+        <collision name="collision"><geometry><box><size>0.280 1.000 0.540</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.280 1.000 0.540</size></box></geometry>
+          <material><ambient>0.55 0.58 0.62 1</ambient><diffuse>0.55 0.58 0.62 1</diffuse></material></visual>
+      </link>
+      <link name="step_4">
+        <pose>1.480 0 0.360 0 0 0</pose>
+        <collision name="collision"><geometry><box><size>0.280 1.000 0.720</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.280 1.000 0.720</size></box></geometry>
+          <material><ambient>0.55 0.58 0.62 1</ambient><diffuse>0.55 0.58 0.62 1</diffuse></material></visual>
+      </link>
+      <link name="step_5">
+        <pose>1.760 0 0.450 0 0 0</pose>
+        <collision name="collision"><geometry><box><size>0.280 1.000 0.900</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.280 1.000 0.900</size></box></geometry>
+          <material><ambient>0.55 0.58 0.62 1</ambient><diffuse>0.55 0.58 0.62 1</diffuse></material></visual>
+      </link>
+      <link name="step_6">
+        <pose>2.125 0 0.540 0 0 0</pose>
+        <collision name="collision"><geometry><box><size>0.450 1.000 1.080</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.450 1.000 1.080</size></box></geometry>
+          <material><ambient>0.55 0.58 0.62 1</ambient><diffuse>0.55 0.58 0.62 1</diffuse></material></visual>
+      </link>
+    </model>
+  </world>
+</sdf>

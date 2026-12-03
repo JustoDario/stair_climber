@@ -86,11 +86,13 @@ rodilla montado en el cuerpo y de que el robot se pone de pie y camina. Prevalec
   mueve el fémur, y acciona la tibia con un bar linkage que replica su giro. Si el fémur gira y el servo
   de la tibia no, la tibia acompaña al fémur. Por eso la cadena serie del URDF es válida (ángulo de
   `*_tibia_joint` = ángulo del servo de tibia, 1:1). Falta modelar la masa de ese servo (44 g) en el fémur.
-- **Medidas:** fémur ≈ 11.6 cm de eje a eje (URDF), tibia 120 mm desde su eje (Justo). Eje del fémur
-  ≈ 5.1 cm por detrás del centro de la cabeza.
-- **Cara frontal** = la cara de la cabeza más alejada del eje del fémur. En `base_link` eso es **−x**: el
-  frame mira hacia atrás respecto a REP-103. Por eso las piernas `left_*` están en y < 0; los nombres son
-  correctos y lo que hay que girar es el frame.
+- **Medidas:** fémur ≈ 11.6 cm de eje a eje (URDF), tibia 120 mm desde su eje (Justo; 11.5 cm en la malla).
+  El eje del fémur está ≈ 3.6 cm por detrás del centro de la cabeza, a ≈ 1.7 cm de su cara trasera y
+  4.24 cm por encima de su base (bounding box de la malla).
+- **Cara frontal** = la cara de la cabeza más alejada del eje del fémur. Es +x de `base_link` (REP-103).
+  El frame de Phobos (ahora `head_link`) miraba hacia atrás; `base_link` lo gira π en yaw.
+- **Signos:** el fémur izquierdo lleva el pie hacia atrás con +θ y el derecho con −θ (ejes espejados).
+  La tibia sigue el mismo criterio.
 
 ### Locomoción: gateo y subida de un peldaño (validado por Justo)
 
@@ -111,10 +113,12 @@ Calleja **no camina en equilibrio: gatea**. Detalle con figuras a escala en
   apoyan en la huella **lo más cerca posible del eje del fémur**, según lo que permita el montaje.
 - **F6 Seguir gateando** y repetir. El robot **nunca se pone de pie**.
 
-Viabilidad (estimación del script del PDF): con piernas de 23.6 cm, el margen de F2-F4 es de pocos
-milímetros y depende mucho del diámetro y la posición de los casters. Con Ø1.5 cm a ±3 cm del centro
-(supuesto), al caster trasero le faltan ≈ 0.3 cm para apoyar; con Ø1 cm sobran ≈ 4 cm. Es la primera
-cosa que hay que validar en simulación.
+Viabilidad (estimación del script del PDF con las medidas del CAD): para que los casters pasen los
+18 cm, el eje del fémur tiene que subir a 18 + Ø caster + 4.24 cm, y la pierna mide 23.6 cm. Con casters
+de Ø1.5 cm **no llega** (faltan ≈ 1.4 mm). Con Ø1 cm llega, pero solo si los casters están cerca del
+centro de la cabeza (a ±1 cm). Sin casters sobran ≈ 1.4 cm. Es lo primero que hay que validar en
+simulación; si no da, hay que cambiar el diseño (casters empotrados o piernas más largas dentro de los
+25 cm).
 
 ## Objetivo actual (fase 1): simulación fiable en ROS 2
 
@@ -123,10 +127,10 @@ desarrollar y validar ahí la locomoción y la autonomía antes de llevarlas al 
 menos de dos semanas hasta la demo, la simulación debe avanzar **en paralelo** al montaje del
 hardware, no bloquearlo. Hitos, en orden:
 
-1. **M1 - Description**: `stair_climber_description` como paquete ROS 2 (xacro, rutas `package://`,
+1. **M1 - Description** (básico hecho; quedan límites, masas e inercias): `stair_climber_description` como paquete ROS 2 (xacro, rutas `package://`,
    inerciales y límites corregidos, colisiones simplificadas). Se visualiza en RViz con
    `joint_state_publisher_gui` sin errores.
-2. **M2 - Bringup en Gazebo**: spawn del robot, `gz_ros2_control` con interfaz de **posición**,
+2. **M2 - Bringup en Gazebo** (básico hecho): spawn del robot, `gz_ros2_control` con interfaz de **posición**,
    `joint_state_broadcaster` + controlador de las piernas. El robot se mantiene estable.
 3. **M3 - Mundo de la prueba**: escalera con las dimensiones del Lab III, obstáculo, robot a 20 cm de
    la contrahuella; ultrasonidos simulado + `ros_gz_bridge`.
@@ -138,48 +142,48 @@ hardware, no bloquearlo. Hitos, en orden:
 Después: `ros2_control` hardware interface para el controlador de servos de la Raspberry,
 **manteniendo los mismos joints, topics y controladores** que en simulación.
 
-## Estado actual (2026-12-03, hechos verificados)
+## Estado actual (2026-12-04, hechos verificados)
 
 - Robot impreso en 3D, **sin ensamblar**. CAD en Fusion360 → Blender + **Phobos** → URDF.
-- `stair_climber_description/`: `urdf/stair_climber.urdf` + `meshes/dae/`. **Todavía no es un
-  paquete ROS 2** (no hay `package.xml` ni `CMakeLists.txt`).
-- `simulacion/`: script PyBullet (`simulacion.py`, sliders por joint) y `escalera.urdf` (6 peldaños,
-  contrahuella 0.18 m, huella 0.28 m, ancho 1 m). Contiene **una copia duplicada** del URDF y los
-  meshes. El commit se llama "Simulación Gazebo" pero es PyBullet. Se eliminará cuando la
-  simulación en Gazebo la sustituya (acordarlo con su autor).
-- CI, plantilla de PR, `.gitignore`, `CONTRIBUTING.md`, `docs/contribuciones.md`,
-  `docs/contexto/` y este archivo creados (pendientes de commit).
+- **M1 y M2 básicos hechos** (paquetes v0.1, ver sus README):
+  - `stair_climber_description`: xacro (`robots/stair_climber.urdf.xacro`) con `base_link` REP-103 →
+    `head_link` (cabeza de Phobos), casters supuestos y `ros2_control` con 6 joints en posición.
+  - `stair_climber_bringup`: Gazebo Harmonic con `worlds/stairs.sdf`, spawn, bridge de `/clock` y
+    controladores `joint_state_broadcaster` + `legs_controller` (`JointTrajectoryController`).
+  - Prueba headless (2026-12-04): controladores activos; el robot aparece estable en la postura de gateo
+    provisional (base a z = 0.046 m sobre los casters) y una trayectoria de empuje lo hace avanzar.
+- `simulacion/`: script PyBullet legacy con una **copia duplicada** del URDF y los meshes (el commit se
+  llama "Simulación Gazebo" pero es PyBullet). Se eliminará cuando la simulación en Gazebo la sustituya
+  (acordarlo con su autor).
 - Entorno: Ubuntu 24.04, ROS 2 Jazzy, Gazebo Sim 8.11 (Harmonic), `gz_ros2_control`,
   `ros2_controllers`, `ros_gz`, `xacro`.
 
-### Geometría del modelo actual
+### Modelo actual
 
-`base_link` (cabeza) → `*_hip_joint` → `*_hip_link` → fijo → `*_femur_servo_link` →
-`*_femur_joint` → `*_femur_link` → `*_tibia_joint` → `*_tibia_link`. 6 joints revolute.
-Medidas aproximadas: cabeza 10.7 × 15.5 × 5.3 cm, ejes de cadera en y = ±6.2 cm, ejes de fémur en
-x = +5.1 cm, y = ±8.7 cm. Masa en el URDF ≈ 0.50 kg, sin batería, Raspberry ni electrónica.
+`base_link` → fijo (yaw π) → `head_link` → `*_hip_joint` → `*_hip_link` → fijo → `*_femur_servo_link` →
+`*_femur_joint` → `*_femur_link` → `*_tibia_joint` → `*_tibia_link`. Casters `front_`/`rear_caster_link`
+fijos a `head_link`. 6 joints revolute. Masa ≈ 0.53 kg, sin batería, Raspberry ni electrónica.
 
-### Problemas conocidos del URDF (a resolver en M1)
+### Ya resuelto en el modelo (v0.1)
 
-1. `left_femur_link` **no tiene `<inertial>`**: al convertir a SDF, Gazebo **elimina
-   `left_femur_link` y `left_tibia_link`** con sus joints (verificado con `gz sdf -p`).
-2. Todos los joints tienen `effort="0"` y `velocity="0"`, así que en Gazebo los servos no tendrían
-   par. Poner 0.27 N·m (datasheet) y la velocidad medida.
-3. Límites `±3.14 rad`, pero el servo es de **180°** (rango real de ±π/2 alrededor del centro; el
-   cero de cada joint está por definir).
-4. Rutas de mesh relativas (`../meshes/dae/...`): pasar a `package://stair_climber_description/...`.
-5. Colisiones con los meshes visuales completos (hasta 2.3 MB por pieza), que dan contactos lentos
-   e inestables. Usar primitivas o meshes simplificados, con fricción definida en los contactos.
-6. Inercias redondeadas a 5 decimales (muchas a `0.00001`): recalcular desde el CAD.
-7. Falta el servo de la tibia (44 g) sobre el fémur. El bar linkage no hace falta modelarlo (ver Cinemática).
-8. `base_link` mira hacia −x (la cara frontal está en −x). Hay que girar el frame (yaw π) para cumplir
-   REP-103 sin cambiar los nombres `left_`/`right_`.
-9. Faltan los ball casters (en Gazebo, esferas con fricción casi nula) y la masa de batería y electrónica.
-10. Las joints `*_femur_servo_fixed` son fijas y Gazebo las fusiona con el link padre (es normal).
+- Inercial de `left_femur_link` (antes Gazebo eliminaba la pierna izquierda).
+- `effort` = 0.268 N·m (datasheet) y `velocity` = 5.51 rad/s (estimada).
+- Rutas `package://`, `base_link` REP-103 y ball casters (supuestos) sin fricción.
 
-## Arquitectura objetivo (propuesta, a validar)
+### Pendiente de verificar en el modelo
 
-Estructura análoga a `turtle_rover_ros`, sin MoveIt:
+1. Límites `±3.14 rad`, cuando el servo es de **180°**. Falta definir el cero y el rango de cada joint.
+   La postura de gateo provisional usa el fémur a ±1.95 rad (112° de la vertical).
+2. Inercias de Phobos: parecen expresadas en otro frame (en la tibia, el momento mayor está sobre su eje
+   largo). Recalcularlas desde el CAD.
+3. Falta el servo de la tibia (44 g) sobre el fémur, y la batería, la Raspberry y la electrónica.
+4. Colisiones con los meshes visuales completos (hasta 2.3 MB por pieza): simplificar si dan problemas.
+5. Casters: tamaño, posición y masa son supuestos.
+6. Velocidad del servo sin medir.
+
+## Arquitectura
+
+Estructura análoga a `turtle_rover_ros`, sin MoveIt (`control` y `behavior` aún no existen):
 
 ```
 stair_climber/
@@ -207,15 +211,25 @@ Decisiones de simulación (recomendaciones):
 rosdep install --from-paths src --ignore-src -y
 colcon build --symlink-install && source install/setup.bash
 
-# Validar el modelo actual (URDF plano), desde la raíz del repo
-check_urdf stair_climber_description/urdf/stair_climber.urdf
-gz sdf -p stair_climber_description/urdf/stair_climber.urdf > /tmp/calleja.sdf
+# Modelo en RViz con sliders
+ros2 launch stair_climber_description robot_state_publisher.launch.py
+
+# Simulación completa (gui:=false para headless)
+ros2 launch stair_climber_bringup simulation.launch.py
+
+# Mover las piernas: ver el ejemplo de action en stair_climber_bringup/README.md
+
+# Validar el modelo (lo mismo que hace la CI)
+xacro install/stair_climber_description/share/stair_climber_description/robots/stair_climber.urdf.xacro > /tmp/calleja.urdf
+check_urdf /tmp/calleja.urdf && gz sdf -p /tmp/calleja.urdf > /tmp/calleja.sdf
 
 # Simulación legacy (PyBullet; requiere pip install pybullet)
 cd simulacion && python3 simulacion.py
 ```
 
-Los launch files de RViz y Gazebo están pendientes (M1/M2). Actualizar esta sección al crearlos.
+Para probar la simulación desde un agente sin abrir ventanas: `gui:=false` y un `ROS_DOMAIN_ID` /
+`GZ_PARTITION` propios. Al terminar, matar `ros2 launch` con SIGTERM (los procesos en background de un
+script ignoran SIGINT).
 
 ## Tareas pendientes
 
