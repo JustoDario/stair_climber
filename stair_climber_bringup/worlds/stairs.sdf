@@ -1,8 +1,13 @@
 <?xml version="1.0"?>
 <!--
-  Test world: 6-step staircase. First riser at x = 0.5 m.
-  Riser 18 cm (team, from memory), tread 28 cm and width 1 m copied from the
-  PyBullet model (simulacion/escalera.urdf). PENDING: measure the real stairs of Lab III.
+  Stairs of Laboratorio III (Fuenlabrada campus), flight 1, measured by the team (2026-12):
+  - 11 steps. Risers: first 0.179 m, the rest 0.178 m (measured mean; measured range 0.177-0.181 m).
+  - Tread (riser to riser): 0.2982 m (measured mean). The nosing has a 10 mm x 45 deg chamfer, so the flat part
+    of each tread is about 0.288 m.
+  - Width: 1.95 m (measured).
+  - Landing after the last step: 1.0 m deep (estimado: not measured).
+  First riser at x = 0.5 m; top of the last step at z = 1.959 m.
+  Each step is three boxes: main block, front strip below the chamfer and a 45 deg square forming the chamfer.
   Geometry documented in stair_climber_bringup/README.md.
 -->
 <sdf version="1.9">
@@ -35,39 +40,201 @@
     <model name="stairs">
       <static>true</static>
       <link name="step_1">
-        <pose>0.640 0 0.090 0 0 0</pose>
-        <collision name="collision"><geometry><box><size>0.280 1.000 0.180</size></box></geometry></collision>
-        <visual name="visual"><geometry><box><size>0.280 1.000 0.180</size></box></geometry>
+        <pose>0.6541 0 0.0895 0 0.000000 0</pose>
+        <collision name="collision"><geometry><box><size>0.2882 1.950 0.1790</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.2882 1.950 0.1790</size></box></geometry>
+          <material><ambient>0.55 0.58 0.62 1</ambient><diffuse>0.55 0.58 0.62 1</diffuse></material></visual>
+      </link>
+      <link name="step_1_nose">
+        <pose>0.5050 0 0.0845 0 0.000000 0</pose>
+        <collision name="collision"><geometry><box><size>0.0100 1.950 0.1690</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.0100 1.950 0.1690</size></box></geometry>
+          <material><ambient>0.55 0.58 0.62 1</ambient><diffuse>0.55 0.58 0.62 1</diffuse></material></visual>
+      </link>
+      <link name="step_1_chamfer">
+        <pose>0.5100 0 0.1690 0 0.785398 0</pose>
+        <collision name="collision"><geometry><box><size>0.0141 1.950 0.0141</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.0141 1.950 0.0141</size></box></geometry>
           <material><ambient>0.55 0.58 0.62 1</ambient><diffuse>0.55 0.58 0.62 1</diffuse></material></visual>
       </link>
       <link name="step_2">
-        <pose>0.920 0 0.180 0 0 0</pose>
-        <collision name="collision"><geometry><box><size>0.280 1.000 0.360</size></box></geometry></collision>
-        <visual name="visual"><geometry><box><size>0.280 1.000 0.360</size></box></geometry>
+        <pose>0.9523 0 0.1785 0 0.000000 0</pose>
+        <collision name="collision"><geometry><box><size>0.2882 1.950 0.3570</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.2882 1.950 0.3570</size></box></geometry>
+          <material><ambient>0.55 0.58 0.62 1</ambient><diffuse>0.55 0.58 0.62 1</diffuse></material></visual>
+      </link>
+      <link name="step_2_nose">
+        <pose>0.8032 0 0.1735 0 0.000000 0</pose>
+        <collision name="collision"><geometry><box><size>0.0100 1.950 0.3470</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.0100 1.950 0.3470</size></box></geometry>
+          <material><ambient>0.55 0.58 0.62 1</ambient><diffuse>0.55 0.58 0.62 1</diffuse></material></visual>
+      </link>
+      <link name="step_2_chamfer">
+        <pose>0.8082 0 0.3470 0 0.785398 0</pose>
+        <collision name="collision"><geometry><box><size>0.0141 1.950 0.0141</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.0141 1.950 0.0141</size></box></geometry>
           <material><ambient>0.55 0.58 0.62 1</ambient><diffuse>0.55 0.58 0.62 1</diffuse></material></visual>
       </link>
       <link name="step_3">
-        <pose>1.200 0 0.270 0 0 0</pose>
-        <collision name="collision"><geometry><box><size>0.280 1.000 0.540</size></box></geometry></collision>
-        <visual name="visual"><geometry><box><size>0.280 1.000 0.540</size></box></geometry>
+        <pose>1.2505 0 0.2675 0 0.000000 0</pose>
+        <collision name="collision"><geometry><box><size>0.2882 1.950 0.5350</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.2882 1.950 0.5350</size></box></geometry>
+          <material><ambient>0.55 0.58 0.62 1</ambient><diffuse>0.55 0.58 0.62 1</diffuse></material></visual>
+      </link>
+      <link name="step_3_nose">
+        <pose>1.1014 0 0.2625 0 0.000000 0</pose>
+        <collision name="collision"><geometry><box><size>0.0100 1.950 0.5250</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.0100 1.950 0.5250</size></box></geometry>
+          <material><ambient>0.55 0.58 0.62 1</ambient><diffuse>0.55 0.58 0.62 1</diffuse></material></visual>
+      </link>
+      <link name="step_3_chamfer">
+        <pose>1.1064 0 0.5250 0 0.785398 0</pose>
+        <collision name="collision"><geometry><box><size>0.0141 1.950 0.0141</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.0141 1.950 0.0141</size></box></geometry>
           <material><ambient>0.55 0.58 0.62 1</ambient><diffuse>0.55 0.58 0.62 1</diffuse></material></visual>
       </link>
       <link name="step_4">
-        <pose>1.480 0 0.360 0 0 0</pose>
-        <collision name="collision"><geometry><box><size>0.280 1.000 0.720</size></box></geometry></collision>
-        <visual name="visual"><geometry><box><size>0.280 1.000 0.720</size></box></geometry>
+        <pose>1.5487 0 0.3565 0 0.000000 0</pose>
+        <collision name="collision"><geometry><box><size>0.2882 1.950 0.7130</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.2882 1.950 0.7130</size></box></geometry>
+          <material><ambient>0.55 0.58 0.62 1</ambient><diffuse>0.55 0.58 0.62 1</diffuse></material></visual>
+      </link>
+      <link name="step_4_nose">
+        <pose>1.3996 0 0.3515 0 0.000000 0</pose>
+        <collision name="collision"><geometry><box><size>0.0100 1.950 0.7030</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.0100 1.950 0.7030</size></box></geometry>
+          <material><ambient>0.55 0.58 0.62 1</ambient><diffuse>0.55 0.58 0.62 1</diffuse></material></visual>
+      </link>
+      <link name="step_4_chamfer">
+        <pose>1.4046 0 0.7030 0 0.785398 0</pose>
+        <collision name="collision"><geometry><box><size>0.0141 1.950 0.0141</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.0141 1.950 0.0141</size></box></geometry>
           <material><ambient>0.55 0.58 0.62 1</ambient><diffuse>0.55 0.58 0.62 1</diffuse></material></visual>
       </link>
       <link name="step_5">
-        <pose>1.760 0 0.450 0 0 0</pose>
-        <collision name="collision"><geometry><box><size>0.280 1.000 0.900</size></box></geometry></collision>
-        <visual name="visual"><geometry><box><size>0.280 1.000 0.900</size></box></geometry>
+        <pose>1.8469 0 0.4455 0 0.000000 0</pose>
+        <collision name="collision"><geometry><box><size>0.2882 1.950 0.8910</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.2882 1.950 0.8910</size></box></geometry>
+          <material><ambient>0.55 0.58 0.62 1</ambient><diffuse>0.55 0.58 0.62 1</diffuse></material></visual>
+      </link>
+      <link name="step_5_nose">
+        <pose>1.6978 0 0.4405 0 0.000000 0</pose>
+        <collision name="collision"><geometry><box><size>0.0100 1.950 0.8810</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.0100 1.950 0.8810</size></box></geometry>
+          <material><ambient>0.55 0.58 0.62 1</ambient><diffuse>0.55 0.58 0.62 1</diffuse></material></visual>
+      </link>
+      <link name="step_5_chamfer">
+        <pose>1.7028 0 0.8810 0 0.785398 0</pose>
+        <collision name="collision"><geometry><box><size>0.0141 1.950 0.0141</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.0141 1.950 0.0141</size></box></geometry>
           <material><ambient>0.55 0.58 0.62 1</ambient><diffuse>0.55 0.58 0.62 1</diffuse></material></visual>
       </link>
       <link name="step_6">
-        <pose>2.125 0 0.540 0 0 0</pose>
-        <collision name="collision"><geometry><box><size>0.450 1.000 1.080</size></box></geometry></collision>
-        <visual name="visual"><geometry><box><size>0.450 1.000 1.080</size></box></geometry>
+        <pose>2.1451 0 0.5345 0 0.000000 0</pose>
+        <collision name="collision"><geometry><box><size>0.2882 1.950 1.0690</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.2882 1.950 1.0690</size></box></geometry>
+          <material><ambient>0.55 0.58 0.62 1</ambient><diffuse>0.55 0.58 0.62 1</diffuse></material></visual>
+      </link>
+      <link name="step_6_nose">
+        <pose>1.9960 0 0.5295 0 0.000000 0</pose>
+        <collision name="collision"><geometry><box><size>0.0100 1.950 1.0590</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.0100 1.950 1.0590</size></box></geometry>
+          <material><ambient>0.55 0.58 0.62 1</ambient><diffuse>0.55 0.58 0.62 1</diffuse></material></visual>
+      </link>
+      <link name="step_6_chamfer">
+        <pose>2.0010 0 1.0590 0 0.785398 0</pose>
+        <collision name="collision"><geometry><box><size>0.0141 1.950 0.0141</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.0141 1.950 0.0141</size></box></geometry>
+          <material><ambient>0.55 0.58 0.62 1</ambient><diffuse>0.55 0.58 0.62 1</diffuse></material></visual>
+      </link>
+      <link name="step_7">
+        <pose>2.4433 0 0.6235 0 0.000000 0</pose>
+        <collision name="collision"><geometry><box><size>0.2882 1.950 1.2470</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.2882 1.950 1.2470</size></box></geometry>
+          <material><ambient>0.55 0.58 0.62 1</ambient><diffuse>0.55 0.58 0.62 1</diffuse></material></visual>
+      </link>
+      <link name="step_7_nose">
+        <pose>2.2942 0 0.6185 0 0.000000 0</pose>
+        <collision name="collision"><geometry><box><size>0.0100 1.950 1.2370</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.0100 1.950 1.2370</size></box></geometry>
+          <material><ambient>0.55 0.58 0.62 1</ambient><diffuse>0.55 0.58 0.62 1</diffuse></material></visual>
+      </link>
+      <link name="step_7_chamfer">
+        <pose>2.2992 0 1.2370 0 0.785398 0</pose>
+        <collision name="collision"><geometry><box><size>0.0141 1.950 0.0141</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.0141 1.950 0.0141</size></box></geometry>
+          <material><ambient>0.55 0.58 0.62 1</ambient><diffuse>0.55 0.58 0.62 1</diffuse></material></visual>
+      </link>
+      <link name="step_8">
+        <pose>2.7415 0 0.7125 0 0.000000 0</pose>
+        <collision name="collision"><geometry><box><size>0.2882 1.950 1.4250</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.2882 1.950 1.4250</size></box></geometry>
+          <material><ambient>0.55 0.58 0.62 1</ambient><diffuse>0.55 0.58 0.62 1</diffuse></material></visual>
+      </link>
+      <link name="step_8_nose">
+        <pose>2.5924 0 0.7075 0 0.000000 0</pose>
+        <collision name="collision"><geometry><box><size>0.0100 1.950 1.4150</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.0100 1.950 1.4150</size></box></geometry>
+          <material><ambient>0.55 0.58 0.62 1</ambient><diffuse>0.55 0.58 0.62 1</diffuse></material></visual>
+      </link>
+      <link name="step_8_chamfer">
+        <pose>2.5974 0 1.4150 0 0.785398 0</pose>
+        <collision name="collision"><geometry><box><size>0.0141 1.950 0.0141</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.0141 1.950 0.0141</size></box></geometry>
+          <material><ambient>0.55 0.58 0.62 1</ambient><diffuse>0.55 0.58 0.62 1</diffuse></material></visual>
+      </link>
+      <link name="step_9">
+        <pose>3.0397 0 0.8015 0 0.000000 0</pose>
+        <collision name="collision"><geometry><box><size>0.2882 1.950 1.6030</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.2882 1.950 1.6030</size></box></geometry>
+          <material><ambient>0.55 0.58 0.62 1</ambient><diffuse>0.55 0.58 0.62 1</diffuse></material></visual>
+      </link>
+      <link name="step_9_nose">
+        <pose>2.8906 0 0.7965 0 0.000000 0</pose>
+        <collision name="collision"><geometry><box><size>0.0100 1.950 1.5930</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.0100 1.950 1.5930</size></box></geometry>
+          <material><ambient>0.55 0.58 0.62 1</ambient><diffuse>0.55 0.58 0.62 1</diffuse></material></visual>
+      </link>
+      <link name="step_9_chamfer">
+        <pose>2.8956 0 1.5930 0 0.785398 0</pose>
+        <collision name="collision"><geometry><box><size>0.0141 1.950 0.0141</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.0141 1.950 0.0141</size></box></geometry>
+          <material><ambient>0.55 0.58 0.62 1</ambient><diffuse>0.55 0.58 0.62 1</diffuse></material></visual>
+      </link>
+      <link name="step_10">
+        <pose>3.3379 0 0.8905 0 0.000000 0</pose>
+        <collision name="collision"><geometry><box><size>0.2882 1.950 1.7810</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.2882 1.950 1.7810</size></box></geometry>
+          <material><ambient>0.55 0.58 0.62 1</ambient><diffuse>0.55 0.58 0.62 1</diffuse></material></visual>
+      </link>
+      <link name="step_10_nose">
+        <pose>3.1888 0 0.8855 0 0.000000 0</pose>
+        <collision name="collision"><geometry><box><size>0.0100 1.950 1.7710</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.0100 1.950 1.7710</size></box></geometry>
+          <material><ambient>0.55 0.58 0.62 1</ambient><diffuse>0.55 0.58 0.62 1</diffuse></material></visual>
+      </link>
+      <link name="step_10_chamfer">
+        <pose>3.1938 0 1.7710 0 0.785398 0</pose>
+        <collision name="collision"><geometry><box><size>0.0141 1.950 0.0141</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.0141 1.950 0.0141</size></box></geometry>
+          <material><ambient>0.55 0.58 0.62 1</ambient><diffuse>0.55 0.58 0.62 1</diffuse></material></visual>
+      </link>
+      <link name="step_11">
+        <pose>3.9870 0 0.9795 0 0.000000 0</pose>
+        <collision name="collision"><geometry><box><size>0.9900 1.950 1.9590</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.9900 1.950 1.9590</size></box></geometry>
+          <material><ambient>0.55 0.58 0.62 1</ambient><diffuse>0.55 0.58 0.62 1</diffuse></material></visual>
+      </link>
+      <link name="step_11_nose">
+        <pose>3.4870 0 0.9745 0 0.000000 0</pose>
+        <collision name="collision"><geometry><box><size>0.0100 1.950 1.9490</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.0100 1.950 1.9490</size></box></geometry>
+          <material><ambient>0.55 0.58 0.62 1</ambient><diffuse>0.55 0.58 0.62 1</diffuse></material></visual>
+      </link>
+      <link name="step_11_chamfer">
+        <pose>3.4920 0 1.9490 0 0.785398 0</pose>
+        <collision name="collision"><geometry><box><size>0.0141 1.950 0.0141</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.0141 1.950 0.0141</size></box></geometry>
           <material><ambient>0.55 0.58 0.62 1</ambient><diffuse>0.55 0.58 0.62 1</diffuse></material></visual>
       </link>
     </model>
