@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>stair_climber_locomotion</name>
+  <version>0.0.1</version>
+  <description>Crawl locomotion of Calleja: configuration, emotes and leg IK plugin for legged_servo_robot_control.</description>
+  <maintainer email="jd.valverde.2023@alumnos.urjc.es">Justo Valverde</maintainer>
+  <license>MIT</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <depend>lsrc_mov_control</depend>
+  <depend>pluginlib</depend>
+  <depend>rclcpp</depend>
+
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>teleop_twist_keyboard</exec_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

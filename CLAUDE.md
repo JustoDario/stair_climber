@@ -38,7 +38,8 @@ Robot terrestre **sin ruedas**, de diseño propio, que en la demo pública:
 
 1. **Prueba 1 (20 %) - Subir escalones** de las escaleras internas del Laboratorio III (Campus de
    Fuenlabrada). Mínimo 1 peldaño; se valora subir más y la estabilidad. **≤ 1 min por peldaño.**
-   Contrahuella ≈ **18 cm** (dato de memoria, falta medir contrahuella y huella).
+   Medida por el equipo (tramo 1, 11 peldaños): contrahuella **178 mm** de media (177-181; la primera 179),
+   huella 298.2 mm con chaflán de 10 mm a 45° en la arista (≈ 288 mm planos), ancho ≈ 1.95 m.
 2. **Prueba 2 (20 %) - Evasión y autonomía**: partiendo a **20 cm de la contrahuella** del primer
    peldaño, esquivar un obstáculo y detectar la contrahuella de forma autónoma en **≤ 1 min**.
 
@@ -117,10 +118,10 @@ Calleja **no camina en equilibrio: gatea**. Detalle con figuras a escala en
   apoyan en la huella **lo más cerca posible del eje del fémur**, según lo que permita el montaje.
 - **F6 Seguir gateando** y repetir. El robot **nunca se pone de pie**.
 
-Viabilidad (estimación del script del PDF con las medidas del CAD): para que los casters pasen los
-18 cm, el eje del fémur tiene que subir a 18 + Ø caster + 4.24 cm, y la pierna mide 23.6 cm. Con casters
-de Ø1.5 cm **no llega** (faltan ≈ 1.4 mm). Con Ø1 cm llega, pero solo si los casters están cerca del
-centro de la cabeza (a ±1 cm). Sin casters sobran ≈ 1.4 cm. Es lo primero que hay que validar en
+Viabilidad (estimación del script del PDF con las medidas del CAD y la primera contrahuella medida, 17.9 cm):
+para que los casters pasen los 17.9 cm, el eje del fémur tiene que subir a 17.9 + Ø caster + 4.24 cm, y la
+pierna mide 23.6 cm. Con casters de Ø1.5 cm **no llega** (faltan ≈ 0.4 mm). Con Ø1 cm llega, pero solo si
+los casters están cerca del centro de la cabeza (a ±1 cm). Sin casters sobran ≈ 1.5 cm. Es lo primero que hay que validar en
 simulación; si no da, hay que cambiar el diseño (casters empotrados o piernas más largas dentro de los
 25 cm).
 
@@ -183,6 +184,17 @@ cadera (`*_hip_servo_link`) va fijo a `head_link`. Casters `front_`/`rear_caster
   Postura de gateo provisional: cadera π/2, fémur 1.51356 / 1.62803, tibia 1.98 / 1.16159. Prueba headless en
   Gazebo: estable con la base a z = 0.046 m; el ejemplo de empuje del README de bringup avanza ≈ 5.7 cm y deja
   la base con un pitch de ≈ 0.34 rad (pendiente de analizar).
+- (2026-12-07) **Gateo F0 en simulación** con el framework `legged_servo_robot_control` (repo aparte de Justo,
+  importado con `thirdparty.repos`; licencia PolyForm Noncommercial). Paquete `stair_climber_locomotion`: IK
+  analítica de la pierna como plugin (FK(IK) = p con error < 0.003 mm sobre el URDF), gait con las dos piernas a la
+  vez y emote de prueba `lift_feet`. `simulation.launch.py` lo lanza (`locomotion:=false` para no hacerlo).
+  Teleop por `/cmd_vel` (teclado). En Gazebo: avanzar recto +203 mm en 16 s con −0.6° (trim por pierna
+  `leg_step_scale: [0.85, 1.0]`); arcos para corregir el rumbo; girar +29° / −13° en 8 s. **Problema abierto:**
+  retroceder se desvía (≈ 30°/8 s) y no se corrige con trim ni arcos; hipótesis: con los dos pies en el aire la
+  cabeza solo apoya en 2 casters en línea y vuelca de lado (roll medido hasta 0.06 rad). Standby con los pies
+  3 mm hundidos: sin eso el robot derivaba parado. Detalle en el README del paquete.
+- (2026-12-07) `stairs.sdf` con la escalera medida del Lab III (11 peldaños, 179/178 mm, huella 298.2 mm con
+  chaflán de 10 mm, ancho 1.95 m).
 
 ### Pendiente de verificar en el modelo
 
@@ -198,7 +210,7 @@ cadera (`*_hip_servo_link`) va fijo a `head_link`. Casters `front_`/`rear_caster
 
 ## Arquitectura
 
-Estructura análoga a `turtle_rover_ros`, sin MoveIt (`control` y `behavior` aún no existen):
+Estructura análoga a `turtle_rover_ros`, sin MoveIt (`behavior` aún no existe):
 
 ```
 stair_climber/
@@ -206,7 +218,7 @@ stair_climber/
 │   ├── robots/stair_climber.urdf.xacro   # punto de entrada (la CI lo valida)
 │   └── urdf/  meshes/  config/  launch/  rviz/
 ├── stair_climber_bringup/       # launch de Gazebo/real, controladores, bridge, mundos (escalera Lab III)
-├── stair_climber_control/       # (M4) nodos C++ de locomoción y subida
+├── stair_climber_locomotion/    # (M4) gateo y subida: config, emotes e IK para legged_servo_robot_control
 ├── stair_climber_behavior/      # (M5) máquina de estados de autonomía
 └── docs/                        # ensayos, contribuciones, material del informe
 ```
@@ -261,11 +273,15 @@ script ignoran SIGINT).
   solo sobresalgan por debajo los 7 mm inferiores de la bola: lo justo para que la cabeza ruede sin que haga
   falta subirla más sobre el escalón.
 - Tibia más larga: Justo edita su STL; después hay que sustituir la malla y recalcular la postura de gateo.
-- Parámetros del gait del gateo (las dos piernas a la vez).
+- Gait del gateo: primeros parámetros ajustados en simulación (README de `stair_climber_locomotion`). Falta
+  corregir la desviación (apoyo lateral de la cabeza o compensación) y repetir con los casters reales y la tibia
+  nueva (hay que volver a medir los parámetros de la IK).
+- Subida F1-F6 como emote en `stair_climber_locomotion/config/stair_climber_emotes.yaml`.
+- Publicar el repo `legged_servo_robot_control` en GitHub: sin él, `vcs import` y la CI fallan.
 
 ## Datos pendientes (preguntar antes de inventar)
 
 - Modelo exacto de ultrasonidos, chip del controlador de servos y tensión del UBEC y del reductor.
-- Huella de la escalera del Lab III y tipo/tamaño del obstáculo.
+- Tipo/tamaño del obstáculo y profundidad del rellano de la escalera.
 - Confirmar en el robot montado los límites y el cero de cada joint definidos en el modelo (2026-12-07).
 - Resto de integrantes y cuentas de GitHub.

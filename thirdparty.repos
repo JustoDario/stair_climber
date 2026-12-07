@@ -1,0 +1,7 @@
+# Dependencies built from source. Import them next to this repository:
+#   cd ~/calleja_ws/src && vcs import < stair_climber/thirdparty.repos
+repositories:
+  legged_servo_robot_control:
+    type: git
+    url: https://github.com/JustoDario/legged_servo_robot_control.git
+    version: main

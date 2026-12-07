@@ -77,7 +77,11 @@ jobs:
         run: |
           apt-get update
           apt-get install -y --no-install-recommends \
-            python3-colcon-common-extensions liburdfdom-tools ros-jazzy-xacro
+            python3-colcon-common-extensions liburdfdom-tools ros-jazzy-xacro python3-vcstool git
+          # Source dependencies (legged_servo_robot_control)
+          if [ -f src/stair_climber/thirdparty.repos ]; then
+            (cd src && vcs import < stair_climber/thirdparty.repos)
+          fi
           if [ -n "$(find src -name package.xml)" ]; then
             rosdep update --rosdistro jazzy
             # Only what is needed to build and test (Gazebo, RViz, etc. are runtime-only)
