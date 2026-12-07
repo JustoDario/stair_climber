@@ -1,0 +1,5 @@
+<library path="stair_climber_leg_ik">
+  <class name="stair_climber_locomotion/StairClimberLegIK" type="stair_climber_locomotion::StairClimberLegIK" base_class_type="lsrc_mov_control::LegIK">
+    <description>Leg inverse kinematics of stair_climber.</description>
+  </class>
+</library>

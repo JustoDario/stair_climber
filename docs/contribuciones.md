@@ -11,3 +11,7 @@ el mismo PR en el que hace el trabajo.
 | 2026-12-03 | Justo Valverde | Reglas del proyecto, CI y plantilla de PR | — |
 | 2026-12-03 | Justo Valverde | Concepto de locomoción (gateo) y subida validado; documento de contexto (`docs/contexto/`) y `CLAUDE.md` | — |
 | 2026-12-04 | Justo Valverde | Paquetes ROS 2 `stair_climber_description` y `stair_climber_bringup` (xacro, ros2_control, Gazebo con escalera); PDF de contexto v1.1 con la geometría del CAD | — |
+| 2026-12-06 | Justo Valverde | Límites articulares y cero de tibias y fémures en el modelo; servo de cadera fijo a la cabeza; nueva postura de gateo en simulación | — |
+| 2026-12-07 | Justo Valverde | Convención de ángulos de servo en los 6 joints ([0, π], derecha = π − izquierda); nuevo rango del fémur (puede apuntar hacia abajo); postura de gateo renumerada | — |
+| 2026-12-07 | Justo Valverde | Gateo (F0) en simulación con el framework `legged_servo_robot_control` (`thirdparty.repos`): paquete `stair_climber_locomotion` con la IK de la pierna, el gait (las dos piernas a la vez) y un emote de prueba; `simulation.launch.py` lanza el gateo; CI importa el framework | — |
+| 2026-12-07 | Justo Valverde | Mundo de Gazebo con la escalera medida del Lab III (11 peldaños, contrahuella 179/178 mm, huella 298.2 mm con chaflán, ancho 1.95 m); gateo recto en simulación con trim por pierna y arcos; teleop con el teclado; PDF de contexto v1.3 con la contrahuella medida | — |

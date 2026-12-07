@@ -38,7 +38,8 @@ Robot terrestre **sin ruedas**, de diseño propio, que en la demo pública:
 
 1. **Prueba 1 (20 %) - Subir escalones** de las escaleras internas del Laboratorio III (Campus de
    Fuenlabrada). Mínimo 1 peldaño; se valora subir más y la estabilidad. **≤ 1 min por peldaño.**
-   Contrahuella ≈ **18 cm** (dato de memoria, falta medir contrahuella y huella).
+   Medida por el equipo (tramo 1, 11 peldaños): contrahuella **178 mm** de media (177-181; la primera 179),
+   huella 298.2 mm con chaflán de 10 mm a 45° en la arista (≈ 288 mm planos), ancho ≈ 1.95 m.
 2. **Prueba 2 (20 %) - Evasión y autonomía**: partiendo a **20 cm de la contrahuella** del primer
    peldaño, esquivar un obstáculo y detectar la contrahuella de forma autónoma en **≤ 1 min**.
 
@@ -67,7 +68,7 @@ tests, mejoras y trabajo futuro. Los README y `docs/` son parte de la nota.
 | LEDs | Interfaz visual de inicio/parada | Cantidad, pines |
 | Batería LiPo 2S 7.4 V 2200 mAh | Dentro de la cabeza | — |
 | Reductor 5 V (Raspberry) y UBEC (servos) | Uno de los dos sale a 5 V (Justo) | Tensión de cada uno. Servos a 4-6 V; el par solo está especificado a 6 V |
-| 2 ball casters bajo la cabeza | Necesarios para el gateo; no son definitivos | Diámetro y posición (afectan a la viabilidad de la subida) |
+| 2 ball casters bajo la cabeza | Bola de Ø 20 mm; conjunto de 24 mm de alto y 30 × 30 mm. La cabeza se rediseñará para alojarlos y que solo sobresalgan los 7 mm inferiores de la bola (Justo, 2026-12-07) | Masa y posición definitiva (de momento, la del modelo). El modelo aún usa los valores supuestos |
 | Kit de rodamientos, kit de cables | — | Uso de los rodamientos |
 | OAK-D Lite (futuro) | Detección de escaleras y obstáculos | — |
 
@@ -91,8 +92,12 @@ rodilla montado en el cuerpo y de que el robot se pone de pie y camina. Prevalec
   4.24 cm por encima de su base (bounding box de la malla).
 - **Cara frontal** = la cara de la cabeza más alejada del eje del fémur. Es +x de `base_link` (REP-103).
   El frame de Phobos (ahora `head_link`) miraba hacia atrás; `base_link` lo gira π en yaw.
-- **Signos:** el fémur izquierdo lleva el pie hacia atrás con +θ y el derecho con −θ (ejes espejados).
-  La tibia sigue el mismo criterio.
+- **Convención de ángulos (decidida por Justo, 2026-12-07):** el valor de cada joint es el ángulo de su servo
+  de 180°, en [0, π], y la misma postura en las dos piernas cumple `q_derecha = π − q_izquierda` en los 6 joints
+  (comprobado con FK). El cero físico se fija al montar el horn para que coincida con el URDF. Poses de
+  referencia: cadera π/2 = pierna en el plano sagital; fémur izq. 0 / der. π = rodilla abajo, π/2 = rodilla
+  hacia atrás, izq. π / der. 0 = rodilla arriba; tibia izq. 2.2 / der. 0.94159 = plegada, izq. 0 / der. π =
+  abierta. Detalle en el README de `stair_climber_description`.
 
 ### Locomoción: gateo y subida de un peldaño (validado por Justo)
 
@@ -100,8 +105,8 @@ Calleja **no camina en equilibrio: gatea**. Detalle con figuras a escala en
 `docs/contexto/contexto_calleja.pdf`.
 
 - **F0 Gateo:** la cabeza apoya en el suelo sobre 2 ball casters y rueda libre. Las piernas van detrás,
-  con la rodilla hacia arriba, y dan pasos de empuje sin control de equilibrio. El gait está por
-  determinar; probablemente las dos piernas a la vez. Se mueve en cualquier dirección (lateral con la
+  con la rodilla hacia arriba, y dan pasos de empuje sin control de equilibrio, con las dos piernas a la
+  vez (decidido por Justo, 2026-12-07); faltan sus parámetros. Se mueve en cualquier dirección (lateral con la
   abducción de cadera). Por ahora por teleop; en el futuro, OAK-D Lite.
 - **F1 Aproximación:** gatea hasta que la cara frontal toca la contrahuella.
 - **F2 Erguirse:** las piernas se estiran con empuje arriba-adelante. La cabeza sube **deslizando su
@@ -113,10 +118,10 @@ Calleja **no camina en equilibrio: gatea**. Detalle con figuras a escala en
   apoyan en la huella **lo más cerca posible del eje del fémur**, según lo que permita el montaje.
 - **F6 Seguir gateando** y repetir. El robot **nunca se pone de pie**.
 
-Viabilidad (estimación del script del PDF con las medidas del CAD): para que los casters pasen los
-18 cm, el eje del fémur tiene que subir a 18 + Ø caster + 4.24 cm, y la pierna mide 23.6 cm. Con casters
-de Ø1.5 cm **no llega** (faltan ≈ 1.4 mm). Con Ø1 cm llega, pero solo si los casters están cerca del
-centro de la cabeza (a ±1 cm). Sin casters sobran ≈ 1.4 cm. Es lo primero que hay que validar en
+Viabilidad (estimación del script del PDF con las medidas del CAD y la primera contrahuella medida, 17.9 cm):
+para que los casters pasen los 17.9 cm, el eje del fémur tiene que subir a 17.9 + Ø caster + 4.24 cm, y la
+pierna mide 23.6 cm. Con casters de Ø1.5 cm **no llega** (faltan ≈ 0.4 mm). Con Ø1 cm llega, pero solo si
+los casters están cerca del centro de la cabeza (a ±1 cm). Sin casters sobran ≈ 1.5 cm. Es lo primero que hay que validar en
 simulación; si no da, hay que cambiar el diseño (casters empotrados o piernas más largas dentro de los
 25 cm).
 
@@ -142,7 +147,7 @@ hardware, no bloquearlo. Hitos, en orden:
 Después: `ros2_control` hardware interface para el controlador de servos de la Raspberry,
 **manteniendo los mismos joints, topics y controladores** que en simulación.
 
-## Estado actual (2026-12-04, hechos verificados)
+## Estado actual (2026-12-07, hechos verificados)
 
 - Robot impreso en 3D, **sin ensamblar**. CAD en Fusion360 → Blender + **Phobos** → URDF.
 - **M1 y M2 básicos hechos** (paquetes v0.1, ver sus README):
@@ -160,30 +165,52 @@ Después: `ros2_control` hardware interface para el controlador de servos de la 
 
 ### Modelo actual
 
-`base_link` → fijo (yaw π) → `head_link` → `*_hip_joint` → `*_hip_link` → fijo → `*_femur_servo_link` →
-`*_femur_joint` → `*_femur_link` → `*_tibia_joint` → `*_tibia_link`. Casters `front_`/`rear_caster_link`
-fijos a `head_link`. 6 joints revolute. Masa ≈ 0.53 kg, sin batería, Raspberry ni electrónica.
+`base_link` → fijo (yaw π) → `head_link` → `*_hip_joint` → `*_hip_link` (frame sin malla) → fijo →
+`*_femur_servo_link` → `*_femur_joint` → `*_femur_link` → `*_tibia_joint` → `*_tibia_link`. El servo de
+cadera (`*_hip_servo_link`) va fijo a `head_link`. Casters `front_`/`rear_caster_link` fijos a `head_link`.
+6 joints revolute. Masa ≈ 0.53 kg, sin batería, Raspberry ni electrónica.
 
 ### Ya resuelto en el modelo (v0.1)
 
 - Inercial de `left_femur_link` (antes Gazebo eliminaba la pierna izquierda).
 - `effort` = 0.268 N·m (datasheet) y `velocity` = 5.51 rad/s (estimada).
 - Rutas `package://`, `base_link` REP-103 y ball casters (supuestos) sin fricción.
+- (2026-12-06, numeración antigua) Límites articulares definidos por Justo en el modelo: cadera izquierda [−1.57, 0.52] y
+  derecha [−0.52, 1.57]; fémur izquierdo [0, 3.03] y derecho [0, 3.0308] (cero en el antiguo −1.57 / −1.46);
+  tibia izquierda [−2.2, 0] y derecha [0, 2.2], con el cero en la tibia plegada (antiguo ±2.25 rad). Servo de
+  cadera fijo a la cabeza.
+- (2026-12-07) Convención de ángulos de servo en los 6 joints (ver Cinemática). Límites: cadera [0, 2.0908] /
+  [1.0508, π], fémur [0, π] / [0, π] (ahora puede apuntar hacia abajo), tibia [0, 2.2] / [0.94159, π].
+  Postura de gateo provisional: cadera π/2, fémur 1.51356 / 1.62803, tibia 1.98 / 1.16159. Prueba headless en
+  Gazebo: estable con la base a z = 0.046 m; el ejemplo de empuje del README de bringup avanza ≈ 5.7 cm y deja
+  la base con un pitch de ≈ 0.34 rad (pendiente de analizar).
+- (2026-12-07) **Gateo F0 en simulación** con el framework `legged_servo_robot_control` (repo aparte de Justo,
+  importado con `thirdparty.repos`; licencia PolyForm Noncommercial). Paquete `stair_climber_locomotion`: IK
+  analítica de la pierna como plugin (FK(IK) = p con error < 0.003 mm sobre el URDF), gait con las dos piernas a la
+  vez y emote de prueba `lift_feet`. `simulation.launch.py` lo lanza (`locomotion:=false` para no hacerlo).
+  Teleop por `/cmd_vel` (teclado). En Gazebo: avanzar recto +203 mm en 16 s con −0.6° (trim por pierna
+  `leg_step_scale: [0.85, 1.0]`); arcos para corregir el rumbo; girar +29° / −13° en 8 s. **Problema abierto:**
+  retroceder se desvía (≈ 30°/8 s) y no se corrige con trim ni arcos; hipótesis: con los dos pies en el aire la
+  cabeza solo apoya en 2 casters en línea y vuelca de lado (roll medido hasta 0.06 rad). Standby con los pies
+  3 mm hundidos: sin eso el robot derivaba parado. Detalle en el README del paquete.
+- (2026-12-07) `stairs.sdf` con la escalera medida del Lab III (11 peldaños, 179/178 mm, huella 298.2 mm con
+  chaflán de 10 mm, ancho 1.95 m).
 
 ### Pendiente de verificar en el modelo
 
-1. Límites `±3.14 rad`, cuando el servo es de **180°**. Falta definir el cero y el rango de cada joint.
-   La postura de gateo provisional usa el fémur a ±1.95 rad (112° de la vertical).
+1. Límites y ceros de los joints: definidos en el modelo, falta comprobarlos con los servos montados (y qué
+   tope de cada servo es 0 y cuál π).
 2. Inercias de Phobos: parecen expresadas en otro frame (en la tibia, el momento mayor está sobre su eje
    largo). Recalcularlas desde el CAD.
 3. Falta el servo de la tibia (44 g) sobre el fémur, y la batería, la Raspberry y la electrónica.
 4. Colisiones con los meshes visuales completos (hasta 2.3 MB por pieza): simplificar si dan problemas.
-5. Casters: tamaño, posición y masa son supuestos.
+5. Casters: el modelo usa una esfera supuesta (Ø 15 mm, sobresale 15 mm); falta pasar la pieza real (Ø 20 mm,
+   sobresale 7 mm) cuando esté la cabeza nueva, y recalcular la postura de gateo y la viabilidad del PDF.
 6. Velocidad del servo sin medir.
 
 ## Arquitectura
 
-Estructura análoga a `turtle_rover_ros`, sin MoveIt (`control` y `behavior` aún no existen):
+Estructura análoga a `turtle_rover_ros`, sin MoveIt (`behavior` aún no existe):
 
 ```
 stair_climber/
@@ -191,7 +218,7 @@ stair_climber/
 │   ├── robots/stair_climber.urdf.xacro   # punto de entrada (la CI lo valida)
 │   └── urdf/  meshes/  config/  launch/  rviz/
 ├── stair_climber_bringup/       # launch de Gazebo/real, controladores, bridge, mundos (escalera Lab III)
-├── stair_climber_control/       # (M4) nodos C++ de locomoción y subida
+├── stair_climber_locomotion/    # (M4) gateo y subida: config, emotes e IK para legged_servo_robot_control
 ├── stair_climber_behavior/      # (M5) máquina de estados de autonomía
 └── docs/                        # ensayos, contribuciones, material del informe
 ```
@@ -241,12 +268,20 @@ script ignoran SIGINT).
   - «Añadir los huecos para la tapa de la cabeza, muro de sujeción de los tornillos superiores del servo
     del fémur y diseño de la tapa en sí.»
 - Medir la velocidad de los servos y pesar el robot montado.
-- Definir los ball casters (diámetro y posición) con la tabla de viabilidad del PDF.
-- Definir el gait del gateo.
+- **CAD de la cabeza, casters (responsable: por asignar; Justo se lo especifica a un compañero):** alojar
+  dentro de la cabeza los 2 ball casters (bola de Ø 20 mm; conjunto de 24 mm de alto y 30 × 30 mm) de modo que
+  solo sobresalgan por debajo los 7 mm inferiores de la bola: lo justo para que la cabeza ruede sin que haga
+  falta subirla más sobre el escalón.
+- Tibia más larga: Justo edita su STL; después hay que sustituir la malla y recalcular la postura de gateo.
+- Gait del gateo: primeros parámetros ajustados en simulación (README de `stair_climber_locomotion`). Falta
+  corregir la desviación (apoyo lateral de la cabeza o compensación) y repetir con los casters reales y la tibia
+  nueva (hay que volver a medir los parámetros de la IK).
+- Subida F1-F6 como emote en `stair_climber_locomotion/config/stair_climber_emotes.yaml`.
+- Publicar el repo `legged_servo_robot_control` en GitHub: sin él, `vcs import` y la CI fallan.
 
 ## Datos pendientes (preguntar antes de inventar)
 
 - Modelo exacto de ultrasonidos, chip del controlador de servos y tensión del UBEC y del reductor.
-- Huella de la escalera del Lab III y tipo/tamaño del obstáculo.
-- Límites reales de cada servo (las líneas del boceto son una estimación a mano alzada) y cero de cada joint.
+- Tipo/tamaño del obstáculo y profundidad del rellano de la escalera.
+- Confirmar en el robot montado los límites y el cero de cada joint definidos en el modelo (2026-12-07).
 - Resto de integrantes y cuentas de GitHub.

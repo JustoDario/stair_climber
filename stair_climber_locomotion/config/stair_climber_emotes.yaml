@@ -1,0 +1,15 @@
+# Emotes of Calleja: foot trajectories played with the execute_emote action.
+#   ros2 action send_goal /stair_climber/execute_emote lsrc_interfaces/action/ExecuteEmote "{emote_name: lift_feet}"
+#
+# Each point: time_s (from the start, increasing) and either
+#   positions_mm:      [x, y, z] of the left and right foot, relative to each hip axis, or
+#   standby_offset_mm: offset from the crawl pose (standby).
+# The climb (F1-F6) will be added here.
+emotes:
+  # Test: lift both feet 30 mm and put them down again.
+  lift_feet:
+    points:
+      - time_s: 0.8
+        standby_offset_mm: [0.0, 0.0, 30.0, 0.0, 0.0, 30.0]
+      - time_s: 1.6
+        standby_offset_mm: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]

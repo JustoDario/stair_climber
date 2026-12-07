@@ -1,0 +1,69 @@
+# Locomotion parameters of Calleja (stair_climber) for legged_servo_robot_control.
+# Units: mm for positions, rad for angles (except *_deg), Hz, s.
+# Body frame = base_link (x forward, y left, z up). Foot positions are relative to each leg origin.
+# Geometry measured on the URDF with forward kinematics (2026-12-07); the foot is the tip of the tibia mesh.
+/**:
+  ros__parameters:
+    robot_configuration: biped
+    legs: [left, right]
+    leg:
+      left:
+        joints: [left_hip_joint, left_femur_joint, left_tibia_joint]
+        origin_mm: [-9.35, 62.28, 10.84]      # hip axis (URDF)
+        standby_mm: [-52.03, 37.57, -54.90]   # crawl pose: hip pi/2, femur 1.51356, tibia 1.98
+      right:
+        joints: [right_hip_joint, right_femur_joint, right_tibia_joint]
+        origin_mm: [-9.34, -62.33, 9.89]
+        standby_mm: [-51.98, -38.09, -54.76]  # crawl pose: hip pi/2, femur 1.62803, tibia 1.16159
+
+    # Leg IK (src/stair_climber_leg_ik.cpp). Measured on the URDF (FK); left and right differ slightly
+    # because of the CAD. femur_pivot_mm = femur axis [x, z] relative to the hip axis with the hip at pi/2.
+    ik_plugin: stair_climber_locomotion/StairClimberLegIK
+    ik:
+      left:
+        lateral_offset_mm: 37.573
+        femur_pivot_mm: [-41.940, 0.150]
+        femur_length_mm: 116.098
+        tibia_length_mm: 115.112
+        femur_zero_rad: -1.57005
+        femur_sign: -1.0
+        tibia_zero_rad: 0.69897
+        tibia_sign: 1.0
+        hip_sign: -1.0
+        knee_sign: 1.0
+      right:
+        lateral_offset_mm: -38.094
+        femur_pivot_mm: [-42.199, 0.391]
+        femur_length_mm: 115.540
+        tibia_length_mm: 115.021
+        femur_zero_rad: 1.56990
+        femur_sign: 1.0
+        tibia_zero_rad: -2.44440
+        tibia_sign: -1.0
+        hip_sign: -1.0
+        knee_sign: 1.0
+
+    controller_action: /legs_controller/follow_joint_trajectory
+    robot_description_topic: /robot_description
+    apply_body_rpy: false   # the head rests on the casters: no body roll/pitch/yaw
+
+    # Crawl (F0): both legs push at the same time (decided by Justo, 2026-12-07).
+    gait_phases: [0.0, 0.0]
+    movements_enabled: [forward, backward, spin_left, spin_right]
+    twist_topic: /cmd_vel
+    twist_timeout_s: 0.6     # longer than the key repeat delay of teleop_twist_keyboard
+    linear_tolerance: 0.05
+    angular_tolerance: 0.1
+    step_points_per_step: 10
+    default_height_mm: 0.0
+    # estimado: tuned in Gazebo (2026-12-07), see README. Forward uses a long stance (duty 0.9) and a low swing:
+    # while both feet are in the air the head rests only on the two in-line casters and rolls to one side,
+    # which makes the robot veer. leg_step_scale [left, right] trims the remaining veer (straight in simulation).
+    # Backward and spins did not move with duty 0.9, so they keep 0.75/20 mm. Backward still veers (~30 deg/8 s).
+    movement:
+      forward: {duty_factor: 0.9, frequency_hz: 0.8, step_length_mm: 60.0, step_height_mm: 12.0, leg_step_scale: [0.85, 1.0]}
+      backward: {duty_factor: 0.75, frequency_hz: 0.8, step_length_mm: 40.0, step_height_mm: 20.0}
+      spin_left: {duty_factor: 0.75, frequency_hz: 0.8, step_length_mm: 40.0, step_height_mm: 20.0}
+      spin_right: {duty_factor: 0.75, frequency_hz: 0.8, step_length_mm: 40.0, step_height_mm: 20.0}
+
+    emotes_file: ""   # set by the launch file (stair_climber_emotes.yaml)

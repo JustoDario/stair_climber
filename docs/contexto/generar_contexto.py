@@ -23,7 +23,7 @@ from matplotlib.patches import Circle, FancyArrowPatch, Polygon, Rectangle  # no
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT_PDF = os.path.join(HERE, 'contexto_calleja.pdf')
-VERSION = '1.1 (2026-12-04)'
+VERSION = '1.3 (2026-12-07)'
 
 # ---------------- parameters (cm) and their origin ----------------
 L1 = 11.6         # femur, axis to axis. URDF
@@ -37,7 +37,7 @@ HIP_DZ = 1.59     # femur axis above the head centre: 4.24 cm above the head bot
 HIP_Y = 8.7       # femur axis lateral offset (legs outside the head). URDF
 CR = 0.75         # ball caster radius. ASSUMED (real size unknown)
 CASTER_DX = 3.0   # caster offset from head centre along x. ASSUMED
-RISER = 18.0      # riser height. Team (to be measured)
+RISER = 17.9      # first riser of the Lab III stairs (flight 1). Measured by the team (mean 17.8)
 TAU = 38 * 0.00706155   # N·m, Parallax datasheet @ 6 V
 M_TOTAL = 0.65    # kg, team preliminary estimate (CONTROL.pdf, Oct 2026)
 
@@ -206,7 +206,7 @@ def f3(ax):
     draw_robot(ax, cx, cy, foot, 'back')
     arrow(ax, (cx + HEAD_L / 2 + 0.6, cy + 1), (6, 0), C_MOVE, 'avanza sobre\nla huella', ty=cy + 2)
     ax.plot([-14, 2], [RISER, RISER], ls='--', lw=0.8, color='k')
-    ax.annotate('casters > 18 cm', (cx + CASTER_DX, cy - HEAD_H / 2 - 2 * CR), (6, 10),
+    ax.annotate(f'casters > {RISER:g} cm', (cx + CASTER_DX, cy - HEAD_H / 2 - 2 * CR), (6, 10),
                 fontsize=7, arrowprops=dict(arrowstyle='->', lw=0.7))
     note(ax, f'postura objetivo, piernas rectas; parte superior de la cabeza ≈ {cy + HEAD_H / 2:.1f} cm')
     limit25(ax)
@@ -331,7 +331,7 @@ PHASES = [
         'pegada a la pared, que es el apoyo que evita que el robot caiga hacia atrás.',
         'El rozamiento con la pared se opone a la subida. Para reducirlo, la cara frontal tendrá pequeños '
         'salientes (tarea de CAD pendiente, sección 7).',
-        'Fin de fase: la parte inferior de los casters supera los 18 cm.',
+        f'Fin de fase: la parte inferior de los casters supera los {RISER:g} cm.',
     ]),
     ('F3', 'Coronar el borde', f3, [
         'Cuando la cabeza supera el nivel del escalón, la pared deja de absorber la componente horizontal '
@@ -473,7 +473,8 @@ estructura de diseño propio. Fechas: <b>simulacro el 16 de diciembre de 2026</b
 de diciembre de 2026</b>.</p>
 <table><tr><th>Prueba</th><th>Qué se pide</th><th>Tiempo</th><th>Nota</th></tr>
 <tr><td>1. Subir escalones</td><td>Al menos un peldaño de la escalera interior del Lab III (Fuenlabrada),
-contrahuella ≈ 18 cm; se valora subir más y la estabilidad</td><td>≤ 1 min/peldaño</td><td>20 %</td></tr>
+contrahuella medida de 17.8 cm de media (la primera, 17.9 cm), huella de 29.8 cm, 11 peldaños; se valora
+subir más y la estabilidad</td><td>≤ 1 min/peldaño</td><td>20 %</td></tr>
 <tr><td>2. Evasión y autonomía</td><td>Desde 20 cm de la contrahuella, esquivar un obstáculo y detectar la
 contrahuella de forma autónoma</td><td>≤ 1 min</td><td>20 %</td></tr></table>
 <p><b>Restricciones</b> (si se incumple una, la nota máxima es el 50 %): envolvente de 25 × 25 × 25 cm;
@@ -522,8 +523,8 @@ Solo se dibuja una pierna. Diámetro y posición de los casters: <i>supuestos</i
 {''.join(ph)}
 <h2 class="pb">5. Comprobaciones de viabilidad (estimaciones, a validar en simulación)</h2>
 <h3>Geometría de F2-F4</h3>
-<p>Para que los casters pasen por encima de los 18 cm, el eje del fémur tiene que subir a
-18 + Ø caster + 4.24 cm (altura del eje sobre la base de la cabeza, del CAD), y la pierna mide
+<p>Para que los casters pasen por encima de los {RISER:g} cm, el eje del fémur tiene que subir a
+{RISER:g} + Ø caster + 4.24 cm (altura del eje sobre la base de la cabeza, del CAD), y la pierna mide
 {LEG:.1f} cm. Después, con los pies en el suelo inferior, la cadera solo puede avanzar un poco hacia la
 huella. {geom} El resultado es <b>muy sensible</b> al tamaño y la posición de los casters:</p>
 {geometry_table()}
@@ -560,8 +561,9 @@ servo real.</p>
 abre Gazebo con la escalera y el robot, y deja activos <code>joint_state_broadcaster</code> y
 <code>legs_controller</code>. Ya están corregidos el inercial de <code>left_femur_link</code>, el par y la
 velocidad de los servos, las rutas de meshes y la orientación de <code>base_link</code> (REP-103), y se
-han añadido los casters supuestos. Quedan pendientes los límites de 180° y el cero de cada servo, el servo
-de la tibia (44 g), la batería y la electrónica, las colisiones simplificadas, revisar las inercias de
+han añadido los casters supuestos. Los límites y el cero de cada joint ya están definidos en el modelo
+(falta comprobarlos con los servos montados) y el servo de cadera va fijo a la cabeza. Quedan pendientes el
+servo de la tibia (44 g), la batería y la electrónica, las colisiones simplificadas, revisar las inercias de
 Phobos y el ultrasonidos. Detalle en los README de cada paquete y en <code>CLAUDE.md</code>.</p>
 
 <h2>7. Tareas pendientes</h2>
@@ -572,8 +574,9 @@ Phobos y el ultrasonidos. Detalle en los README de cada paquete y en <code>CLAUD
 <li>Medir la velocidad real de los servos y pesar el robot montado.</li>
 <li>Definir los ball casters (diámetro y posición) con la tabla de la sección 5.</li>
 <li>Confirmar la tensión del UBEC y del reductor, el modelo de ultrasonidos y la placa de servos.</li>
-<li>Medir la huella de la escalera del Lab III y averiguar cómo será el obstáculo.</li>
-<li>Definir el gait del gateo (probablemente las dos piernas a la vez).</li>
+<li>Averiguar cómo será el obstáculo.</li>
+<li>Ajustar el gait del gateo en el robot real (en simulación ya gatea con las dos piernas a la vez; ver
+<code>stair_climber_locomotion</code>).</li>
 </ul>
 </body></html>'''
 
