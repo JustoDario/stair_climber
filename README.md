@@ -16,7 +16,7 @@ the first stair riser and climbs it.
 | `thirdparty.repos` | Dependencias que se compilan desde el código fuente (`legged_servo_robot_control`) | — |
 | `simulacion/` | Simulación inicial en PyBullet (no es un paquete ROS) | Legacy, se sustituirá por Gazebo |
 | `docs/` | Registro de contribuciones, ensayos y material del informe | — |
-| `docs/contexto/` | PDF de contexto del proyecto (locomoción y subida con figuras) y su generador | v1.1 |
+| `docs/contexto/` | PDF de contexto del proyecto (locomoción y subida con figuras) y su generador | v1.3 |
 
 ## Instalación
 
