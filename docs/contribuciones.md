@@ -11,3 +11,5 @@ el mismo PR en el que hace el trabajo.
 | 2026-12-03 | Justo Valverde | Reglas del proyecto, CI y plantilla de PR | — |
 | 2026-12-03 | Justo Valverde | Concepto de locomoción (gateo) y subida validado; documento de contexto (`docs/contexto/`) y `CLAUDE.md` | — |
 | 2026-12-04 | Justo Valverde | Paquetes ROS 2 `stair_climber_description` y `stair_climber_bringup` (xacro, ros2_control, Gazebo con escalera); PDF de contexto v1.1 con la geometría del CAD | — |
+| 2026-12-06 | Justo Valverde | Límites articulares y cero de tibias y fémures en el modelo; servo de cadera fijo a la cabeza; nueva postura de gateo en simulación | — |
+| 2026-12-07 | Justo Valverde | Convención de ángulos de servo en los 6 joints ([0, π], derecha = π − izquierda); nuevo rango del fémur (puede apuntar hacia abajo); postura de gateo renumerada | — |

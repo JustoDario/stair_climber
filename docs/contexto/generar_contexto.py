@@ -23,7 +23,7 @@ from matplotlib.patches import Circle, FancyArrowPatch, Polygon, Rectangle  # no
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT_PDF = os.path.join(HERE, 'contexto_calleja.pdf')
-VERSION = '1.1 (2026-12-04)'
+VERSION = '1.2 (2026-12-06)'
 
 # ---------------- parameters (cm) and their origin ----------------
 L1 = 11.6         # femur, axis to axis. URDF
@@ -560,8 +560,9 @@ servo real.</p>
 abre Gazebo con la escalera y el robot, y deja activos <code>joint_state_broadcaster</code> y
 <code>legs_controller</code>. Ya están corregidos el inercial de <code>left_femur_link</code>, el par y la
 velocidad de los servos, las rutas de meshes y la orientación de <code>base_link</code> (REP-103), y se
-han añadido los casters supuestos. Quedan pendientes los límites de 180° y el cero de cada servo, el servo
-de la tibia (44 g), la batería y la electrónica, las colisiones simplificadas, revisar las inercias de
+han añadido los casters supuestos. Los límites y el cero de cada joint ya están definidos en el modelo
+(falta comprobarlos con los servos montados) y el servo de cadera va fijo a la cabeza. Quedan pendientes el
+servo de la tibia (44 g), la batería y la electrónica, las colisiones simplificadas, revisar las inercias de
 Phobos y el ultrasonidos. Detalle en los README de cada paquete y en <code>CLAUDE.md</code>.</p>
 
 <h2>7. Tareas pendientes</h2>
