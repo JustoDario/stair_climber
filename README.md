@@ -17,6 +17,7 @@ the first stair riser and climbs it.
 | `simulacion/` | Simulación inicial en PyBullet (no es un paquete ROS) | Legacy, se sustituirá por Gazebo |
 | `docs/` | Registro de contribuciones, ensayos y material del informe | — |
 | `docs/contexto/` | PDF de contexto del proyecto (locomoción y subida con figuras) y su generador | v1.3 |
+| [`tareas.pdf`](tareas.pdf) | Hoja de tareas pendientes del grupo (su generador está en `docs/tareas/`) | v1.0 |
 
 ## Instalación
 
