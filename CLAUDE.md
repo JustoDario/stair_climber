@@ -96,7 +96,7 @@ rodilla montado en el cuerpo y de que el robot se pone de pie y camina. Prevalec
   de 180°, en [0, π], y la misma postura en las dos piernas cumple `q_derecha = π − q_izquierda` en los 6 joints
   (comprobado con FK). El cero físico se fija al montar el horn para que coincida con el URDF. Poses de
   referencia: cadera π/2 = pierna en el plano sagital; fémur izq. 0 / der. π = rodilla abajo, π/2 = rodilla
-  hacia atrás, izq. π / der. 0 = rodilla arriba; tibia izq. 2.2 / der. 0.94159 = plegada, izq. 0 / der. π =
+  hacia atrás, izq. π / der. 0 = rodilla arriba; tibia izq. 2.30472 / der. 0.83687 = plegada, izq. 0 / der. π =
   abierta. Detalle en el README de `stair_climber_description`.
 
 ### Locomoción: gateo y subida de un peldaño (validado por Justo)
@@ -124,6 +124,133 @@ pierna mide 23.6 cm. Con casters de Ø1.5 cm **no llega** (faltan ≈ 0.4 mm). C
 los casters están cerca del centro de la cabeza (a ±1 cm). Sin casters sobran ≈ 1.5 cm. Es lo primero que hay que validar en
 simulación; si no da, hay que cambiar el diseño (casters empotrados o piernas más largas dentro de los
 25 cm).
+
+**Prueba en simulación de F2 (2026-12-07, escalera de prueba de 150 mm, hechos verificados en Gazebo):**
+
+- Altura: el tope abierto del servo de la tibia deja la rodilla doblada unos 40°, así que el pie llega como
+  mucho a 216 mm por debajo del eje de la cadera. Con la cabeza horizontal, los casters subirían a ≈ 159 mm:
+  basta para 150 mm y no llega a 178-179 mm.
+- **Primeros intentos (fallidos, 9 + 4):** con el pie por detrás de la coxa (x ≈ −40 a −52 mm), el centro de masas
+  queda 30-50 mm por delante de los pies y la cabeza pivota morro abajo sobre la pared. Ni 1 N·m ni la escalera
+  sin fricción lo arreglaban. (Ojo: un `<gazebo reference="head_link">` no llega al SDF, porque la cabeza se
+  fusiona en `base_link`.)
+- **La coxa abierta en el swing permite pies en x ≈ 0** (idea de Justo). La rodilla tiene sitio porque el
+  plano de la pierna se inclina hacia fuera. A la altura de gateo hace falta el pie a y ≥ 75-100 mm del eje de la
+  coxa (standby 37.6). Al subir el cuerpo se puede cerrar la coxa: con z ≤ −105 mm basta la coxa a π/2.
+  Contacto: el criterio válido es que el fémur quede ≥ 3 mm por encima de la punta de la tibia.
+- **Equilibrio (verificado, 2026-12-07):** cuando los casters despegan, el robot solo se apoya en los pies (una
+  línea) y en la pared. Hace falta el centro de masas **ligeramente por delante** de los pies, con la cabeza
+  pegada a la pared:
+  - pies en x = 0 o −4: el centro de masas queda 6-9 mm por detrás y el robot vuelca hacia atrás a ≈ 145 mm;
+  - pies en x = −14 o −18: morro abajo;
+  - **pies en x = −8 (emote de prueba `w8`): sube.** Base hasta z ≈ 188 mm con pitch 8-11°, y la cabeza
+    queda por encima de la huella. Al recoger las piernas, el frente queda apoyado en el peldaño (pitch −47°,
+    estable). Repetido 2 veces.
+  - Durante los swings el robot se separa 20-35 mm de la pared. Un arrastre en stance (pies de x = +12 a −8)
+    lo vuelve a pegar antes de empujar.
+- Secuencia de `w8`, en mm respecto al eje de la coxa, con dy = apertura extra sobre el standby:
+  1. swing izq., luego der.: subir el pie, ir a (12, dy 75, −35) y apoyar en z = −58;
+  2. arrastre a (−8, dy 55, −59);
+  3. empuje cerrando la coxa: (−8, 45, −69) → (−8, 30, −81) → (−8, 13, −93) → (−8, 0, −105) → (−8, 0, −212).
+  Puntos cada 0.1 s, interpolados en cartesiano. Es el resultado con `servo_effort:=5.0` (sin saturación). Con el
+  robot de 534.5 g, la estática da como máximo ≈ 0.30 N·m en la tibia y ≈ 0.24 N·m en la coxa.
+- **F3, avance sobre la huella (2026-12-07, con la tibia ya +6° de plegado, sin límite de par):**
+  - **Con la fricción de la escalera a μ = 1 (por defecto en Gazebo):** la esquina inferior de la cabeza se apoya
+    en la huella antes que el caster y lo frena. Los pies resbalan y el robot gira.
+  - **Con μ = 0.4 (estimado: plástico sobre escalera; la elevación sale igual que con μ = 1):**
+    - el frente entra: tras la elevación, los pies van de x = 0 a x = −100 en el marco del cuerpo;
+    - el caster delantero sube a la huella (z = 150) y la base avanza ≈ 80 mm;
+    - el caster trasero se queda en el borde (x ≈ −13 → 0, z 151 → 143).
+  - **El caster trasero no pasa.** Más atrás de x ≈ −100 el pie ya no llega lo bastante abajo y la pierna queda muy
+    inclinada: los pies resbalan y el robot cae hacia atrás. Faltan ≈ 20 mm de recorrido con el cuerpo alto.
+    No funcionaron:
+    - adelantar los pies arriba antes de avanzar: el cuerpo retrocede lo mismo;
+    - bajar el cuerpo empujando a la vez: los pies resbalan;
+    - re-pisar arriba con un pie: vuelca.
+  - Por qué: los pies quedan a ≈ 73 mm de la pared, porque el cuerpo sube 8-15° morro abajo. La base no puede pasar
+    de ≈ +40 mm, y el caster trasero (x = −45 en `base_link`) necesita la base en ≥ +55.
+  - Estimación solo con la IK (sin mallas):
+    - cada 10 mm de tibia suben ≈ 10 mm los casters (hoy ≈ 156 con el pie en x = −8 y ≈ 151 en x = −100);
+    - para 150 mm con margen harían falta ≈ +15-20 mm de tibia; para 178-179 mm, ≈ +40 mm.
+- **Sin casters (decisión de Justo, 2026-12-07; `use_casters` por defecto false en la simulación):**
+  - La base plana de la cabeza apoya en el suelo y el suelo queda a z = −42.24 respecto a la coxa (antes −57.24).
+  - Elevación (`n8d`: pies a x = +12 con dy 80 en el swing, arrastre a x = −8, empuje cerrando la coxa):
+    - sube casi nivelada (pitch −3 a +5°, frente a 8-15° con casters);
+    - los pies quedan a 56 mm de la pared (antes 73);
+    - el frente de la cabeza apoya en la huella a 17-24 mm del borde;
+    - deriva lateral de ≈ 6 cm al cerrar la coxa.
+  - Avance (μ escalera 0.4):
+    - la arista frontal de la cabeza roza la huella (15° morro abajo), los pies resbalan de forma asimétrica y el
+      yaw llega a 16-24°;
+    - con un avance hasta x = −60, bajando y compensando con los pies hacia atrás (x = −85), la cabeza queda plana
+      sobre la huella con 50 mm encima;
+    - en esa postura **el pie izquierdo re-pisa sin problema**. Al re-pisar el segundo pie, el robot gira sobre la
+      cabeza y vuelca: probado empezando por cada pie y con dos avances distintos.
+  - Gateo sin casters (μ = 1, 0.268 N·m, 12 s): +123 mm (con casters +130), pero con 13° de yaw y 32 mm de deriva
+    lateral, y la cabeza 9° morro abajo.
+- **Subida completa sin casters con lastre frontal (2026-12-07, noche) [V en simulación]:**
+  - Justo: sin correcciones que necesiten sensores. Los componentes irán centrados en el frente de la cabeza,
+    con hasta 100 g de lastre pegados a la pared frontal si hace falta.
+  - Nuevo arg `front_ballast_kg` (xacro y launch; posición y tamaño estimados).
+  - Arreglo del modelo: la malla de la cabeza estaba rotada −1.56587 en vez de −π/2. La placa inferior quedaba
+    inclinada ≈ 0.7 mm y solo apoyaba el lado izquierdo. Suelo sin casters: z = −41.9 respecto a la coxa.
+- **Escalera de prueba entera (2026-12-08) [V en simulación, servos 5 N·m, lastre 100 g]:**
+  - Justo: las dos piernas siempre con trayectorias simétricas, sin trims ajustados en simulación (el reparto de
+    masas real será otro). En el robot no hay sensores para corregir desviaciones.
+  - **Gateo recto con piernas simétricas:**
+    - el stance solo usa la zona por delante del centro de masas (pie x +15 → −10, coxa abierta 80 mm);
+    - los pies cargan el peso y no resbalan;
+    - el standby global es la postura de marcha;
+    - resultado: +161 mm/16 s con 1.1° de yaw.
+    - Con zancadas largas, la cabeza cargaba el peso y el robot giraba 40-65°.
+  - **Alineación contra la contrahuella (hipótesis de Justo, confirmada):** seguir empujando con la cabeza en la
+    contrahuella la pone recta: yaw final 0.6-0.8° desde +10°, −15° y +28°.
+  - **Emote `climb_150` (131 s):** aproximación y alineación + subida + piernas a la huella + 4 ciclos de marcha.
+    - Se manda una vez por peldaño.
+    - La escalera de prueba entera (3 peldaños) sale en 2 de 2 ejecuciones, arrancando a +10°.
+    - También 1 peldaño con μ 0.4, desde −15°.
+    - Con 0 o 50 g de lastre cae hacia atrás.
+    - Detalle en el README de `stair_climber_locomotion`.
+  - **Arreglos del modelo:**
+    - malla de la cabeza rotada −1.56587 → −π/2: la placa inferior quedaba inclinada ≈ 0.7 mm;
+    - nuevo arg `front_ballast_kg`;
+    - tapa inferior en la malla de la cabeza (encajada dentro, a ras del borde: no sobresale) + 7 g (medido por
+      Justo) en `head_lid_link`.
+  - **Con la tapa, `climb_150` falla en el primer peldaño [V en sim]:**
+    - falla igual con 40 g y con 7 g, con la cara inferior subdividida en celdas de 5 mm y con la tapa como
+      `box` primitiva: no es la masa ni la triangulación;
+    - el control sin tapa sube, en las mismas condiciones, arrancando a +10° y a 0°;
+    - la diferencia empieza en la primera re-pisada sobre la huella: con tapa retrocede 14.7 mm (sin tapa 5.7) y
+      el yaw no baja de 16-20° (sin tapa baja a ≈ 7°);
+    - la cabeza original solo toca el plano inferior con las tiras delantera y trasera y dos nervios internos
+      (y ≈ +42 y −42/−46 mm), sin tiras laterales: sobre la arista apoyaba en dos puntos separados 84 mm, y con
+      tapa apoya en toda la línea de 151 mm. [H] Eso cambia cómo se cuadra y se desliza la cabeza al re-pisar;
+    - el éxito anterior dependía de una geometría que el robot real (con tapa) no tendrá;
+  - **Recalibrado con tapa [V en sim]:** en los empujes, pies 6 mm más hondos (z = −196): la parte trasera de la
+    cabeza no roza la arista. La escalera de prueba entera sale en 4 de 4 (+10° y 0°; z = −196 y −200), acaba
+    130-162 mm dentro de la meseta con 13-15° de yaw. Re-pisada alternada y avance lento no ayudaban (este último
+    vuelca). Pendiente con tapa: μ 0.4 y sensibilidad al lastre;
+    - tras los empujes queda con 15-20° de yaw y la base solo 35-40 mm por delante de la arista;
+    - en los pasos finales el pie izquierdo se sale por la arista y el robot gira ≈ 130°;
+    - variantes probadas sin éxito: re-pisar más despacio, 4-5 empujes, empujar hasta x = −130 y re-pisar justo
+      antes de subir las piernas (yaw ≈ 0°, pero cae hacia atrás).
+- **Retroceder y girar recalibrados (2026-12-08, con tapa) [V en sim]:** mismo principio que el avance (stance corto
+  alrededor del standby, swing de 27 mm). Retroceder −449 mm/30 s con < 1° de giro; giros de 4-4.5°/s alrededor de un
+  punto fijo ≈ 20 mm por delante de `base_link`. Avanzar en curva gira ≈ 3 veces menos de lo pedido (framework).
+- **Envolvente de 25 cm (2026-12-08) [V, FK sobre las mallas visuales]:** la postura de reposo/marcha (coxa abierta
+  80 mm) mide 187 × 370 × 121 mm: **no cabe en reposo** (las piernas salen ≈ 60 mm por cada lado). Con la coxa cerrada
+  tampoco (≈ 280 mm de ancho por los servos y horns de la cadera). Cabe plegado: izq. coxa 0.489, fémur 2.097, tibia
+  2.172 rad (der. en espejo) → 213 × 220 × 122 mm (comprobación de cruces aproximada). Falta definir con Justo la
+  postura de arranque y un emote para plegar/desplegar.
+- **Herramienta del cubo:** `stair_climber_description/tools/envelope/envelope_video.py`, con los modos plegado,
+  erguido y diagonal. Vídeos y resultados en `docs/envolvente/`. Hay que repetirla al cambiar una malla o un límite.
+  Los ensayos se registran en `docs/ensayos.md`.
+- **Pendiente:**
+  - comprobar con el par real de los servos elegidos (todas las pruebas son con 5 N·m);
+  - (Justo, 2026-12-08: la envolvente de 25 cm no aplica durante el movimiento, solo en reposo);
+  - la escalera real tiene 178 mm de contrahuella: `climb_150` solo vale para 150 mm;
+  - retroceder y girar con el standby nuevo;
+  - sensibilidad del gateo y de la subida a otro centro de masas.
 
 ## Objetivo actual (fase 1): simulación fiable en ROS 2
 
@@ -181,6 +308,7 @@ cadera (`*_hip_servo_link`) va fijo a `head_link`. Casters `front_`/`rear_caster
   cadera fijo a la cabeza.
 - (2026-12-07) Convención de ángulos de servo en los 6 joints (ver Cinemática). Límites: cadera [0, 2.0908] /
   [1.0508, π], fémur [0, π] / [0, π] (ahora puede apuntar hacia abajo), tibia [0, 2.2] / [0.94159, π].
+- (2026-12-07) Justo cambia el montaje: la tibia se pliega 6° más. Tibia [0, 2.30472] / [0.83687, π].
   Postura de gateo provisional: cadera π/2, fémur 1.51356 / 1.62803, tibia 1.98 / 1.16159. Prueba headless en
   Gazebo: estable con la base a z = 0.046 m; el ejemplo de empuje del README de bringup avanza ≈ 5.7 cm y deja
   la base con un pitch de ≈ 0.34 rad (pendiente de analizar).

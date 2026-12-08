@@ -3,8 +3,8 @@
 [![CI](https://github.com/JustoDario/stair_climber/actions/workflows/ci.yml/badge.svg)](https://github.com/JustoDario/stair_climber/actions/workflows/ci.yml)
 
 Stair climber robot developed for the Mechatronics course (URJC). Legged robot (no wheels), max
-25 × 25 × 25 cm, that crawls with its head on ball casters, autonomously avoids an obstacle, detects
-the first stair riser and climbs it.
+25 × 25 × 25 cm, that crawls with two legs dragging its head (flat bottom), autonomously avoids an obstacle,
+detects the first stair riser and climbs it.
 
 ## Contenido
 
@@ -16,6 +16,7 @@ the first stair riser and climbs it.
 | `thirdparty.repos` | Dependencias que se compilan desde el código fuente (`legged_servo_robot_control`) | — |
 | `simulacion/` | Simulación inicial en PyBullet (no es un paquete ROS) | Legacy, se sustituirá por Gazebo |
 | `docs/` | Registro de contribuciones, ensayos y material del informe | — |
+| [`docs/envolvente/`](docs/envolvente/README.md) | Vídeos de la comprobación del cubo de 25 cm y cómo regenerarlos | — |
 | `docs/contexto/` | PDF de contexto del proyecto (locomoción y subida con figuras) y su generador | v1.3 |
 | [`tareas.pdf`](tareas.pdf) | Hoja de tareas pendientes del grupo (su generador está en `docs/tareas/`) | v1.0 |
 
@@ -40,21 +41,74 @@ source install/setup.bash
 ```bash
 # Ver el modelo en RViz y mover los joints con sliders
 ros2 launch stair_climber_description robot_state_publisher.launch.py
+```
 
-# Terminal 1. Simulación completa: Gazebo + escalera del Lab III + robot + controladores + gateo
-# (tarda ≈ 30 s; el robot sale a 20 cm de la contrahuella, x:=-0.5 para tener más sitio)
-ros2 launch stair_climber_bringup simulation.launch.py
+### 1. Lanzar la simulación (Gazebo con GUI + robot + controladores + gateo)
 
-# Terminal 2. Teleoperar el gateo con el teclado (sourcing el workspace antes)
+```bash
+# Terminal 1 (tarda ≈ 30 s). La marcha y la subida están calibradas con estos dos argumentos:
+ros2 launch stair_climber_bringup simulation.launch.py servo_effort:=5.0 front_ballast_kg:=0.1
+```
+
+- `servo_effort:=5.0`: par de los servos en N·m. Todo lo calibrado se ajustó con 5 N·m, es decir, sin
+  saturación de par. El valor por defecto, 0.268 N·m del datasheet del Parallax, no está probado con la marcha
+  actual.
+- `front_ballast_kg:=0.1`: lastre de 100 g en la pared frontal de la cabeza; la subida lo necesita.
+- Por defecto el robot aparece delante de la escalera medida del Lab III, con contrahuellas de 178 mm. En
+  `y = 2.0` hay una escalera de prueba con contrahuellas de 150 mm, la que sabe subir el emote `climb_150`.
+- Otros argumentos:
+  - `gui:=false`: sin ventana;
+  - `x:= y:= yaw:=`: posición inicial;
+  - `locomotion:=false`: solo Gazebo y controladores.
+
+  Lista completa en el README de [`stair_climber_bringup`](stair_climber_bringup/README.md).
+
+### 2. Teleoperar con el teclado
+
+```bash
+# Terminal 2 (con el workspace sourced)
 ros2 run teleop_twist_keyboard teleop_twist_keyboard
 ```
 
-Teclas: `i` avanzar recto, `u` / `o` avanzar en arco a la izquierda / derecha, `j` / `l` girar sobre sí mismo,
-`,` retroceder (se desvía), `k` o soltar = parar. Sin teclado:
-`ros2 topic pub -r 10 /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.1}}"`. Detalle y limitaciones en el
-README de [`stair_climber_locomotion`](stair_climber_locomotion/README.md).
+| Tecla | Movimiento (simulación, 2026-12-08) |
+|---|---|
+| `i` | Avanzar recto (≈ 10 mm/s, < 2° de desvío en 30 s) |
+| `,` | Retroceder recto (≈ 15 mm/s, < 1° de desvío en 30 s) |
+| `j` / `l` | Girar sobre sí mismo a la izquierda / derecha (≈ 4-4.5°/s) |
+| `u` / `o` | Avanzar en arco (gira ≈ 3 veces menos de lo pedido) |
+| `k` o soltar | Parar (vuelve al reposo a los 0.6 s sin teclas) |
 
-Ejemplos para mover las piernas y argumentos de los launch: ver el README de cada paquete.
+- La tecla `q`/`z` no cambia la velocidad: el gait usa los parámetros del YAML de locomoción.
+- Sin teclado: `ros2 topic pub -r 10 /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.05}}"`.
+
+### 3. Probar en vivo la subida de la escalera (emote `climb_150`)
+
+```bash
+# Terminal 1: robot a ≈ 16 cm de la escalera de prueba (150 mm), lastre de 100 g
+ros2 launch stair_climber_bringup simulation.launch.py x:=0.30 y:=2.0 servo_effort:=5.0 front_ballast_kg:=0.1
+
+# Terminal 2: un peldaño por envío (≈ 131 s cada uno); el bucle sube los 3 peldaños
+for i in 1 2 3; do
+  ros2 action send_goal --feedback /stair_climber/execute_emote lsrc_interfaces/action/ExecuteEmote "{emote_name: climb_150}"
+done
+```
+
+- El emote anda solo hasta la contrahuella, se cuadra contra ella y sube. Arranca bien hasta ≈ 250 mm de la
+  contrahuella y ≈ 30° torcido, así que también se puede acercar el robot con el teclado y lanzar entonces el
+  emote.
+- Mientras se ejecuta un emote, el teclado no tiene efecto.
+- Fases, resultados y limitaciones: README de [`stair_climber_locomotion`](stair_climber_locomotion/README.md).
+
+### 4. Comprobar el cubo de 25 cm (al cambiar una malla o un límite)
+
+```bash
+cd ~/calleja_ws && source install/setup.bash
+python3 src/stair_climber/stair_climber_description/tools/envelope/envelope_video.py diagonal envolvente_diagonal.mp4
+```
+
+Genera un vídeo con el robot dentro del cubo. Las piezas que se salen aparecen en rojo, junto con lo que
+sobresale y el % de fotogramas dentro. Modos y resultados actuales en
+[`docs/envolvente/`](docs/envolvente/README.md).
 
 ## Cómo contribuir
 
