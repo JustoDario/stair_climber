@@ -8,7 +8,7 @@ visualise the model in RViz.
 ```bash
 # RViz + sliders to move the 6 joints (each slider is limited to the servo range, see Joints)
 ros2 launch stair_climber_description robot_state_publisher.launch.py
-# Arguments: use_sim_time:=false  jsp_gui:=true  rviz:=true  use_casters:=true
+# Arguments: use_sim_time:=false  jsp_gui:=true  rviz:=true  use_casters:=false  servo_effort:=0.268 (N m)  front_ballast_kg:=0.0
 ```
 
 ## Contenido
@@ -17,7 +17,8 @@ ros2 launch stair_climber_description robot_state_publisher.launch.py
 |---------|-------------|
 | `robots/stair_climber.urdf.xacro` | Punto de entrada. Raíz `base_link` (REP-103: x hacia la cara frontal de la cabeza, z arriba) unida por un joint fijo (yaw π) a `head_link` |
 | `urdf/stair_climber_body.urdf.xacro` | Cabeza y piernas, convertidas desde la exportación de Phobos |
-| `urdf/casters.urdf.xacro` | 2 ball casters bajo la cabeza (esferas sin fricción). **Medidas supuestas** |
+| `urdf/casters.urdf.xacro` | 2 ball casters bajo la cabeza (esferas sin fricción). **Medidas supuestas**. La simulación ya no los usa por defecto (`use_casters:=false` en `stair_climber_bringup`, 2026-12-07) |
+| `robots/stair_climber.urdf.xacro` (`front_ballast_kg`) | Lastre opcional pegado a la pared frontal de la cabeza: caja de 20 × 60 × 15 mm en (25, 0, −20) mm de `base_link`. **Posición y tamaño estimados**: en el robot real la electrónica irá centrada en el frente y, si hace falta, unos 100 g más. La subida en simulación necesita 0.1 kg |
 | `urdf/ros2_control.urdf.xacro` | 6 joints con interfaz de posición + plugin `gz_ros2_control` y postura inicial de simulación |
 | `urdf/phobos/stair_climber_phobos.urdf` | Exportación de Phobos con los límites, la convención de ángulos y el servo de cadera corregidos. **No la usa ningún launch**; sirve para comparar con futuras exportaciones del CAD |
 | `config/stair_climber_controllers.yaml` | `joint_state_broadcaster` + `legs_controller` (`JointTrajectoryController`, 6 joints, posición) a 100 Hz |
@@ -32,7 +33,7 @@ Por pierna (`left_` en +y, `right_` en −y):
 |-------|------------|-----------------------------------|---------------------|
 | `*_hip_joint` | Abducción (lleva la pierna hacia el lado) | [0, 2.0908] / [1.0508, π] | π/2 = pierna en el plano sagital; izq. 0 / der. π = pierna 90° hacia fuera; izq. 2.0908 / der. 1.0508 = 30° hacia dentro |
 | `*_femur_joint` | Flexión del fémur | [0, π] / [0, π] | izq. 0 / der. π = rodilla vertical hacia abajo; π/2 = rodilla horizontal hacia atrás; izq. π / der. 0 = rodilla vertical hacia arriba |
-| `*_tibia_joint` | Flexión de la tibia (servo arriba + bar linkage, 1:1) | [0, 2.2] / [0.94159, π] | izq. 2.2 / der. 0.94159 = tibia plegada; izq. 0 / der. π = tibia abierta |
+| `*_tibia_joint` | Flexión de la tibia (servo arriba + bar linkage, 1:1) | [0, 2.30472] / [0.83687, π] | izq. 2.30472 / der. 0.83687 = tibia plegada (+6° desde el 2026-12-07, cambio del montaje); izq. 0 / der. π = tibia abierta |
 
 **Convención de ángulos** (la misma que el framework de locomoción): el valor de cada joint es el ángulo de su
 servo de 180° (0 = un tope del servo, π = el otro), y la misma postura en las dos piernas cumple
@@ -69,8 +70,43 @@ exportación tal cual:
   `origin`: `R_nuevo = R_viejo · Rz(offset)`, con `q_nuevo = q_viejo − offset` (todos los ejes son z). En la
   cadera no basta con sumar al yaw, porque su `origin` tiene un pitch de −π/2; los `rpy` nuevos se han
   calculado numéricamente y se ha comprobado con FK que todas las poses se conservan.
+- Malla de la cabeza (visual y colisión): la rotación en x pasa de −1.56587 a −π/2 (2026-12-07). Los 0.28° que
+  quedaban de la exportación inclinaban la placa inferior ≈ 0.7 mm de lado a lado. Sin casters solo apoyaba
+  el lado izquierdo, y el gateo giraba hacia ese lado.
+- Tapa inferior de la cabeza (2026-12-08): la malla `Pieza_Simetrica.dae` (visual y colisión) incluye una placa
+  plana que cierra el fondo abierto. Va encajada dentro de la cabeza: su cara inferior queda a ras del borde
+  inferior y no sobresale (x −68.4…38.2, y −75.9…75.2, z −31.05…−29.05 mm en `base_link`; los 2 mm de grosor son
+  estimados y solo importa la cara inferior). Su masa va aparte en `head_lid_link` (7 g, medido por Justo). El centro de masas apenas cambia (la tapa está centrada en
+  x ≈ −15 mm), pero ahora la cabeza apoya en toda su base y no solo en el reborde.
 - Servo de cadera fijo: nuevo link `*_hip_servo_link` (con la malla, la masa y la colisión que antes
   tenía `*_hip_link`) unido a la cabeza por `*_hip_servo_fixed`, con el `origin` original de `*_hip_joint`.
+
+## Comprobación del cubo de 25 cm (`tools/envelope/envelope_video.py`)
+
+Hay que repetirla cada vez que cambie una malla (STL/DAE), un límite de joint o la postura de reposo. El script
+monta el URDF con xacro, coloca las mallas visuales con FK y comprueba en cada fotograma si alguna parte se sale
+de un cubo de 250 mm fijo a `base_link`. Genera un vídeo con:
+- las piezas que se salen, en rojo;
+- la caja envolvente y lo que sobresale por cada cara;
+- el % de fotogramas con todo el robot dentro.
+
+```bash
+cd ~/calleja_ws && source install/setup.bash        # para que xacro encuentre el paquete
+python3 src/stair_climber/stair_climber_description/tools/envelope/envelope_video.py <modo> salida.mp4 [--np 8]
+# modo: plegado | erguido | diagonal   (python3 ... -h para la ayuda)
+```
+
+- **Modos:**
+  - `plegado`: postura plegada, reposo, barridos, marcha y subida.
+  - `erguido`: el robot de pie a su máxima altura, con el cubo recto apoyado en el suelo.
+  - `diagonal`: lo mismo que `erguido`, con el cubo girado en vertical para maximizar los fotogramas dentro.
+- **Requisitos:** numpy, scipy, matplotlib, pyyaml y ffmpeg. Tarda ≈ 2-3 min por vídeo con 12 procesos.
+- **Origen de los datos:**
+  - lee los límites del URDF;
+  - lee la IK, la postura de reposo y la marcha del YAML de locomoción, y la subida de `stair_climber_emotes.yaml`;
+  - la postura erguida la calcula: el pie más bajo alcanzable dentro de los límites, con la coxa cerrada.
+- No comprueba colisiones entre piezas ni con el suelo.
+- Vídeos y resultados actuales: [`docs/envolvente/`](../docs/envolvente/README.md).
 
 ## Pendiente de verificar
 
