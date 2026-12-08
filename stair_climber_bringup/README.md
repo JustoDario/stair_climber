@@ -6,9 +6,15 @@ Launch files, Gazebo worlds and configuration to run Calleja in simulation (Gaze
 ## Uso
 
 ```bash
-# Everything: Gazebo + robot + controllers + crawl locomotion (stair_climber_locomotion)
-ros2 launch stair_climber_bringup simulation.launch.py
+# Everything: Gazebo + robot + controllers + crawl locomotion (stair_climber_locomotion).
+# The gait and the climb were calibrated with servo_effort:=5.0 front_ballast_kg:=0.1
+ros2 launch stair_climber_bringup simulation.launch.py servo_effort:=5.0 front_ballast_kg:=0.1
+# Test stairs (3 x 150 mm, y = 2 m) for the climb emote climb_150:
+#   x:=0.30 y:=2.0 servo_effort:=5.0 front_ballast_kg:=0.1   (see the root README, "Probar en vivo la subida")
 # Useful arguments: gui:=false (headless)  rviz:=true  world:=stairs  x:=0.262 y:=0.0 z:=0.06 yaw:=0.0
+# use_casters:=false (default since 2026-12-07: the head plate rests on the floor; true = old ball casters)
+# servo_effort:=0.268 (N m, Parallax datasheet). Use e.g. servo_effort:=5.0 to study a motion without torque saturation
+# front_ballast_kg:=0.0 (extra mass against the front wall of the head; the climb needs 0.1, see stair_climber_locomotion)
 #                   locomotion:=false (only Gazebo and the controllers, e.g. to send trajectories by hand)
 
 # Drive the crawl with the keyboard
@@ -35,7 +41,7 @@ ros2 action send_goal /legs_controller/follow_joint_trajectory control_msgs/acti
 | `launch/robot_gazebo.launch.py` | Gazebo (servidor y GUI opcional), `robot_state_publisher`, spawn del robot, bridge y RViz opcional |
 | `launch/robot_controllers.launch.py` | Spawners de `joint_state_broadcaster` y `legs_controller` |
 | `config/stair_climber_bridge.yaml` | Bridge Gazebo → ROS (de momento solo `/clock`) |
-| `worlds/stairs.sdf` | Suelo y escalera del Lab III (tramo 1, medida): 11 peldaños, primera contrahuella en x = 0.5 m. Física a 1 ms |
+| `worlds/stairs.sdf` | Suelo, escalera del Lab III (tramo 1, medida: 11 peldaños, primera contrahuella en x = 0.5 m) y escalera de prueba de 150 mm (3 peldaños, centrada en y = 2 m). Física a 1 ms |
 
 ## Topics e interfaces
 
@@ -49,13 +55,18 @@ ros2 action send_goal /legs_controller/follow_joint_trajectory control_msgs/acti
 - Los controladores pasan a `active` unos segundos después de lanzar.
 - Las 6 interfaces de posición quedan reclamadas por `legs_controller`.
 - El robot aparece en la postura de gateo (cadera π/2 / π/2, fémur 1.51356 / 1.62803, tibia 1.98 / 1.16159),
-  apoyado sobre los casters (base a z = 0.046 m) y estable. `/joint_states` coincide con esos valores.
+  apoyado sobre los casters (base a z = 0.046 m) y estable. (Desde el 2026-12-07 la simulación arranca sin casters por
+  defecto: la base de la cabeza apoya en el suelo, base a z ≈ 0.037 m con 9° morro abajo en la postura de gateo.) `/joint_states` coincide con esos valores.
 - La trayectoria de ejemplo (tibias de 1.98 / 1.16159 a 1.5 / 1.64159 rad) se completa con éxito y el robot
   avanza ≈ 5.7 cm (x de 0.257 a 0.314 m). Al final del empuje la base queda con un pitch de ≈ 0.34 rad
   (la parte trasera de la cabeza se levanta): pendiente de analizar.
 
 ## Pendiente de verificar
 
+- **Escalera de prueba (`test_stairs_150`, no existe en el laboratorio):** 3 peldaños de 150 mm, misma huella y
+  chaflán que la del Lab III, 0.8 m de ancho, centrada en y = 2 m con la primera contrahuella en x = 0.5 m. Sirve
+  para probar la subida con alturas que el robot actual sí alcanza. Para empezar delante de ella, con la cara
+  frontal a 5 mm de la contrahuella: `ros2 launch stair_climber_bringup simulation.launch.py x:=0.457 y:=2.0`.
 - **Escalera (medida por el equipo, Lab III, tramo 1):** 11 peldaños; contrahuella 179 mm la primera y 178 mm el
   resto (media medida; rango medido 177-181 mm); huella 298.2 mm de contrahuella a contrahuella (media), con un
   chaflán de 10 mm a 45° en la arista, así que la parte plana mide ≈ 288 mm; ancho 1.95 m. Profundidad del

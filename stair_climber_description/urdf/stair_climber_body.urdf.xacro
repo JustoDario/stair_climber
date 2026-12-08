@@ -14,12 +14,18 @@
       Zeros were moved by rotating each joint origin (R_new = R_old * Rz(offset)), so the poses are unchanged.
         hip:   pi/2 = leg in the sagittal plane; left 0 / right pi = leg 90 deg outwards
         femur: left 0 / right pi = knee straight down; pi/2 = knee straight backwards
-        tibia: left 2.2 / right 0.94159 = tibia folded; left 0 / right pi = tibia open
-    - joint position limits: origen: definido por Justo sobre el modelo; pendiente de comprobar en el servo montado
+        tibia: left 2.30472 / right 0.83687 = tibia folded; left 0 / right pi = tibia open
+    - joint position limits: origen: definido por Justo sobre el modelo; pendiente de comprobar en el servo montado.
+      Head mesh (visual + collision) rotation -1.56587 -> -pi/2 (2026-12-07): the 0.28 deg left over from the
+      export tilted the flat bottom plate of the head by ~0.7 mm across its width, so only its left side touched
+      the floor and the robot turned left while crawling without casters.
+      Tibia folded limit +6 deg (2026-12-07, Justo changed the physical build): left 2.2 -> 2.30472, right 0.94159 -> 0.83687
 -->
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
-  <!-- Parallax Standard Servo #900-00005: 38 oz-in @ 6 V. datasheet -->
-  <xacro:property name="servo_effort" value="0.268"/>
+  <!-- Parallax Standard Servo #900-00005: 38 oz-in @ 6 V. datasheet. The simulation can override it
+       (xacro arg servo_effort) to study the motion without torque saturation. -->
+  <xacro:arg name="servo_effort" default="0.268"/>
+  <xacro:property name="servo_effort" value="$(arg servo_effort)"/>
   <!-- 0.19 s/60 deg = 5.51 rad/s. estimado: team preliminary design, not in the datasheet (to measure) -->
   <xacro:property name="servo_velocity" value="5.51"/>
 
@@ -50,7 +56,7 @@
     <axis xyz="0.00000 0.00000 1.00000"/>
   </joint>
   <joint name="left_tibia_joint" type="revolute">
-    <limit lower="0.0" upper="2.2" effort="${servo_effort}" velocity="${servo_velocity}"/>
+    <limit lower="0.0" upper="2.30472" effort="${servo_effort}" velocity="${servo_velocity}"/>
     <origin rpy="3.14159 0.00000 -0.05000" xyz="-0.01307 0.11536 0.00397"/>
     <parent link="left_femur_link"/>
     <child link="left_tibia_link"/>
@@ -82,7 +88,7 @@
     <axis xyz="0.00000 0.00000 1.00000"/>
   </joint>
   <joint name="right_tibia_joint" type="revolute">
-    <limit lower="0.94159" upper="3.14159" effort="${servo_effort}" velocity="${servo_velocity}"/>
+    <limit lower="0.83687" upper="3.14159" effort="${servo_effort}" velocity="${servo_velocity}"/>
     <origin rpy="-3.14159 0.00000 -3.09159" xyz="-0.01297 -0.11481 0.00254"/>
     <parent link="right_femur_link"/>
     <child link="right_tibia_link"/>
@@ -90,7 +96,7 @@
   </joint>
   <link name="head_link">
     <collision name="base_collision">
-      <origin rpy="-1.56587 -0.00000 -0.00000" xyz="0.00000 -0.00000 0.00000"/>
+      <origin rpy="-1.57080 0.00000 0.00000" xyz="0.00000 0.00000 0.00000"/>
       <geometry>
         <mesh filename="package://stair_climber_description/meshes/dae/Pieza_Simetrica.dae" scale="1.00000 1.00000 1.00000"/>
       </geometry>
@@ -102,7 +108,7 @@
     </inertial>
     <visual name="base">
       <material name="Pieza_Simetrica"/>
-      <origin rpy="-1.56587 0.00000 -0.00000" xyz="0.00000 -0.00000 0.00000"/>
+      <origin rpy="-1.57080 0.00000 0.00000" xyz="0.00000 0.00000 0.00000"/>
       <geometry>
         <mesh filename="package://stair_climber_description/meshes/dae/Pieza_Simetrica.dae" scale="1.00000 1.00000 1.00000"/>
       </geometry>

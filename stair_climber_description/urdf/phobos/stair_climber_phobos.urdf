@@ -25,7 +25,7 @@
     <axis xyz="0.00000 0.00000 1.00000"/>
   </joint>
   <joint name="left_tibia_joint" type="revolute">
-    <limit lower="0.0" upper="2.2" effort="0.00000" velocity="0.00000"/>
+    <limit lower="0.0" upper="2.30472" effort="0.00000" velocity="0.00000"/>
     <origin rpy="3.14159 0.00000 -0.05000" xyz="-0.01307 0.11536 0.00397"/>
     <parent link="left_femur_link"/>
     <child link="left_tibia_link"/>
@@ -57,7 +57,7 @@
     <axis xyz="0.00000 0.00000 1.00000"/>
   </joint>
   <joint name="right_tibia_joint" type="revolute">
-    <limit lower="0.94159" upper="3.14159" effort="0.00000" velocity="0.00000"/>
+    <limit lower="0.83687" upper="3.14159" effort="0.00000" velocity="0.00000"/>
     <origin rpy="-3.14159 0.00000 -3.09159" xyz="-0.01297 -0.11481 0.00254"/>
     <parent link="right_femur_link"/>
     <child link="right_tibia_link"/>
@@ -65,7 +65,7 @@
   </joint>
   <link name="base_link">
     <collision name="base_collision">
-      <origin rpy="-1.56587 -0.00000 -0.00000" xyz="0.00000 -0.00000 0.00000"/>
+      <origin rpy="-1.57080 0.00000 0.00000" xyz="0.00000 0.00000 0.00000"/>
       <geometry>
         <mesh filename="../../meshes/dae/Pieza_Simetrica.dae" scale="1.00000 1.00000 1.00000"/>
       </geometry>
@@ -77,7 +77,7 @@
     </inertial>
     <visual name="base">
       <material name="Pieza_Simetrica"/>
-      <origin rpy="-1.56587 0.00000 -0.00000" xyz="0.00000 -0.00000 0.00000"/>
+      <origin rpy="-1.57080 0.00000 0.00000" xyz="0.00000 0.00000 0.00000"/>
       <geometry>
         <mesh filename="../../meshes/dae/Pieza_Simetrica.dae" scale="1.00000 1.00000 1.00000"/>
       </geometry>

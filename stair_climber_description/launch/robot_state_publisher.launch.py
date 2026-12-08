@@ -17,7 +17,9 @@ def generate_launch_description():
     robot_description = ParameterValue(Command([
         PathJoinSubstitution([FindExecutable(name='xacro')]), ' ',
         PathJoinSubstitution([pkg_share, 'robots', 'stair_climber.urdf.xacro']), ' ',
-        'use_casters:=', LaunchConfiguration('use_casters'),
+        'use_casters:=', LaunchConfiguration('use_casters'), ' ',
+        'servo_effort:=', LaunchConfiguration('servo_effort'), ' ',
+        'front_ballast_kg:=', LaunchConfiguration('front_ballast_kg'),
     ]), value_type=str)
 
     return LaunchDescription([
@@ -25,7 +27,11 @@ def generate_launch_description():
         DeclareLaunchArgument('jsp_gui', default_value='true',
                               description='Open joint_state_publisher_gui to move the joints'),
         DeclareLaunchArgument('rviz', default_value='true'),
-        DeclareLaunchArgument('use_casters', default_value='true'),
+        DeclareLaunchArgument('use_casters', default_value='false'),
+        DeclareLaunchArgument('front_ballast_kg', default_value='0.0',
+                              description='Extra mass (kg) against the inner front wall of the head'),
+        DeclareLaunchArgument('servo_effort', default_value='0.268',
+                              description='Servo torque limit (N m) in the URDF joint limits'),
         Node(
             package='robot_state_publisher',
             executable='robot_state_publisher',

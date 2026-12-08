@@ -238,5 +238,69 @@
           <material><ambient>0.55 0.58 0.62 1</ambient><diffuse>0.55 0.58 0.62 1</diffuse></material></visual>
       </link>
     </model>
+
+    <!--
+      Test stairs (not in the lab): 3 steps with a 150 mm riser, for the current robot, which cannot clear the
+      178-179 mm risers of the Lab III stairs yet. Same tread (298.2 mm) and nosing chamfer as the lab stairs.
+      0.8 m wide, centred at y = 2.0 m (spawn the robot with y:=2.0); first riser at x = 0.5 m.
+    -->
+    <model name="test_stairs_150">
+      <static>true</static>
+      <pose>0 2.0 0 0 0 0</pose>
+      <link name="step_1">
+        <pose>0.6541 0 0.0750 0 0.000000 0</pose>
+        <collision name="collision"><geometry><box><size>0.2882 0.800 0.1500</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.2882 0.800 0.1500</size></box></geometry>
+          <material><ambient>0.62 0.55 0.45 1</ambient><diffuse>0.62 0.55 0.45 1</diffuse></material></visual>
+      </link>
+      <link name="step_1_nose">
+        <pose>0.5050 0 0.0700 0 0.000000 0</pose>
+        <collision name="collision"><geometry><box><size>0.0100 0.800 0.1400</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.0100 0.800 0.1400</size></box></geometry>
+          <material><ambient>0.62 0.55 0.45 1</ambient><diffuse>0.62 0.55 0.45 1</diffuse></material></visual>
+      </link>
+      <link name="step_1_chamfer">
+        <pose>0.5100 0 0.1400 0 0.785398 0</pose>
+        <collision name="collision"><geometry><box><size>0.0141 0.800 0.0141</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.0141 0.800 0.0141</size></box></geometry>
+          <material><ambient>0.62 0.55 0.45 1</ambient><diffuse>0.62 0.55 0.45 1</diffuse></material></visual>
+      </link>
+      <link name="step_2">
+        <pose>0.9523 0 0.1500 0 0.000000 0</pose>
+        <collision name="collision"><geometry><box><size>0.2882 0.800 0.3000</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.2882 0.800 0.3000</size></box></geometry>
+          <material><ambient>0.62 0.55 0.45 1</ambient><diffuse>0.62 0.55 0.45 1</diffuse></material></visual>
+      </link>
+      <link name="step_2_nose">
+        <pose>0.8032 0 0.1450 0 0.000000 0</pose>
+        <collision name="collision"><geometry><box><size>0.0100 0.800 0.2900</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.0100 0.800 0.2900</size></box></geometry>
+          <material><ambient>0.62 0.55 0.45 1</ambient><diffuse>0.62 0.55 0.45 1</diffuse></material></visual>
+      </link>
+      <link name="step_2_chamfer">
+        <pose>0.8082 0 0.2900 0 0.785398 0</pose>
+        <collision name="collision"><geometry><box><size>0.0141 0.800 0.0141</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.0141 0.800 0.0141</size></box></geometry>
+          <material><ambient>0.62 0.55 0.45 1</ambient><diffuse>0.62 0.55 0.45 1</diffuse></material></visual>
+      </link>
+      <link name="step_3">
+        <pose>1.4014 0 0.2250 0 0.000000 0</pose>
+        <collision name="collision"><geometry><box><size>0.5900 0.800 0.4500</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.5900 0.800 0.4500</size></box></geometry>
+          <material><ambient>0.62 0.55 0.45 1</ambient><diffuse>0.62 0.55 0.45 1</diffuse></material></visual>
+      </link>
+      <link name="step_3_nose">
+        <pose>1.1014 0 0.2200 0 0.000000 0</pose>
+        <collision name="collision"><geometry><box><size>0.0100 0.800 0.4400</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.0100 0.800 0.4400</size></box></geometry>
+          <material><ambient>0.62 0.55 0.45 1</ambient><diffuse>0.62 0.55 0.45 1</diffuse></material></visual>
+      </link>
+      <link name="step_3_chamfer">
+        <pose>1.1064 0 0.4400 0 0.785398 0</pose>
+        <collision name="collision"><geometry><box><size>0.0141 0.800 0.0141</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.0141 0.800 0.0141</size></box></geometry>
+          <material><ambient>0.62 0.55 0.45 1</ambient><diffuse>0.62 0.55 0.45 1</diffuse></material></visual>
+      </link>
+    </model>
   </world>
 </sdf>

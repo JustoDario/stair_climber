@@ -29,7 +29,9 @@ def generate_launch_description():
         PythonLaunchDescriptionSource(
             join(description_share, 'launch', 'robot_state_publisher.launch.py')),
         launch_arguments={'use_sim_time': 'true', 'jsp_gui': 'false', 'rviz': 'false',
-                          'use_casters': LaunchConfiguration('use_casters')}.items(),
+                          'use_casters': LaunchConfiguration('use_casters'),
+                          'servo_effort': LaunchConfiguration('servo_effort'),
+                          'front_ballast_kg': LaunchConfiguration('front_ballast_kg')}.items(),
     )
 
     gazebo_server = IncludeLaunchDescription(
@@ -82,7 +84,13 @@ def generate_launch_description():
                               description='World file name (without .sdf) in stair_climber_bringup/worlds'),
         DeclareLaunchArgument('gui', default_value='true', description='Open the Gazebo GUI'),
         DeclareLaunchArgument('rviz', default_value='false'),
-        DeclareLaunchArgument('use_casters', default_value='true'),
+        # Casters removed from the simulation (2026-12-07, Justo's decision): the head plate rests on the floor.
+        DeclareLaunchArgument('use_casters', default_value='false'),
+        # Servo torque limit (N m). 0.268 = Parallax standard servo (datasheet). Use a large value
+        # (e.g. 5.0) to study a motion without torque saturation (only position is commanded).
+        DeclareLaunchArgument('servo_effort', default_value='0.268'),
+        # Extra mass (kg) against the inner front wall of the head (estimado, see the description README)
+        DeclareLaunchArgument('front_ballast_kg', default_value='0.0'),
         # Default pose: front face of the head ~20 cm from the first riser (riser at x = 0.5 m,
         # front face at +0.038 m from base_link), as in test 2 of the assignment.
         DeclareLaunchArgument('x', default_value='0.262'),

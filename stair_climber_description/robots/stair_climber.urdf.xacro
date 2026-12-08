@@ -5,7 +5,10 @@
   <xacro:include filename="$(find stair_climber_description)/urdf/casters.urdf.xacro"/>
   <xacro:include filename="$(find stair_climber_description)/urdf/ros2_control.urdf.xacro"/>
 
-  <xacro:arg name="use_casters" default="true"/>
+  <xacro:arg name="use_casters" default="false"/>
+  <!-- Extra mass against the inner front wall of the head (Justo, 2026-12-07: the real components go at the front,
+       plus up to ~100 g of ballast if needed). estimado: position and size proposed, mass to choose. -->
+  <xacro:arg name="front_ballast_kg" default="0.0"/>
   <xacro:arg name="use_ros2_control" default="true"/>
   <xacro:arg name="config_controllers"
              default="$(find stair_climber_description)/config/stair_climber_controllers.yaml"/>
@@ -20,6 +23,44 @@
   </joint>
 
   <xacro:stair_climber_body/>
+
+  <xacro:property name="ballast_m" value="$(arg front_ballast_kg)"/>
+  <xacro:if value="${ballast_m > 0.0}">
+    <!-- 20 x 60 x 15 mm block, centre 13 mm behind the front face (x = +38 mm) and low in the head. estimado -->
+    <link name="front_ballast_link">
+      <inertial>
+        <mass value="${ballast_m}"/>
+        <inertia ixx="${ballast_m * (0.060**2 + 0.015**2) / 12}" ixy="0" ixz="0"
+                 iyy="${ballast_m * (0.020**2 + 0.015**2) / 12}" iyz="0"
+                 izz="${ballast_m * (0.020**2 + 0.060**2) / 12}"/>
+      </inertial>
+    </link>
+    <joint name="front_ballast_joint" type="fixed">
+      <parent link="base_link"/>
+      <child link="front_ballast_link"/>
+      <origin xyz="0.025 0 -0.020" rpy="0 0 0"/>
+    </joint>
+  </xacro:if>
+
+  <!-- Bottom lid of the head (Justo, 2026-12-08): the head mesh (Pieza_Simetrica.dae) now includes a flat plate that
+       closes the open bottom. It fits inside the head: its bottom face is flush with the bottom edge and nothing
+       sticks out (x -68.4..38.2, y -75.9..75.2, z -31.05..-29.05 mm in base_link; estimado: 2 mm thick, only the
+       bottom face matters for contact). Its mass is not in the head inertial (CAD without lid), so it is added here.
+       medido (Justo): 7 g. -->
+  <xacro:property name="lid_m" value="0.007"/>
+  <link name="head_lid_link">
+    <inertial>
+      <mass value="${lid_m}"/>
+      <inertia ixx="${lid_m * (0.151**2 + 0.002**2) / 12}" ixy="0" ixz="0"
+               iyy="${lid_m * (0.1066**2 + 0.002**2) / 12}" iyz="0"
+               izz="${lid_m * (0.1066**2 + 0.151**2) / 12}"/>
+    </inertial>
+  </link>
+  <joint name="head_lid_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="head_lid_link"/>
+    <origin xyz="-0.01506 -0.00035 -0.03005" rpy="0 0 0"/>
+  </joint>
 
   <xacro:if value="$(arg use_casters)">
     <xacro:ball_casters/>
