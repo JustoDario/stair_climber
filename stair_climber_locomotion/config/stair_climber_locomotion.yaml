@@ -10,11 +10,11 @@
       left:
         joints: [left_hip_joint, left_femur_joint, left_tibia_joint]
         origin_mm: [-9.35, 62.28, 10.84]      # hip axis (URDF)
-        standby_mm: [-52.03, 37.57, -54.90]   # crawl pose: hip pi/2, femur 1.51356, tibia 1.98
+        standby_mm: [2.5, 117.6, -42.5]       # walking pose: coxa open 80 mm, foot just ahead of the hip axis
       right:
         joints: [right_hip_joint, right_femur_joint, right_tibia_joint]
         origin_mm: [-9.34, -62.33, 9.89]
-        standby_mm: [-51.98, -38.09, -54.76]  # crawl pose: hip pi/2, femur 1.62803, tibia 1.16159
+        standby_mm: [2.5, -118.1, -42.5]
 
     # Leg IK (src/stair_climber_leg_ik.cpp). Measured on the URDF (FK); left and right differ slightly
     # because of the CAD. femur_pivot_mm = femur axis [x, z] relative to the hip axis with the hip at pi/2.
@@ -45,7 +45,7 @@
 
     controller_action: /legs_controller/follow_joint_trajectory
     robot_description_topic: /robot_description
-    apply_body_rpy: false   # the head rests on the casters: no body roll/pitch/yaw
+    apply_body_rpy: false   # the head plate rests on the floor: no body roll/pitch/yaw
 
     # Crawl (F0): both legs push at the same time (decided by Justo, 2026-12-07).
     gait_phases: [0.0, 0.0]
@@ -56,14 +56,16 @@
     angular_tolerance: 0.1
     step_points_per_step: 10
     default_height_mm: 0.0
-    # estimado: tuned in Gazebo (2026-12-07), see README. Forward uses a long stance (duty 0.9) and a low swing:
-    # while both feet are in the air the head rests only on the two in-line casters and rolls to one side,
-    # which makes the robot veer. leg_step_scale [left, right] trims the remaining veer (straight in simulation).
-    # Backward and spins did not move with duty 0.9, so they keep 0.75/20 mm. Backward still veers (~30 deg/8 s).
+    # estimado: tuned in Gazebo without casters, with the 100 g front ballast and the closed (flat) bottom of the head
+    # (2026-12-07/08), see README. Every movement keeps the stance short and in front of the centre of mass (foot x
+    # around the standby, which is the walking pose: x +2.5, coxa open 80 mm) and the swing high (27 mm): the feet
+    # carry the weight and do not slip, so the legs stay symmetric (no trim) and the robot keeps its course.
+    # forward: +161 mm/16 s, 1.1 deg; backward: -449 mm/30 s, 0.4 deg, 4.5 mm sideways; spins: about 4-4.5 deg/s
+    # about a fixed point ~20 mm ahead of base_link.
     movement:
-      forward: {duty_factor: 0.9, frequency_hz: 0.8, step_length_mm: 60.0, step_height_mm: 12.0, leg_step_scale: [0.85, 1.0]}
-      backward: {duty_factor: 0.75, frequency_hz: 0.8, step_length_mm: 40.0, step_height_mm: 20.0}
-      spin_left: {duty_factor: 0.75, frequency_hz: 0.8, step_length_mm: 40.0, step_height_mm: 20.0}
-      spin_right: {duty_factor: 0.75, frequency_hz: 0.8, step_length_mm: 40.0, step_height_mm: 20.0}
+      forward: {duty_factor: 0.4, frequency_hz: 0.7, step_length_mm: 25.0, step_height_mm: 27.0}
+      backward: {duty_factor: 0.4, frequency_hz: 0.7, step_length_mm: 35.0, step_height_mm: 27.0}
+      spin_left: {duty_factor: 0.5, frequency_hz: 0.7, step_length_mm: 35.0, step_height_mm: 27.0}
+      spin_right: {duty_factor: 0.5, frequency_hz: 0.7, step_length_mm: 35.0, step_height_mm: 27.0}
 
     emotes_file: ""   # set by the launch file (stair_climber_emotes.yaml)
