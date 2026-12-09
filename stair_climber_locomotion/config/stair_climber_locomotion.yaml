@@ -1,7 +1,8 @@
 # Locomotion parameters of Calleja (stair_climber) for legged_servo_robot_control.
 # Units: mm for positions, rad for angles (except *_deg), Hz, s.
 # Body frame = base_link (x forward, y left, z up). Foot positions are relative to each leg origin.
-# Geometry measured on the URDF with forward kinematics (2026-12-07); the foot is the tip of the tibia mesh.
+# Geometry measured on the URDF with forward kinematics (2026-12-07; tibia re-measured 2026-12-09 for the long tibia
+# with the normal TPU sock, xacro arg foot:=normal); the foot is the tip of the sock mesh.
 /**:
   ros__parameters:
     robot_configuration: biped
@@ -21,24 +22,24 @@
     ik_plugin: stair_climber_locomotion/StairClimberLegIK
     ik:
       left:
-        lateral_offset_mm: 37.573
+        lateral_offset_mm: 36.156
         femur_pivot_mm: [-41.940, 0.150]
         femur_length_mm: 116.098
-        tibia_length_mm: 115.112
+        tibia_length_mm: 154.554
         femur_zero_rad: -1.57005
         femur_sign: -1.0
-        tibia_zero_rad: 0.69897
+        tibia_zero_rad: 0.71266
         tibia_sign: 1.0
         hip_sign: -1.0
         knee_sign: 1.0
       right:
-        lateral_offset_mm: -38.094
+        lateral_offset_mm: -36.955
         femur_pivot_mm: [-42.199, 0.391]
         femur_length_mm: 115.540
-        tibia_length_mm: 115.021
+        tibia_length_mm: 154.395
         femur_zero_rad: 1.56990
         femur_sign: 1.0
-        tibia_zero_rad: -2.44440
+        tibia_zero_rad: -2.43091
         tibia_sign: -1.0
         hip_sign: -1.0
         knee_sign: 1.0

@@ -23,9 +23,10 @@ ros2 run teleop_twist_keyboard teleop_twist_keyboard
 # Emote de prueba: levantar los dos pies 30 mm y bajarlos
 ros2 action send_goal /stair_climber/execute_emote lsrc_interfaces/action/ExecuteEmote "{emote_name: lift_feet}"
 
-# Subida de un peldaño de 150 mm (ver "Subida"): robot delante de la escalera de prueba y lastre de 100 g
-ros2 launch stair_climber_bringup simulation.launch.py x:=0.30 y:=2.0 servo_effort:=5.0 front_ballast_kg:=0.1
-ros2 action send_goal --feedback /stair_climber/execute_emote lsrc_interfaces/action/ExecuteEmote "{emote_name: climb_150}"
+# Subida de un peldaño de la escalera del Lab III (178-179 mm, ver "Subida"): robot a ≈ 16 cm de la contrahuella
+ros2 launch stair_climber_bringup simulation.launch.py x:=0.30 servo_effort:=5.0 front_ballast_kg:=0.1
+ros2 action send_goal --feedback /stair_climber/execute_emote lsrc_interfaces/action/ExecuteEmote "{emote_name: climb_178}"
+# Lo mismo en la escalera de prueba de 150 mm (y = 2 m): x:=0.30 y:=2.0 ... y emote climb_150
 
 # Solo la locomoción (con la simulación o el robot ya en marcha)
 ros2 launch stair_climber_locomotion stair_climber_locomotion.launch.py use_sim_time:=true
@@ -59,12 +60,18 @@ Los nodos van en el namespace `/stair_climber` (argumento `robot_name`).
   la tibia. Se elige la solución con la rodilla hacia arriba (`knee_sign`).
 - Devuelve los ángulos con la convención del URDF (ángulo del servo en [0, π]; π/2 = pierna en el plano
   sagital). El KT los recorta a los límites del URDF.
-- Los parámetros (`ik.left.*`, `ik.right.*`) se midieron sobre el URDF con cinemática directa (2026-12-07).
-  El "pie" es el vértice de la malla de la tibia más alejado de su eje. Izquierda y derecha difieren un poco
+- Los parámetros (`ik.left.*`, `ik.right.*`) se midieron sobre el URDF con cinemática directa (2026-12-07; la
+  tibia, otra vez el 2026-12-09 para la tibia larga con el calcetín normal: `tibia_length_mm` 115.1 → 154.5,
+  `lateral_offset_mm` 37.6 → 36.2, `tibia_zero_rad` +0.014 rad). El "pie" es el vértice de la malla del calcetín
+  más alejado del eje de la tibia. Izquierda y derecha difieren un poco
   por el CAD. **Comprobación [verificado]:** en 4000 posturas aleatorias dentro de los límites,
   FK(IK(p)) = p con un error máximo de 0.003 mm. En Gazebo, el standby da la postura de gateo con un error
   < 1e-4 rad.
-- **Si cambia la malla de la tibia (tibia más larga) o el CAD, hay que volver a medir estos parámetros.**
+- **Si cambia la malla de la tibia, el calcetín (`foot:=large`) o el CAD, hay que volver a medir estos parámetros.**
+  Con el calcetín grande saldrían `tibia_length_mm` 164.5 / 164.3, `lateral_offset_mm` 36.1 / −36.9 y
+  `tibia_zero_rad` 0.71589 / −2.42775 (izq. / der.), pero ni la marcha ni la subida se han probado con él.
+- **Zona muerta:** con fémur de 116 mm y tibia de 154.5 mm, el pie no llega a menos de ≈ 38 mm del eje del fémur
+  (p. ej. x = −52 con la coxa cerrada y el pie a la altura del suelo, la antigua postura plegada de gateo).
 
 ## Gait de gateo (estimado: ajustado en simulación el 2026-12-08)
 
@@ -121,7 +128,56 @@ Mismo principio que al avanzar: stance corto alrededor del standby (por delante 
 - **Pendiente:**
   - probar la sensibilidad a un centro de masas distinto (sin lastre o con el lastre desplazado).
 
-## Subida (emote `climb_150`, estimado: calibrado en simulación el 2026-12-08)
+### Con la tibia larga y el calcetín normal (2026-12-09)
+
+Con los mismos parámetros del gait y el mismo standby (solo cambia la IK), en Gazebo, en suelo plano:
+
+| Movimiento | Resultado | Con la tibia antigua |
+|---|---|---|
+| Avanzar (vx = 0.05), 16 s | +138 mm, yaw 1.9° | +161 mm, 1.1° |
+| Retroceder (vx = −0.05), 28 s | −416 mm, yaw 0.9° | −449 mm/30 s, 0.4° |
+| Girar sobre sí mismo (wz = ±0.5), 20 s | +77° / −75° (≈ 3.8°/s) | 4-4.5°/s |
+| Avanzar en arco (vx = 0.05, wz = 0.15), 20 s | +166 mm, yaw 12° | Gira ≈ 3 veces menos de lo pedido |
+
+## Subida (emotes `climb_178` y `climb_150`, estimado: calibrado en simulación el 2026-12-09, tibia larga)
+
+Con la tibia larga y el calcetín normal (2026-12-09), el robot sube la **escalera medida del Lab III** (contrahuellas de
+179/178/178 mm) con `climb_178`. `climb_150` es el mismo emote para la escalera de prueba de 150 mm. Los dos se generan
+con las mismas fases que el emote anterior (ver abajo y `config/stair_climber_emotes.yaml`), con dos cambios:
+
+- **Elevación con los pies en x = −18** (antes x = 0). La pierna larga pesa más (estimado) y apoya ≈ 3 mm más atrás.
+  Con x = −8, el robot se levanta morro arriba y vuelca hacia atrás. Con x = −14 y x = −18 sube.
+- **Sin la postura plegada de gateo:** con la tibia larga no es alcanzable (ver "Zona muerta"). Antes de empujar,
+  cada pie va directamente desde la marcha a x = +12 con la coxa abierta.
+- **Profundidades:** las cotas con los pies en el suelo de abajo bajan 178 − 150 = 28 mm (re-paso a z = −218, empuje
+  a z = −224). El pie llega hasta z ≈ −239 (antes ≈ −216), así que en la elevación la cabeza sube ≈ 25 mm más.
+
+```bash
+# Escalera del Lab III (3 primeros peldaños): robot a ≈ 16 cm de la contrahuella, lastre de 100 g
+ros2 launch stair_climber_bringup simulation.launch.py x:=0.30 servo_effort:=5.0 front_ballast_kg:=0.1
+for i in 1 2 3; do
+  ros2 action send_goal --feedback /stair_climber/execute_emote lsrc_interfaces/action/ExecuteEmote "{emote_name: climb_178}"
+done
+```
+
+Vídeos: [subida de 3 peldaños](../docs/videos/calleja_escalera_lab3_178mm_x4.mp4) y
+[showcase de movimientos](../docs/videos/calleja_showcase_movimientos_x4.mp4) (x4, ver [`docs/videos/`](../docs/videos/README.md)).
+
+Resultados con la tibia larga y el calcetín normal (servos de 5 N·m, lastre de 100 g, μ = 1):
+
+| Prueba | Resultado |
+|---|---|
+| Emote anterior (`climb_150` de la tibia antigua) | No arranca: tiene puntos fuera del alcance de la IK nueva |
+| 1 peldaño de 179 mm con los pies a x = −8 en la elevación | Vuelca hacia atrás al subir (pitch hasta −34°) |
+| 1 peldaño de 179 mm con x = −14 / x = −18 | Sube; acaba 171 / 182 mm dentro de la huella, yaw 17° / 12° |
+| `climb_178` × 3 (x = −18), arrancando a 0° y a +10° | Sube los 3 peldaños en las dos pruebas; acaba en el tercer peldaño con yaw 17° |
+| `climb_178` × 3, grabación del vídeo y showcase (arrancando a 0° y a ≈ 8°) | Sube los 3 en los dos |
+| `climb_150` × 1 (x = −18), escalera de prueba | Sube; 169 mm dentro de la huella, yaw 18° |
+
+Sin probar todavía con la tibia larga: el calcetín grande (`foot:=large`), μ 0.4, otro lastre y la escalera de 150 mm
+completa. Cada peldaño tarda 124 s, más del minuto que pide la prueba 1.
+
+### Historial: subida de 150 mm con la tibia antigua (2026-12-08)
 
 Calibrado con la cabeza **con tapa inferior** (fondo liso, ver el README de `stair_climber_description`).
 
