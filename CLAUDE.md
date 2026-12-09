@@ -241,14 +241,29 @@ simulación; si no da, hay que cambiar el diseño (casters empotrados o piernas 
   80 mm) mide 187 × 370 × 121 mm: **no cabe en reposo** (las piernas salen ≈ 60 mm por cada lado). Con la coxa cerrada
   tampoco (≈ 280 mm de ancho por los servos y horns de la cadera). Cabe plegado: izq. coxa 0.489, fémur 2.097, tibia
   2.172 rad (der. en espejo) → 213 × 220 × 122 mm (comprobación de cruces aproximada). Falta definir con Justo la
-  postura de arranque y un emote para plegar/desplegar.
+  postura de arranque y un emote para plegar/desplegar. **Con la tibia larga (2026-12-09)** esa postura ya no cabe
+  (256 mm de ancho); la nueva plegada (0.20, 2.00, 2.30472) mide 222 × 214 × 122 mm, sin choques entre piezas.
+  De pie a la máxima altura mide 277 mm de alto: ya no cabe ni en diagonal.
 - **Herramienta del cubo:** `stair_climber_description/tools/envelope/envelope_video.py`, con los modos plegado,
   erguido y diagonal. Vídeos y resultados en `docs/envolvente/`. Hay que repetirla al cambiar una malla o un límite.
   Los ensayos se registran en `docs/ensayos.md`.
+- **Tibia larga + calcetín de TPU (2026-12-09) [V en sim]:**
+  - Justo pasó `tibialarge.stl` (+35 mm) y dos calcetines: `foot.stl` (normal) y `foot2.stl` (+10 mm).
+  - Mallas colocadas ajustando la parte común de arriba de la tibia sobre la malla antigua (error 0.8 mm).
+    Argumento `foot:=normal|large` (xacro y launch). Masas estimadas: tibia 15.4 g y calcetín 10.8 / 14.0 g.
+  - IK medida para el calcetín normal: tibia efectiva 154.5 mm (antes 115.1). Zona muerta de ≈ 38 mm alrededor del
+    eje del fémur: la postura plegada de gateo antigua (x = −52, coxa cerrada) ya no es alcanzable.
+  - Marcha sin tocar los parámetros: avanzar +138 mm/16 s (1.9°), retroceder −416/28 s, giros ≈ 3.8°/s.
+  - **Sube la escalera del Lab III (179/178/178 mm) con el calcetín normal**: emote `climb_178`, 3 peldaños en
+    3 de 3 pruebas (0°, +10° y la grabación del vídeo); acaba con ≈ 17° de yaw. No hizo falta el calcetín grande.
+    - Elevación con los pies en x = −18 (con x = −8 vuelca hacia atrás).
+    - Cotas del suelo de abajo 28 mm más hondas.
+    - `climb_150` se regeneró igual (1 peldaño probado).
+  - 124 s por peldaño: más de 1 min (rúbrica).
 - **Pendiente:**
   - comprobar con el par real de los servos elegidos (todas las pruebas son con 5 N·m);
   - (Justo, 2026-12-08: la envolvente de 25 cm no aplica durante el movimiento, solo en reposo);
-  - la escalera real tiene 178 mm de contrahuella: `climb_150` solo vale para 150 mm;
+  - bajar la subida a ≤ 1 min por peldaño (ahora 124 s, la aproximación sola son ≈ 38 s);
   - retroceder y girar con el standby nuevo;
   - sensibilidad del gateo y de la subida a otro centro de masas.
 
@@ -400,7 +415,7 @@ script ignoran SIGINT).
   dentro de la cabeza los 2 ball casters (bola de Ø 20 mm; conjunto de 24 mm de alto y 30 × 30 mm) de modo que
   solo sobresalgan por debajo los 7 mm inferiores de la bola: lo justo para que la cabeza ruede sin que haga
   falta subirla más sobre el escalón.
-- Tibia más larga: Justo edita su STL; después hay que sustituir la malla y recalcular la postura de gateo.
+- Tibia más larga: hecho el 2026-12-09 (tibia larga + calcetín de TPU, ver arriba). Falta pesar las piezas.
 - Gait del gateo: primeros parámetros ajustados en simulación (README de `stair_climber_locomotion`). Falta
   corregir la desviación (apoyo lateral de la cabeza o compensación) y repetir con los casters reales y la tibia
   nueva (hay que volver a medir los parámetros de la IK).
