@@ -6,7 +6,7 @@ every joint through its URDF limits and paints in red every triangle that is out
 the joint angles, the bounding box, how far the robot sticks out of each face and the % of frames fully inside.
 
 Modes:
-  plegado   folded pose -> walking standby -> joint sweeps -> walking gait -> climb_150 emote -> folded.
+  plegado   folded pose -> walking standby -> joint sweeps -> walking gait -> climb_178 emote -> folded.
             Cube centred on the folded pose, its bottom on the bottom plane of the head.
   erguido   standing at maximum height (feet lifting the body), 5 s, then joint sweeps and 8 random configurations.
             Cube straight, its bottom on the floor (feet).
@@ -167,10 +167,10 @@ def build_seq(mode):
                 else: u = (ph - df) / (1 - df); dx, dz = -L / 2 + L * u, h * math.sin(PI * u)
                 seq.append((ik({leg: (sb[leg]['standby_mm'][0] + dx, sb[leg]['standby_mm'][1], sb[leg]['standby_mm'][2] + dz)
                                 for leg in ('left', 'right')}), cap))
-        E = yaml.safe_load(open(LOCO / 'stair_climber_emotes.yaml'))['emotes'].get('climb_150')
+        E = yaml.safe_load(open(LOCO / 'stair_climber_emotes.yaml'))['emotes'].get('climb_178')
         if E:
-            cap = 'Subida de un peldaño (emote climb_150, sin la aproximación), x6'
-            pts = [p for p in E['points'] if p['time_s'] >= 31.0][::4]
+            cap = 'Subida de un peldaño (emote climb_178, sin la aproximación), x6'
+            pts = [p for p in E['points'] if p['time_s'] >= 38.4][::4]   # skip the approach (16 walking cycles)
             qs = [ik({'left': tuple(p['positions_mm'][:3]), 'right': tuple(p['positions_mm'][3:])}) for p in pts]
             move(seq[-1][0], qs[0], 1.0, cap); seq.extend((q, cap) for q in qs)
         move(seq[-1][0], fold, 2.5, 'Volver a la postura plegada'); hold(fold, 1.5, 'Postura plegada')
@@ -206,6 +206,8 @@ def place_cube(mode, seq):
         v = verts(G['fold']); lo, hi = v.min(0), v.max(0)
         return R, np.array([(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2] + EDGE / 2])
     v = verts(G['stand']); lo, hi = v.min(0), v.max(0)
+    print(f'standing reference pose: {hi[0] - lo[0]:.0f} x {hi[1] - lo[1]:.0f} x {hi[2] - lo[2]:.0f} mm (x y z, base_link axes)',
+          flush=True)
     if mode == 'erguido':
         return R, np.array([(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2] + EDGE / 2])
     # diagonal: hull of every frame, yaw 0-90 deg in 1 deg steps, centre on a 1 mm grid, cube bottom on the floor
@@ -229,6 +231,12 @@ def place_cube(mode, seq):
         C = D.cumsum(0).cumsum(1); k = np.unravel_index(C.argmax(), C.shape)
         if best is None or C[k] > best[0]:
             best = (C[k], Rz, np.array([o[0] + lo_c[0] + k[0], o[1] + lo_c[1] + k[1], cz]))
+    if best is None:   # no yaw keeps the standing pose inside (e.g. taller than the cube): show it at 45 deg
+        yaw = math.radians(45); Rz = np.array([[math.cos(yaw), -math.sin(yaw), 0], [math.sin(yaw), math.cos(yaw), 0], [0, 0, 1]])
+        p = v @ Rz; c = (p.min(0) + p.max(0)) / 2
+        print('diagonal: WARNING the standing pose does not fit the cube at any yaw; cube at 45 deg, centred on it',
+              flush=True)
+        return Rz, np.array([c[0], c[1], floor + EDGE / 2])
     print(f'diagonal: yaw {math.degrees(math.atan2(best[1][1, 0], best[1][0, 0])):.0f} deg', flush=True)
     return best[1], best[2]
 
@@ -309,8 +317,9 @@ def main():
     ap.add_argument('mode', choices=['plegado', 'erguido', 'diagonal']); ap.add_argument('out', help='output .mp4')
     ap.add_argument('--urdf', help='URDF file (default: xacro of robots/stair_climber.urdf.xacro)')
     ap.add_argument('--np', type=int, default=max(1, (os.cpu_count() or 2) - 2), help='worker processes')
-    ap.add_argument('--fold', type=float, nargs=3, default=[0.489, 2.097, 2.172],
-                    help='folded pose of the left leg (hip femur tibia, rad); the right one is mirrored')
+    ap.add_argument('--fold', type=float, nargs=3, default=[0.2, 2.0, 2.30472],
+                    help='folded pose of the left leg (hip femur tibia, rad); the right one is mirrored. Default: the '
+                         'most compact folded pose found for the long tibia + normal sock (222 x 214 x 122 mm)')
     a = ap.parse_args()
     urdf = a.urdf
     if not urdf:
