@@ -6,16 +6,44 @@ Stair climber robot developed for the Mechatronics course (URJC). Legged robot (
 25 × 25 × 25 cm, that crawls with two legs dragging its head (flat bottom), autonomously avoids an obstacle,
 detects the first stair riser and climbs it.
 
-## Vídeos (simulación en Gazebo, 2026-12-09: tibia larga + calcetín de TPU)
+## Estado del proyecto (2026-12-09)
 
-| Vídeo | Qué muestra |
+Todo lo de esta sección está **verificado en simulación** (Gazebo Harmonic): servos de 5 N·m (sin saturación de par),
+lastre frontal de 100 g, fricción μ = 1 y lazo abierto (sin sensores). En el robot real todavía no hay ensayos.
+
+| Parte | Estado |
 |---|---|
-| [Subida de la escalera del Lab III, x4](docs/videos/calleja_escalera_lab3_178mm_x4.mp4) | `climb_178` × 3: los 3 primeros peldaños (179/178/178 mm), 98 s |
-| [Showcase de movimientos, x4](docs/videos/calleja_showcase_movimientos_x4.mp4) | Avanzar, retroceder, girar 90° a cada lado, `lift_feet`, avanzar hasta la escalera y subir 3 peldaños, 129 s |
-| [Cubo de 25 cm: plegado](docs/envolvente/calleja_envolvente_plegado.mp4), [erguido](docs/envolvente/calleja_envolvente_erguido.mp4), [diagonal](docs/envolvente/calleja_envolvente_diagonal.mp4) | Render "Vitruvio": el robot dentro del cubo de 25 cm mientras mueve todas las articulaciones; en rojo lo que se sale ([resultados](docs/envolvente/README.md)) |
+| Modelo (`stair_climber_description`) | Cabeza con tapa inferior, tibia larga con calcetín de TPU (`foot:=normal\|large`). Masas de la tibia y del calcetín estimadas |
+| Gateo con teleop (`/cmd_vel`) | Avanzar ≈ 9 mm/s y retroceder ≈ 15 mm/s rectos (< 2°), girar sobre sí mismo ≈ 3.8°/s. El arco gira menos de lo pedido |
+| Subida (`climb_178`) | Sube los 3 primeros peldaños de la escalera del Lab III (179/178/178 mm) en 4 de 4 pruebas. **124 s por peldaño** (la prueba pide ≤ 1 min) |
+| Cubo de 25 cm | Plegado cabe (222 × 214 × 122 mm). En reposo de marcha y de pie no cabe (solo aplica en reposo). Falta un emote para plegar/desplegar |
+| Autonomía (evasión y detección de la contrahuella) | Sin empezar |
+| Robot real | Sin ensayos; falta el hardware interface de `ros2_control` |
 
-Condiciones: servos de 5 N·m (sin saturación de par), lastre frontal de 100 g, fricción μ = 1, lazo abierto. Detalle
-en [`docs/videos/`](docs/videos/README.md).
+Registro de ensayos: [`docs/ensayos.md`](docs/ensayos.md).
+
+### Subida de la escalera del Lab III y showcase de movimientos
+
+| Subida: `climb_178` × 3 ([vídeo x4](docs/videos/calleja_escalera_lab3_178mm_x4.mp4)) | Showcase: avanzar, retroceder, giros, `lift_feet` y subida ([vídeo x4](docs/videos/calleja_showcase_movimientos_x4.mp4)) |
+|---|---|
+| ![Subida de 3 peldaños de la escalera del Lab III](docs/gifs/subida_escalera_lab3.gif) | ![Showcase de movimientos](docs/gifs/showcase_movimientos.gif) |
+
+GIFs a x8; los vídeos enlazados van a x4 y con mejor calidad ([`docs/videos/`](docs/videos/README.md)).
+
+### Cubo de 25 cm ("Vitruvio")
+
+El robot dentro del cubo de 25 cm mientras mueve todas las articulaciones. En rojo, lo que se sale.
+
+**Plegado → reposo → barridos → marcha → subida** ([vídeo](docs/envolvente/calleja_envolvente_plegado.mp4)):
+
+![Vitruvio: postura plegada y barridos](docs/gifs/vitruvio_plegado.gif)
+
+**De pie, cubo en diagonal** ([vídeo](docs/envolvente/calleja_envolvente_diagonal.mp4); también
+[de pie con el cubo recto](docs/envolvente/calleja_envolvente_erguido.mp4)):
+
+![Vitruvio: de pie en diagonal](docs/gifs/vitruvio_erguido_diagonal.gif)
+
+Resultados y cómo regenerarlos: [`docs/envolvente/`](docs/envolvente/README.md).
 
 ## Contenido
 
@@ -28,7 +56,7 @@ en [`docs/videos/`](docs/videos/README.md).
 | `simulacion/` | Simulación inicial en PyBullet (no es un paquete ROS) | Legacy, se sustituirá por Gazebo |
 | `docs/` | Registro de contribuciones, ensayos y material del informe | — |
 | [`docs/envolvente/`](docs/envolvente/README.md) | Vídeos de la comprobación del cubo de 25 cm y cómo regenerarlos | — |
-| [`docs/videos/`](docs/videos/README.md) | Vídeos de la simulación: subida de la escalera y showcase de movimientos | — |
+| [`docs/videos/`](docs/videos/README.md) | Vídeos de la simulación: subida de la escalera y showcase de movimientos (GIFs en `docs/gifs/`) | — |
 | `docs/contexto/` | PDF de contexto del proyecto (locomoción y subida con figuras) y su generador | v1.3 |
 | [`tareas.pdf`](tareas.pdf) | Hoja de tareas pendientes del grupo (su generador está en `docs/tareas/`) | v1.0 |
 
