@@ -28,6 +28,9 @@
   <xacro:property name="servo_effort" value="$(arg servo_effort)"/>
   <!-- 0.19 s/60 deg = 5.51 rad/s. estimado: team preliminary design, not in the datasheet (to measure) -->
   <xacro:property name="servo_velocity" value="5.51"/>
+  <!-- TPU sock on the long tibia (2026-12-09): normal = foot.stl, large = foot2.stl (+10 mm of leg). -->
+  <xacro:arg name="foot" default="normal"/>
+  <xacro:property name="foot" value="$(arg foot)"/>
 
   <xacro:macro name="stair_climber_body">
   <joint name="left_hip_servo_fixed" type="fixed">
@@ -178,24 +181,53 @@
     </visual>
   </link>
   <link name="left_tibia_link">
-    <collision name="left_tibia_collision">
+    <!-- Long tibia + TPU sock ("shoe"), Justo 2026-12-09 (tibialarge.stl + foot.stl / foot2.stl, assembly frame).
+         The STLs were placed in the frame of the old tibia mesh by fitting their shared top (attachment) part
+         (rms 0.8 mm). Sock: foot = tip 40 mm beyond the old tibia tip; foot_large = 50 mm (xacro arg foot).
+         Inertial estimado: tibia 15.4 g (the old tibia's 12 g scaled by volume, 17.9 / 14.0 cm3) + sock in TPU
+         at 1.21 g/cm3 solid (foot 10.8 g, foot_large 14.0 g); uniform density from the meshes. To weigh. -->
+    <xacro:if value="${foot == 'large'}">
+      <inertial>
+        <origin rpy="0 0 0" xyz="0.04998 -0.08091 -0.00613"/>
+        <mass value="0.02939"/>
+        <inertia ixx="6.207e-05" ixy="3.801e-05" ixz="-4.132e-07" iyy="2.485e-05" iyz="6.610e-07" izz="8.604e-05"/>
+      </inertial>
+    </xacro:if>
+    <xacro:unless value="${foot == 'large'}">
+      <inertial>
+        <origin rpy="0 0 0" xyz="0.04594 -0.07455 -0.00619"/>
+        <mass value="0.02621"/>
+        <inertia ixx="5.216e-05" ixy="3.180e-05" ixz="-3.463e-07" iyy="2.079e-05" iyz="5.562e-07" izz="7.218e-05"/>
+      </inertial>
+    </xacro:unless>
+    <xacro:property name="left_foot_mesh" value="${'left_foot_large' if foot == 'large' else 'left_foot'}"/>
+    <!-- The sock goes first: tools take the foot tip from the first visual of the tibia link. -->
+    <visual name="left_foot">
+      <material name="foot_tpu"/>
       <origin rpy="0.00493 -0.00000 1.94042" xyz="-0.00008 -0.00017 -0.00000"/>
       <geometry>
-        <mesh filename="package://stair_climber_description/meshes/dae/left_tibia001.dae" scale="1.00000 1.00000 1.00000"/>
+        <mesh filename="package://stair_climber_description/meshes/dae/${left_foot_mesh}.dae" scale="1.00000 1.00000 1.00000"/>
+      </geometry>
+    </visual>
+    <collision name="left_foot_collision">
+      <origin rpy="0.00493 -0.00000 1.94042" xyz="-0.00008 -0.00017 -0.00000"/>
+      <geometry>
+        <mesh filename="package://stair_climber_description/meshes/dae/${left_foot_mesh}.dae" scale="1.00000 1.00000 1.00000"/>
       </geometry>
     </collision>
-    <inertial>
-      <inertia ixx="0.00002" ixy="0.00000" ixz="0.00001" iyy="0.00003" iyz="-0.00000" izz="0.00001"/>
-      <origin rpy="0.00000 0.00000 0.00000" xyz="0.02251 -0.03795 -0.00661"/>
-      <mass value="0.01200"/>
-    </inertial>
     <visual name="left_tibia">
       <material name="Solid028"/>
       <origin rpy="0.00493 -0.00000 1.94042" xyz="-0.00008 -0.00017 -0.00000"/>
       <geometry>
-        <mesh filename="package://stair_climber_description/meshes/dae/left_tibia001.dae" scale="1.00000 1.00000 1.00000"/>
+        <mesh filename="package://stair_climber_description/meshes/dae/left_tibia_large.dae" scale="1.00000 1.00000 1.00000"/>
       </geometry>
     </visual>
+    <collision name="left_tibia_collision">
+      <origin rpy="0.00493 -0.00000 1.94042" xyz="-0.00008 -0.00017 -0.00000"/>
+      <geometry>
+        <mesh filename="package://stair_climber_description/meshes/dae/left_tibia_large.dae" scale="1.00000 1.00000 1.00000"/>
+      </geometry>
+    </collision>
   </link>
   <link name="right_hip_link"/>
   <link name="right_hip_servo_link">
@@ -259,25 +291,57 @@
     </visual>
   </link>
   <link name="right_tibia_link">
-    <collision name="right_tibia_collision">
+    <!-- Long tibia + TPU sock ("shoe"), Justo 2026-12-09 (tibialarge.stl + foot.stl / foot2.stl, assembly frame).
+         The STLs were placed in the frame of the old tibia mesh by fitting their shared top (attachment) part
+         (rms 0.8 mm). Sock: foot = tip 40 mm beyond the old tibia tip; foot_large = 50 mm (xacro arg foot).
+         Inertial estimado: tibia 15.4 g (the old tibia's 12 g scaled by volume, 17.9 / 14.0 cm3) + sock in TPU
+         at 1.21 g/cm3 solid (foot 10.8 g, foot_large 14.0 g); uniform density from the meshes. To weigh. -->
+    <xacro:if value="${foot == 'large'}">
+      <inertial>
+        <origin rpy="0 0 0" xyz="0.04978 0.08086 -0.00629"/>
+        <mass value="0.02939"/>
+        <inertia ixx="6.220e-05" ixy="-3.795e-05" ixz="-2.085e-07" iyy="2.470e-05" iyz="-3.362e-07" izz="8.605e-05"/>
+      </inertial>
+    </xacro:if>
+    <xacro:unless value="${foot == 'large'}">
+      <inertial>
+        <origin rpy="0 0 0" xyz="0.04575 0.07450 -0.00632"/>
+        <mass value="0.02621"/>
+        <inertia ixx="5.228e-05" ixy="-3.174e-05" ixz="-1.735e-07" iyy="2.066e-05" iyz="-2.803e-07" izz="7.219e-05"/>
+      </inertial>
+    </xacro:unless>
+    <xacro:property name="right_foot_mesh" value="${'right_foot_large' if foot == 'large' else 'right_foot'}"/>
+    <!-- The sock goes first: tools take the foot tip from the first visual of the tibia link. -->
+    <visual name="right_foot">
+      <material name="foot_tpu"/>
       <origin rpy="-3.13667 -0.00000 -0.65850" xyz="-0.00070 -0.00063 0.00027"/>
       <geometry>
-        <mesh filename="package://stair_climber_description/meshes/dae/right_tibia.dae" scale="1.00000 1.00000 1.00000"/>
+        <mesh filename="package://stair_climber_description/meshes/dae/${right_foot_mesh}.dae" scale="1.00000 1.00000 1.00000"/>
+      </geometry>
+    </visual>
+    <collision name="right_foot_collision">
+      <origin rpy="-3.13667 -0.00000 -0.65850" xyz="-0.00070 -0.00063 0.00027"/>
+      <geometry>
+        <mesh filename="package://stair_climber_description/meshes/dae/${right_foot_mesh}.dae" scale="1.00000 1.00000 1.00000"/>
       </geometry>
     </collision>
-    <inertial>
-      <inertia ixx="0.00002" ixy="-0.00000" ixz="0.00001" iyy="0.00003" iyz="0.00000" izz="0.00001"/>
-      <origin rpy="0.00000 0.00000 0.00000" xyz="0.02243 0.03790 -0.00651"/>
-      <mass value="0.01200"/>
-    </inertial>
     <visual name="right_tibia">
       <material name="Solid009"/>
       <origin rpy="-3.13667 -0.00000 -0.65850" xyz="-0.00070 -0.00063 0.00027"/>
       <geometry>
-        <mesh filename="package://stair_climber_description/meshes/dae/right_tibia.dae" scale="1.00000 1.00000 1.00000"/>
+        <mesh filename="package://stair_climber_description/meshes/dae/right_tibia_large.dae" scale="1.00000 1.00000 1.00000"/>
       </geometry>
     </visual>
+    <collision name="right_tibia_collision">
+      <origin rpy="-3.13667 -0.00000 -0.65850" xyz="-0.00070 -0.00063 0.00027"/>
+      <geometry>
+        <mesh filename="package://stair_climber_description/meshes/dae/right_tibia_large.dae" scale="1.00000 1.00000 1.00000"/>
+      </geometry>
+    </collision>
   </link>
+  <material name="foot_tpu">
+    <color rgba="0.12 0.12 0.12 1.0"/>
+  </material>
   <material name="Pieza_Simetrica">
     <color rgba="0.44706 0.47451 0.50196 1.00000"/>
   </material>

@@ -19,7 +19,8 @@ def generate_launch_description():
         PathJoinSubstitution([pkg_share, 'robots', 'stair_climber.urdf.xacro']), ' ',
         'use_casters:=', LaunchConfiguration('use_casters'), ' ',
         'servo_effort:=', LaunchConfiguration('servo_effort'), ' ',
-        'front_ballast_kg:=', LaunchConfiguration('front_ballast_kg'),
+        'front_ballast_kg:=', LaunchConfiguration('front_ballast_kg'), ' ',
+        'foot:=', LaunchConfiguration('foot'),
     ]), value_type=str)
 
     return LaunchDescription([
@@ -30,6 +31,8 @@ def generate_launch_description():
         DeclareLaunchArgument('use_casters', default_value='false'),
         DeclareLaunchArgument('front_ballast_kg', default_value='0.0',
                               description='Extra mass (kg) against the inner front wall of the head'),
+        DeclareLaunchArgument('foot', default_value='normal',
+                              description='TPU sock on the long tibia: normal (foot.stl) or large (foot2.stl, +10 mm)'),
         DeclareLaunchArgument('servo_effort', default_value='0.268',
                               description='Servo torque limit (N m) in the URDF joint limits'),
         Node(

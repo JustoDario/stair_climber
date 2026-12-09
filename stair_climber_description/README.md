@@ -8,7 +8,7 @@ visualise the model in RViz.
 ```bash
 # RViz + sliders to move the 6 joints (each slider is limited to the servo range, see Joints)
 ros2 launch stair_climber_description robot_state_publisher.launch.py
-# Arguments: use_sim_time:=false  jsp_gui:=true  rviz:=true  use_casters:=false  servo_effort:=0.268 (N m)  front_ballast_kg:=0.0
+# Arguments: use_sim_time:=false  jsp_gui:=true  rviz:=true  use_casters:=false  servo_effort:=0.268 (N m)  front_ballast_kg:=0.0  foot:=normal|large
 ```
 
 ## Contenido
@@ -22,7 +22,7 @@ ros2 launch stair_climber_description robot_state_publisher.launch.py
 | `urdf/ros2_control.urdf.xacro` | 6 joints con interfaz de posición + plugin `gz_ros2_control` y postura inicial de simulación |
 | `urdf/phobos/stair_climber_phobos.urdf` | Exportación de Phobos con los límites, la convención de ángulos y el servo de cadera corregidos. **No la usa ningún launch**; sirve para comparar con futuras exportaciones del CAD |
 | `config/stair_climber_controllers.yaml` | `joint_state_broadcaster` + `legs_controller` (`JointTrajectoryController`, 6 joints, posición) a 100 Hz |
-| `meshes/dae/` | Mallas exportadas del CAD (metros). `*_bar_linkage` y `*_tibia_servo_horn` no se usan todavía |
+| `meshes/dae/` | Mallas exportadas del CAD (metros); la tibia larga y los calcetines salen de los STL de Justo (ver abajo). `*_bar_linkage` y `*_tibia_servo_horn` no se usan todavía |
 | `rviz/robot.rviz` | Configuración de RViz (RobotModel + TF, frame fijo `base_link`) |
 
 ## Joints
@@ -81,6 +81,37 @@ exportación tal cual:
 - Servo de cadera fijo: nuevo link `*_hip_servo_link` (con la malla, la masa y la colisión que antes
   tenía `*_hip_link`) unido a la cabeza por `*_hip_servo_fixed`, con el `origin` original de `*_hip_joint`.
 
+## Tibia larga y calcetín de TPU (2026-12-09)
+
+Justo alargó la tibia y diseñó un "zapato" de TPU que se pone sobre su punta como un calcetín. Las mallas salen de sus
+STL (frame del ensamblaje, en mm). Van en `meshes/dae/` y no hay copia de los STL en el repo.
+
+| Malla | STL de origen | Qué es |
+|---|---|---|
+| `left_/right_tibia_large.dae` | `tibialarge.stl` | Tibia 35 mm más larga que la anterior |
+| `left_/right_foot.dae` | `foot.stl` | Calcetín normal: la punta queda 40 mm más lejos que la de la tibia antigua |
+| `left_/right_foot_large.dae` | `foot2.stl` | Calcetín grande: 10 mm más que el normal |
+
+- **Colocación:** los STL de la tibia antigua y de la larga comparten la parte de arriba (enganche al eje y al bar
+  linkage). Ese tramo se ajustó (ICP) sobre la malla antigua de cada lado del URDF (error medio 0.8 mm), y la misma
+  transformación se aplica a la tibia larga y a los calcetines. Así el eje de la articulación no cambia y no se
+  tocan los `origin`.
+- **Calcetín normal:** su STL venía colocado sobre la tibia antigua. Se ha desplazado lo que se alarga la punta
+  (34.9 mm, ajustando las dos puntas; error medio 0.25 mm). `foot2.stl` ya venía sobre la tibia larga.
+- **Elegir calcetín:** con el argumento `foot:=normal` (por defecto) o `foot:=large` en el xacro y en los launch.
+  El calcetín es el primer `visual` de la tibia, porque las herramientas toman la punta del pie de ahí.
+- **Inercial** (`estimado`, falta pesar):
+  - tibia: 15.4 g, los 12 g de la tibia antigua escalados por volumen (17.9 / 14.0 cm³);
+  - calcetín de TPU macizo a 1.21 g/cm³: normal 10.8 g, grande 14.0 g;
+  - centro de masas e inercia calculados desde las mallas con densidad uniforme.
+- **IK:** la longitud efectiva de la tibia pasa de 115.1 a 154.5 mm con el calcetín normal y a 164.4 mm con el
+  grande. Los parámetros del YAML de locomoción están medidos para `foot:=normal`.
+- **Dónde apoya:** el punto de apoyo real (lo más bajo del calcetín) queda 0-11 mm por debajo de la punta que usa
+  la IK, según la postura. Con la tibia antigua eran 0-9 mm.
+- **Postura plegada:** con fémur de 116 mm y tibia de 154.5 mm, el pie no puede acercarse a menos de ≈ 38 mm del
+  eje del fémur. La postura plegada de gateo antigua (pie en x = −52 con la coxa cerrada) ya no es alcanzable.
+- **Phobos:** `urdf/phobos/stair_climber_phobos.urdf` sigue con la tibia antigua; la tibia nueva solo está en el xacro.
+
 ## Comprobación del cubo de 25 cm (`tools/envelope/envelope_video.py`)
 
 Hay que repetirla cada vez que cambie una malla (STL/DAE), un límite de joint o la postura de reposo. El script
@@ -97,7 +128,7 @@ python3 src/stair_climber/stair_climber_description/tools/envelope/envelope_vide
 ```
 
 - **Modos:**
-  - `plegado`: postura plegada, reposo, barridos, marcha y subida.
+  - `plegado`: postura plegada (`--fold h f t` para probar otra), reposo, barridos, marcha y subida (`climb_178`).
   - `erguido`: el robot de pie a su máxima altura, con el cubo recto apoyado en el suelo.
   - `diagonal`: lo mismo que `erguido`, con el cubo girado en vertical para maximizar los fotogramas dentro.
 - **Requisitos:** numpy, scipy, matplotlib, pyyaml y ffmpeg. Tarda ≈ 2-3 min por vídeo con 12 procesos.
@@ -106,7 +137,7 @@ python3 src/stair_climber/stair_climber_description/tools/envelope/envelope_vide
   - lee la IK, la postura de reposo y la marcha del YAML de locomoción, y la subida de `stair_climber_emotes.yaml`;
   - la postura erguida la calcula: el pie más bajo alcanzable dentro de los límites, con la coxa cerrada.
 - No comprueba colisiones entre piezas ni con el suelo.
-- Vídeos y resultados actuales: [`docs/envolvente/`](../docs/envolvente/README.md).
+- Vídeos ("Vitruvio") y resultados actuales: [`docs/envolvente/`](../docs/envolvente/README.md).
 
 ## Pendiente de verificar
 
@@ -121,4 +152,6 @@ python3 src/stair_climber/stair_climber_description/tools/envelope/envelope_vide
   rediseñará para alojarlo y que solo sobresalgan los 7 mm inferiores de la bola. Falta su masa y posición.
 - **Colisiones:** usan las mallas visuales completas. Simplificarlas si dan problemas de rendimiento o de
   contacto.
-- **Fricción de los pies** y de los salientes de la cara frontal (están en diseño).
+- **Fricción de los pies** y de los salientes de la cara frontal (están en diseño). El calcetín de TPU usa la
+  fricción por defecto de Gazebo (μ = 1); falta un valor del TPU sobre la escalera.
+- **Masa de la tibia larga y de los calcetines:** estimada (ver arriba); pesar las piezas impresas.

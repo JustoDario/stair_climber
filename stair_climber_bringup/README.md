@@ -9,6 +9,7 @@ Launch files, Gazebo worlds and configuration to run Calleja in simulation (Gaze
 # Everything: Gazebo + robot + controllers + crawl locomotion (stair_climber_locomotion).
 # The gait and the climb were calibrated with servo_effort:=5.0 front_ballast_kg:=0.1
 ros2 launch stair_climber_bringup simulation.launch.py servo_effort:=5.0 front_ballast_kg:=0.1
+# Lab III stairs (default, 178-179 mm risers): emote climb_178 with x:=0.30. foot:=normal|large picks the TPU sock.
 # Test stairs (3 x 150 mm, y = 2 m) for the climb emote climb_150:
 #   x:=0.30 y:=2.0 servo_effort:=5.0 front_ballast_kg:=0.1   (see the root README, "Probar en vivo la subida")
 # Useful arguments: gui:=false (headless)  rviz:=true  world:=stairs  x:=0.262 y:=0.0 z:=0.06 yaw:=0.0

@@ -31,7 +31,8 @@ def generate_launch_description():
         launch_arguments={'use_sim_time': 'true', 'jsp_gui': 'false', 'rviz': 'false',
                           'use_casters': LaunchConfiguration('use_casters'),
                           'servo_effort': LaunchConfiguration('servo_effort'),
-                          'front_ballast_kg': LaunchConfiguration('front_ballast_kg')}.items(),
+                          'front_ballast_kg': LaunchConfiguration('front_ballast_kg'),
+                          'foot': LaunchConfiguration('foot')}.items(),
     )
 
     gazebo_server = IncludeLaunchDescription(
@@ -91,6 +92,9 @@ def generate_launch_description():
         DeclareLaunchArgument('servo_effort', default_value='0.268'),
         # Extra mass (kg) against the inner front wall of the head (estimado, see the description README)
         DeclareLaunchArgument('front_ballast_kg', default_value='0.0'),
+        # TPU sock on the long tibia (2026-12-09): normal or large (+10 mm). The locomotion IK parameters are measured
+        # for foot:=normal; with large, re-measure them (see the stair_climber_locomotion README).
+        DeclareLaunchArgument('foot', default_value='normal'),
         # Default pose: front face of the head ~20 cm from the first riser (riser at x = 0.5 m,
         # front face at +0.038 m from base_link), as in test 2 of the assignment.
         DeclareLaunchArgument('x', default_value='0.262'),
