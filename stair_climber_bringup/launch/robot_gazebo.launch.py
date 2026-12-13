@@ -85,19 +85,19 @@ def generate_launch_description():
                               description='World file name (without .sdf) in stair_climber_bringup/worlds'),
         DeclareLaunchArgument('gui', default_value='true', description='Open the Gazebo GUI'),
         DeclareLaunchArgument('rviz', default_value='false'),
-        # Casters removed from the simulation (2026-12-07, Justo's decision): the head plate rests on the floor.
-        DeclareLaunchArgument('use_casters', default_value='false'),
-        # Servo torque limit (N m). 0.268 = Parallax standard servo (datasheet). Use a large value
+        # Ball casters on the front face of the new head (2026-12-13): they roll on the riser while climbing.
+        DeclareLaunchArgument('use_casters', default_value='true'),
+        # Servo torque limit (N m). 2.40 = DS3225 at 5 V (datasheet). Use a large value
         # (e.g. 5.0) to study a motion without torque saturation (only position is commanded).
-        DeclareLaunchArgument('servo_effort', default_value='0.268'),
-        # Extra mass (kg) against the inner front wall of the head (estimado, see the description README)
-        DeclareLaunchArgument('front_ballast_kg', default_value='0.0'),
+        DeclareLaunchArgument('servo_effort', default_value='2.40'),
+        # Ballast (kg) against the inner front wall of the head: Justo puts 100 g (2026-12-13; position estimado)
+        DeclareLaunchArgument('front_ballast_kg', default_value='0.1'),
         # TPU sock on the long tibia (2026-12-09): normal or large (+10 mm). The locomotion IK parameters are measured
         # for foot:=normal; with large, re-measure them (see the stair_climber_locomotion README).
         DeclareLaunchArgument('foot', default_value='normal'),
-        # Default pose: front face of the head ~20 cm from the first riser (riser at x = 0.5 m,
-        # front face at +0.038 m from base_link), as in test 2 of the assignment.
-        DeclareLaunchArgument('x', default_value='0.262'),
+        # Default pose: front of the robot (the casters, +0.058 m from base_link) 20 cm from the first riser
+        # (riser at x = 0.5 m), as in test 2 of the assignment.
+        DeclareLaunchArgument('x', default_value='0.242'),
         DeclareLaunchArgument('y', default_value='0.0'),
         DeclareLaunchArgument('z', default_value='0.06'),  # robot starts in the crawl pose
         DeclareLaunchArgument('yaw', default_value='0.0'),

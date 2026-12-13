@@ -1,0 +1,98 @@
+<?xml version="1.0"?>
+<!--
+  Sensors in the front of the new head (Justo, 2026-12-13): Raspberry Pi Camera rev 1.3 and HC-SR04 ultrasonic sensor.
+  Link frames (REP-103): +x = where the sensor looks, z up. camera_optical_frame: z forward, x right, y down (images).
+  Frame: head_link (x backward). Origins = Phobos export composed with the head offset (see stair_climber_body).
+  Collisions: boxes from the mesh bounding boxes.
+  Gazebo: the camera only renders when someone subscribes to its topic; the HC-SR04 is a 5-ray gpu_lidar.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:macro name="head_sensors">
+    <link name="camera_link">
+      <inertial>
+        <origin xyz="-0.00026 -0.00002 -0.00015" rpy="0 0 0"/>
+        <mass value="0.004"/>   <!-- Phobos export (Justo) -->
+        <inertia ixx="1e-07" ixy="0" ixz="0" iyy="1e-07" iyz="0" izz="1e-07"/>   <!-- estimado -->
+      </inertial>
+      <visual>
+        <origin xyz="0 0 0" rpy="1.57080 0 1.57080"/>
+        <geometry>
+          <mesh filename="package://stair_climber_description/meshes/dae/camera_rpi_v13.dae" scale="1 1 1"/>
+        </geometry>
+        <material name="camera_pcb"><color rgba="0.10 0.45 0.15 1"/></material>
+      </visual>
+      <collision>
+        <origin xyz="0.0009 0 -0.0019" rpy="0 0 0"/>
+        <geometry><box size="0.0084 0.025 0.024"/></geometry>
+      </collision>
+    </link>
+    <joint name="camera_joint" type="fixed">
+      <parent link="head_link"/>
+      <child link="camera_link"/>
+      <origin xyz="-0.03933 -0.00012 0.01846" rpy="0 0 ${pi}"/>
+    </joint>
+    <link name="camera_optical_frame"/>
+    <joint name="camera_optical_joint" type="fixed">
+      <parent link="camera_link"/>
+      <child link="camera_optical_frame"/>
+      <origin xyz="0 0 0" rpy="${-pi/2} 0 ${-pi/2}"/>
+    </joint>
+
+    <link name="ultrasonic_link">
+      <inertial>
+        <origin xyz="0.00059 0.00010 -0.00019" rpy="0 0 0"/>
+        <mass value="0.010"/>   <!-- Phobos export (Justo) -->
+        <inertia ixx="1e-06" ixy="0" ixz="0" iyy="1e-06" iyz="0" izz="1e-06"/>   <!-- estimado -->
+      </inertial>
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 -1.57080"/>
+        <geometry>
+          <mesh filename="package://stair_climber_description/meshes/dae/hc_sr04.dae" scale="1 1 1"/>
+        </geometry>
+        <material name="hc_sr04"><color rgba="0.10 0.30 0.70 1"/></material>
+      </visual>
+      <collision>
+        <origin xyz="0.0004 0 -0.0028" rpy="0 0 0"/>
+        <geometry><box size="0.0182 0.0453 0.026"/></geometry>
+      </collision>
+    </link>
+    <joint name="ultrasonic_joint" type="fixed">
+      <parent link="head_link"/>
+      <child link="ultrasonic_link"/>
+      <origin xyz="-0.03999 -0.00025 -0.01516" rpy="0 0 ${pi}"/>
+    </joint>
+
+    <gazebo reference="camera_link">
+      <sensor name="camera" type="camera">
+        <always_on>true</always_on>
+        <update_rate>30</update_rate>
+        <topic>camera/image_raw</topic>
+        <gz_frame_id>camera_optical_frame</gz_frame_id>
+        <camera>
+          <!-- datasheet (Raspberry Pi Camera v1.3, OV5647): horizontal field of view 53.50 deg. 640 x 480 in simulation -->
+          <horizontal_fov>0.9338</horizontal_fov>
+          <image><width>640</width><height>480</height><format>R8G8B8</format></image>
+          <clip><near>0.02</near><far>10.0</far></clip>
+          <camera_info_topic>camera/camera_info</camera_info_topic>
+        </camera>
+      </sensor>
+    </gazebo>
+    <gazebo reference="ultrasonic_link">
+      <!-- datasheet (HC-SR04): range 2 cm - 4 m, measuring angle 15 deg. Modelled as 5 rays over the 15 deg cone in
+           the horizontal plane; the range is the minimum of the 5. 10 Hz (estimado: the datasheet asks for > 60 ms
+           between measurements). -->
+      <sensor name="ultrasonic" type="gpu_lidar">
+        <always_on>true</always_on>
+        <update_rate>10</update_rate>
+        <topic>ultrasonic/scan</topic>
+        <gz_frame_id>ultrasonic_link</gz_frame_id>
+        <lidar>
+          <scan>
+            <horizontal><samples>5</samples><resolution>1</resolution><min_angle>-0.1309</min_angle><max_angle>0.1309</max_angle></horizontal>
+          </scan>
+          <range><min>0.02</min><max>4.0</max><resolution>0.003</resolution></range>
+        </lidar>
+      </sensor>
+    </gazebo>
+  </xacro:macro>
+</robot>

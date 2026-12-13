@@ -1,29 +1,30 @@
 <?xml version="1.0"?>
 <!--
-  Two ball casters under the head, used for crawling. Their final size and position are NOT defined
-  yet: every value below is an assumption (estimado) and must be replaced by the real part.
-  Frame: head_link (Phobos frame, the front face of the head is at -x).
-  Head mesh bounding box in head_link: x [-0.038, 0.068], z [-0.0314, 0.0223]; centre x = 0.0151.
+  Two ball casters on the front face of the head (new head, Justo 2026-12-13). Ball of 20 mm; the real caster has a
+  base that holds the ball exactly where it is here (the base is not modelled). The balls stick out 23.7 mm in front
+  of the front face and their bottom is 16.7 mm above the bottom of the head: they roll on the riser while the head
+  climbs, not on the floor.
+  Frame: head_link (x backward). Origins = Phobos export composed with the head offset (see stair_climber_body).
 -->
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
-  <xacro:property name="caster_radius" value="0.0075"/>   <!-- estimado: 15 mm ball -->
-  <xacro:property name="caster_mass" value="0.005"/>      <!-- estimado -->
-  <xacro:property name="caster_dx" value="0.03"/>         <!-- estimado: +-3 cm from the head centre -->
-  <xacro:property name="head_centre_x" value="0.0151"/>   <!-- head mesh bounding box -->
-  <xacro:property name="head_bottom_z" value="-0.0314"/>  <!-- head mesh bounding box -->
+  <xacro:property name="caster_radius" value="0.010"/>   <!-- 20 mm ball (Justo) -->
+  <xacro:property name="caster_mass" value="0.022"/>     <!-- Phobos export (Justo) -->
 
-  <xacro:macro name="ball_caster" params="name x">
+  <xacro:macro name="ball_caster" params="name xyz">
     <link name="${name}_caster_link">
       <inertial>
         <origin xyz="0 0 0" rpy="0 0 0"/>
         <mass value="${caster_mass}"/>
+        <!-- estimado: solid ball of the whole caster mass -->
         <inertia ixx="${0.4 * caster_mass * caster_radius**2}" ixy="0" ixz="0"
                  iyy="${0.4 * caster_mass * caster_radius**2}" iyz="0"
                  izz="${0.4 * caster_mass * caster_radius**2}"/>
       </inertial>
       <visual>
-        <geometry><sphere radius="${caster_radius}"/></geometry>
-        <material name="caster_black"><color rgba="0.1 0.1 0.1 1"/></material>
+        <geometry>
+          <mesh filename="package://stair_climber_description/meshes/dae/caster_ball.dae" scale="0.5 0.5 0.5"/>
+        </geometry>
+        <material name="caster"><color rgba="0.8 0.8 0.8 1"/></material>
       </visual>
       <collision>
         <geometry><sphere radius="${caster_radius}"/></geometry>
@@ -32,9 +33,9 @@
     <joint name="${name}_caster_joint" type="fixed">
       <parent link="head_link"/>
       <child link="${name}_caster_link"/>
-      <origin xyz="${x} 0 ${head_bottom_z - caster_radius}" rpy="0 0 0"/>
+      <origin xyz="${xyz}" rpy="0 0 ${pi}"/>
     </joint>
-    <!-- A ball caster rolls freely: modelled as a frictionless sphere -->
+    <!-- A ball caster rolls freely: fixed joint + frictionless sphere -->
     <gazebo reference="${name}_caster_link">
       <mu1>0.0</mu1>
       <mu2>0.0</mu2>
@@ -42,7 +43,7 @@
   </xacro:macro>
 
   <xacro:macro name="ball_casters">
-    <xacro:ball_caster name="front" x="${head_centre_x - caster_dx}"/>
-    <xacro:ball_caster name="rear" x="${head_centre_x + caster_dx}"/>
+    <xacro:ball_caster name="left" xyz="-0.04790 -0.04555 -0.00726"/>
+    <xacro:ball_caster name="right" xyz="-0.04790 0.04485 -0.00726"/>
   </xacro:macro>
 </robot>

@@ -63,23 +63,129 @@
     <child link="right_tibia_link"/>
     <axis xyz="0.00000 0.00000 1.00000"/>
   </joint>
+  <!-- New head (Justo, Phobos export calleja_head, 2026-12-13): head with lid, holes for the Pi Camera rev 1.3 and
+       the HC-SR04. Its Phobos frame (x forward, origin on the top face) is not the frame of this file (x backward),
+       so every origin below is the export's origin composed with: yaw pi + (12.84, 0, 21.84) mm. x: the hip servo
+       ears rest on the head's screw bosses and the servo body on its wall (3.6 mm more than the fit of the old shell;
+       Justo, 2026-12-13); z: fit of the old shell onto the new one (estimado). The hip joints are unchanged.
+       Masses from the export (head 320 g with the lid, camera 4 g, HC-SR04 10 g, caster 22 g): origen por confirmar. -->
   <link name="base_link">
     <collision name="base_collision">
-      <origin rpy="-1.57080 0.00000 0.00000" xyz="0.00000 0.00000 0.00000"/>
+      <origin rpy="1.57080 0.00000 3.14159" xyz="0.01284 0.00000 0.02184"/>
       <geometry>
-        <mesh filename="../../meshes/dae/Pieza_Simetrica.dae" scale="1.00000 1.00000 1.00000"/>
+        <mesh filename="../../meshes/dae/head_v2.dae" scale="1.00000 1.00000 1.00000"/>
       </geometry>
     </collision>
     <inertial>
-      <inertia ixx="0.00099" ixy="-0.00060" ixz="-0.00013" iyy="0.00093" iyz="-0.00013" izz="0.00178"/>
-      <origin rpy="0.00000 0.00000 0.00000" xyz="0.00721 0.00383 -0.00081"/>
-      <mass value="0.27500"/>
+      <inertia ixx="0.00038" ixy="0.00000" ixz="0.00008" iyy="0.00073" iyz="0.00000" izz="0.00092"/>
+      <origin rpy="0.00000 0.00000 0.00000" xyz="0.01463 0.00000 -0.00522"/>
+      <mass value="0.32000"/>
     </inertial>
     <visual name="base">
-      <material name="Pieza_Simetrica"/>
-      <origin rpy="-1.57080 0.00000 0.00000" xyz="0.00000 0.00000 0.00000"/>
+      <material name="head_v2"/>
+      <origin rpy="1.57080 0.00000 3.14159" xyz="0.01284 0.00000 0.02184"/>
       <geometry>
-        <mesh filename="../../meshes/dae/Pieza_Simetrica.dae" scale="1.00000 1.00000 1.00000"/>
+        <mesh filename="../../meshes/dae/head_v2.dae" scale="1.00000 1.00000 1.00000"/>
+      </geometry>
+    </visual>
+  </link>
+  <joint name="camera_joint" type="fixed">
+    <origin rpy="0.00000 0.00000 3.14159" xyz="-0.03933 -0.00012 0.01846"/>
+    <parent link="base_link"/>
+    <child link="camera_link"/>
+  </joint>
+  <link name="camera_link">
+    <collision name="camera_collision">
+      <origin rpy="1.57080 0.00000 1.57080" xyz="0.00000 0.00000 0.00000"/>
+      <geometry>
+        <mesh filename="../../meshes/dae/camera_rpi_v13.dae" scale="1.00000 1.00000 1.00000"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <inertia ixx="1e-07" ixy="0" ixz="0" iyy="1e-07" iyz="0" izz="1e-07"/>
+      <origin rpy="0.00000 0.00000 0.00000" xyz="-0.00026 -0.00002 -0.00015"/>
+      <mass value="0.00400"/>
+    </inertial>
+    <visual name="camera">
+      <material name="camera_pcb"/>
+      <origin rpy="1.57080 0.00000 1.57080" xyz="0.00000 0.00000 0.00000"/>
+      <geometry>
+        <mesh filename="../../meshes/dae/camera_rpi_v13.dae" scale="1.00000 1.00000 1.00000"/>
+      </geometry>
+    </visual>
+  </link>
+  <joint name="ultrasonic_joint" type="fixed">
+    <origin rpy="0.00000 0.00000 3.14159" xyz="-0.03999 -0.00025 -0.01516"/>
+    <parent link="base_link"/>
+    <child link="ultrasonic_link"/>
+  </joint>
+  <link name="ultrasonic_link">
+    <collision name="ultrasonic_collision">
+      <origin rpy="0.00000 0.00000 -1.57080" xyz="0.00000 0.00000 0.00000"/>
+      <geometry>
+        <mesh filename="../../meshes/dae/hc_sr04.dae" scale="1.00000 1.00000 1.00000"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <inertia ixx="1e-06" ixy="0" ixz="0" iyy="1e-06" iyz="0" izz="1e-06"/>
+      <origin rpy="0.00000 0.00000 0.00000" xyz="0.00059 0.00010 -0.00019"/>
+      <mass value="0.01000"/>
+    </inertial>
+    <visual name="ultrasonic">
+      <material name="hc_sr04"/>
+      <origin rpy="0.00000 0.00000 -1.57080" xyz="0.00000 0.00000 0.00000"/>
+      <geometry>
+        <mesh filename="../../meshes/dae/hc_sr04.dae" scale="1.00000 1.00000 1.00000"/>
+      </geometry>
+    </visual>
+  </link>
+  <joint name="left_caster_joint" type="fixed">
+    <origin rpy="0.00000 0.00000 3.14159" xyz="-0.04790 -0.04555 -0.00726"/>
+    <parent link="base_link"/>
+    <child link="left_caster_link"/>
+  </joint>
+  <link name="left_caster_link">
+    <collision name="left_caster_collision">
+      <origin rpy="0.00000 0.00000 0.00000" xyz="0.00000 0.00000 0.00000"/>
+      <geometry>
+        <sphere radius="0.01000"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <inertia ixx="1e-06" ixy="0" ixz="0" iyy="1e-06" iyz="0" izz="1e-06"/>
+      <origin rpy="0.00000 0.00000 0.00000" xyz="0.00000 0.00000 0.00000"/>
+      <mass value="0.02200"/>
+    </inertial>
+    <visual name="left_caster">
+      <material name="caster"/>
+      <origin rpy="0.00000 0.00000 0.00000" xyz="0.00000 0.00000 0.00000"/>
+      <geometry>
+        <mesh filename="../../meshes/dae/caster_ball.dae" scale="0.50000 0.50000 0.50000"/>
+      </geometry>
+    </visual>
+  </link>
+  <joint name="right_caster_joint" type="fixed">
+    <origin rpy="0.00000 0.00000 3.14159" xyz="-0.04790 0.04485 -0.00726"/>
+    <parent link="base_link"/>
+    <child link="right_caster_link"/>
+  </joint>
+  <link name="right_caster_link">
+    <collision name="right_caster_collision">
+      <origin rpy="0.00000 0.00000 0.00000" xyz="0.00000 0.00000 0.00000"/>
+      <geometry>
+        <sphere radius="0.01000"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <inertia ixx="1e-06" ixy="0" ixz="0" iyy="1e-06" iyz="0" izz="1e-06"/>
+      <origin rpy="0.00000 0.00000 0.00000" xyz="0.00000 0.00000 0.00000"/>
+      <mass value="0.02200"/>
+    </inertial>
+    <visual name="right_caster">
+      <material name="caster"/>
+      <origin rpy="0.00000 0.00000 0.00000" xyz="0.00000 0.00000 0.00000"/>
+      <geometry>
+        <mesh filename="../../meshes/dae/caster_ball.dae" scale="0.50000 0.50000 0.50000"/>
       </geometry>
     </visual>
   </link>
@@ -92,12 +198,13 @@
       </geometry>
     </collision>
     <inertial>
-      <inertia ixx="0.00001" ixy="0.00000" ixz="0.00000" iyy="0.00002" iyz="0.00000" izz="0.00001"/>
+      <!-- DS3225 (60 g) replaces the Parallax: +18 g (Justo, 2026-12-13); inertia scaled with the mass, estimado -->
+      <inertia ixx="1.400e-05" ixy="0.000e+00" ixz="0.000e+00" iyy="2.800e-05" iyz="0.000e+00" izz="1.400e-05"/>
       <origin rpy="0.00000 0.00000 0.00000" xyz="-0.01071 -0.00074 -0.01969"/>
-      <mass value="0.04500"/>
+      <mass value="0.06300"/>
     </inertial>
     <visual name="left_hip">
-      <material name="Solid039"/>
+      <material name="calleja_red"/>
       <origin rpy="-1.57080 1.57080 0.00000" xyz="-0.01074 -0.00074 -0.01967"/>
       <geometry>
         <mesh filename="../../meshes/dae/left_hip_servo001.dae" scale="1.00000 1.00000 1.00000"/>
@@ -112,12 +219,13 @@
       </geometry>
     </collision>
     <inertial>
-      <inertia ixx="0.00001" ixy="-0.00000" ixz="0.00000" iyy="0.00001" iyz="0.00000" izz="0.00001"/>
+      <!-- DS3225 (60 g) replaces the Parallax: +18 g (Justo, 2026-12-13); inertia scaled with the mass, estimado -->
+      <inertia ixx="1.400e-05" ixy="-0.000e+00" ixz="0.000e+00" iyy="1.400e-05" iyz="0.000e+00" izz="1.400e-05"/>
       <origin rpy="0.00000 0.00000 0.00000" xyz="0.01297 0.00012 -0.02180"/>
-      <mass value="0.04500"/>
+      <mass value="0.06300"/>
     </inertial>
     <visual name="left_femur_servo">
-      <material name="Pieza_Simetrica"/>
+      <material name="calleja_red"/>
       <origin rpy="3.14159 -0.00000 -0.00000" xyz="0.01380 0.00000 -0.02125"/>
       <geometry>
         <mesh filename="../../meshes/dae/Pieza_Simetrica.002.dae" scale="1.00000 1.00000 1.00000"/>
@@ -125,6 +233,14 @@
     </visual>
   </link>
   <link name="left_femur_link">
+    <!-- Femur part + tibia servo DS3225 (60 g, merged into this mesh; Justo, 2026-12-13). Part: 22.75 g (Phobos export,
+         inertia computed from the left mesh, mirrored for the right). Servo: 60 g as a 20 x 40 x 40.5 mm box at the
+         servo block of the mesh. estimado -->
+    <inertial>
+      <origin rpy="0 0 0" xyz="-0.00177 0.01686 0.02992"/>
+      <mass value="0.08275"/>
+      <inertia ixx="6.432e-05" ixy="4.707e-06" ixz="-9.456e-07" iyy="1.886e-05" iyz="9.458e-06" izz="5.259e-05"/>
+    </inertial>
     <collision name="left_femur_collision">
       <origin rpy="-3.13667 -0.00000 -1.88988" xyz="-0.00355 0.03554 0.02144"/>
       <geometry>
@@ -132,7 +248,7 @@
       </geometry>
     </collision>
     <visual name="left_femur">
-      <material name="Solid025"/>
+      <material name="calleja_red"/>
       <origin rpy="-3.13667 -0.00000 -1.88988" xyz="-0.00355 0.03554 0.02144"/>
       <geometry>
         <mesh filename="../../meshes/dae/left_femur_servo_horn001.dae" scale="1.00000 1.00000 1.00000"/>
@@ -140,24 +256,43 @@
     </visual>
   </link>
   <link name="left_tibia_link">
+    <!-- Long tibia + TPU sock ("shoe"), Justo 2026-12-09 (tibialarge.stl + foot.stl / foot2.stl, assembly frame).
+         The STLs were placed in the frame of the old tibia mesh by fitting their shared top (attachment) part
+         (rms 0.8 mm). Sock: foot = tip 40 mm beyond the old tibia tip; foot_large = 50 mm (only in the xacro, arg foot; this file uses foot).
+         Inertial estimado: tibia 15.4 g (the old tibia's 12 g scaled by volume, 17.9 / 14.0 cm3) + sock in TPU
+         at 1.21 g/cm3 solid (foot 10.8 g, foot_large 14.0 g); uniform density from the meshes. To weigh. -->
+    <inertial>
+      <origin rpy="0 0 0" xyz="0.04594 -0.07455 -0.00619"/>
+      <mass value="0.02621"/>
+      <inertia ixx="5.216e-05" ixy="3.180e-05" ixz="-3.463e-07" iyy="2.079e-05" iyz="5.562e-07" izz="7.218e-05"/>
+    </inertial>
+    <!-- The sock goes first: tools take the foot tip from the first visual of the tibia link. -->
+    <visual name="left_foot">
+      <material name="foot_tpu"/>
+      <origin rpy="0.00493 -0.00000 1.94042" xyz="-0.00008 -0.00017 -0.00000"/>
+      <geometry>
+        <mesh filename="../../meshes/dae/left_foot.dae" scale="1.00000 1.00000 1.00000"/>
+      </geometry>
+    </visual>
+    <collision name="left_foot_collision">
+      <origin rpy="0.00493 -0.00000 1.94042" xyz="-0.00008 -0.00017 -0.00000"/>
+      <geometry>
+        <mesh filename="../../meshes/dae/left_foot.dae" scale="1.00000 1.00000 1.00000"/>
+      </geometry>
+    </collision>
+    <visual name="left_tibia">
+      <material name="calleja_red"/>
+      <origin rpy="0.00493 -0.00000 1.94042" xyz="-0.00008 -0.00017 -0.00000"/>
+      <geometry>
+        <mesh filename="../../meshes/dae/left_tibia_large.dae" scale="1.00000 1.00000 1.00000"/>
+      </geometry>
+    </visual>
     <collision name="left_tibia_collision">
       <origin rpy="0.00493 -0.00000 1.94042" xyz="-0.00008 -0.00017 -0.00000"/>
       <geometry>
-        <mesh filename="../../meshes/dae/left_tibia001.dae" scale="1.00000 1.00000 1.00000"/>
+        <mesh filename="../../meshes/dae/left_tibia_large.dae" scale="1.00000 1.00000 1.00000"/>
       </geometry>
     </collision>
-    <inertial>
-      <inertia ixx="0.00002" ixy="0.00000" ixz="0.00001" iyy="0.00003" iyz="-0.00000" izz="0.00001"/>
-      <origin rpy="0.00000 0.00000 0.00000" xyz="0.02251 -0.03795 -0.00661"/>
-      <mass value="0.01200"/>
-    </inertial>
-    <visual name="left_tibia">
-      <material name="Solid028"/>
-      <origin rpy="0.00493 -0.00000 1.94042" xyz="-0.00008 -0.00017 -0.00000"/>
-      <geometry>
-        <mesh filename="../../meshes/dae/left_tibia001.dae" scale="1.00000 1.00000 1.00000"/>
-      </geometry>
-    </visual>
   </link>
   <link name="right_hip_link"/>
   <link name="right_hip_servo_link">
@@ -168,12 +303,13 @@
       </geometry>
     </collision>
     <inertial>
-      <inertia ixx="0.00001" ixy="0.00000" ixz="0.00000" iyy="0.00002" iyz="-0.00000" izz="0.00001"/>
+      <!-- DS3225 (60 g) replaces the Parallax: +18 g (Justo, 2026-12-13); inertia scaled with the mass, estimado -->
+      <inertia ixx="1.400e-05" ixy="0.000e+00" ixz="0.000e+00" iyy="2.800e-05" iyz="-0.000e+00" izz="1.400e-05"/>
       <origin rpy="0.00000 0.00000 0.00000" xyz="-0.01078 0.00002 -0.01962"/>
-      <mass value="0.04500"/>
+      <mass value="0.06300"/>
     </inertial>
     <visual name="right_hip">
-      <material name="Solid002"/>
+      <material name="calleja_red"/>
       <origin rpy="-0.40269 1.57080 1.16318" xyz="-0.01131 -0.00000 -0.02009"/>
       <geometry>
         <mesh filename="../../meshes/dae/right_hip_servo.dae" scale="1.00000 1.00000 1.00000"/>
@@ -188,12 +324,13 @@
       </geometry>
     </collision>
     <inertial>
-      <inertia ixx="0.00001" ixy="-0.00000" ixz="0.00000" iyy="0.00001" iyz="-0.00000" izz="0.00001"/>
+      <!-- DS3225 (60 g) replaces the Parallax: +18 g (Justo, 2026-12-13); inertia scaled with the mass, estimado -->
+      <inertia ixx="1.400e-05" ixy="-0.000e+00" ixz="0.000e+00" iyy="1.400e-05" iyz="-0.000e+00" izz="1.400e-05"/>
       <origin rpy="0.00000 0.00000 0.00000" xyz="0.01279 -0.00007 -0.02207"/>
-      <mass value="0.04500"/>
+      <mass value="0.06300"/>
     </inertial>
     <visual name="right_femur_servo">
-      <material name="Solid001"/>
+      <material name="calleja_red"/>
       <origin rpy="-0.00000 -0.00000 0.00356" xyz="0.01351 0.00005 -0.02148"/>
       <geometry>
         <mesh filename="../../meshes/dae/right_femur_servo.dae" scale="1.00000 1.00000 1.00000"/>
@@ -201,19 +338,22 @@
     </visual>
   </link>
   <link name="right_femur_link">
+    <!-- Femur part + tibia servo DS3225 (60 g, merged into this mesh; Justo, 2026-12-13). Part: 22.75 g (Phobos export,
+         inertia computed from the left mesh, mirrored for the right). Servo: 60 g as a 20 x 40 x 40.5 mm box at the
+         servo block of the mesh. estimado -->
+    <inertial>
+      <origin rpy="0 0 0" xyz="-0.00143 -0.01558 0.02680"/>
+      <mass value="0.08275"/>
+      <inertia ixx="6.757e-05" ixy="-4.759e-06" ixz="-1.142e-06" iyy="2.111e-05" iyz="-1.181e-05" izz="5.360e-05"/>
+    </inertial>
     <collision name="right_femur_collision">
       <origin rpy="0.00493 -0.00000 0.93249" xyz="-0.00331 -0.03439 0.01990"/>
       <geometry>
         <mesh filename="../../meshes/dae/right_femur_2.dae" scale="1.00000 1.00000 1.00000"/>
       </geometry>
     </collision>
-    <inertial>
-      <inertia ixx="0.00004" ixy="0.00000" ixz="-0.00000" iyy="0.00003" iyz="0.00000" izz="0.00001"/>
-      <origin rpy="0.00000 0.00000 0.00000" xyz="-0.00321 -0.03506 0.01480"/>
-      <mass value="0.02275"/>
-    </inertial>
     <visual name="right_femur">
-      <material name="Solid005"/>
+      <material name="calleja_red"/>
       <origin rpy="0.00493 0.00000 0.93249" xyz="-0.00331 -0.03439 0.01990"/>
       <geometry>
         <mesh filename="../../meshes/dae/right_femur_2.dae" scale="1.00000 1.00000 1.00000"/>
@@ -221,47 +361,60 @@
     </visual>
   </link>
   <link name="right_tibia_link">
+    <!-- Long tibia + TPU sock ("shoe"), Justo 2026-12-09 (tibialarge.stl + foot.stl / foot2.stl, assembly frame).
+         The STLs were placed in the frame of the old tibia mesh by fitting their shared top (attachment) part
+         (rms 0.8 mm). Sock: foot = tip 40 mm beyond the old tibia tip; foot_large = 50 mm (only in the xacro, arg foot; this file uses foot).
+         Inertial estimado: tibia 15.4 g (the old tibia's 12 g scaled by volume, 17.9 / 14.0 cm3) + sock in TPU
+         at 1.21 g/cm3 solid (foot 10.8 g, foot_large 14.0 g); uniform density from the meshes. To weigh. -->
+    <inertial>
+      <origin rpy="0 0 0" xyz="0.04575 0.07450 -0.00632"/>
+      <mass value="0.02621"/>
+      <inertia ixx="5.228e-05" ixy="-3.174e-05" ixz="-1.735e-07" iyy="2.066e-05" iyz="-2.803e-07" izz="7.219e-05"/>
+    </inertial>
+    <!-- The sock goes first: tools take the foot tip from the first visual of the tibia link. -->
+    <visual name="right_foot">
+      <material name="foot_tpu"/>
+      <origin rpy="-3.13667 -0.00000 -0.65850" xyz="-0.00070 -0.00063 0.00027"/>
+      <geometry>
+        <mesh filename="../../meshes/dae/right_foot.dae" scale="1.00000 1.00000 1.00000"/>
+      </geometry>
+    </visual>
+    <collision name="right_foot_collision">
+      <origin rpy="-3.13667 -0.00000 -0.65850" xyz="-0.00070 -0.00063 0.00027"/>
+      <geometry>
+        <mesh filename="../../meshes/dae/right_foot.dae" scale="1.00000 1.00000 1.00000"/>
+      </geometry>
+    </collision>
+    <visual name="right_tibia">
+      <material name="calleja_red"/>
+      <origin rpy="-3.13667 -0.00000 -0.65850" xyz="-0.00070 -0.00063 0.00027"/>
+      <geometry>
+        <mesh filename="../../meshes/dae/right_tibia_large.dae" scale="1.00000 1.00000 1.00000"/>
+      </geometry>
+    </visual>
     <collision name="right_tibia_collision">
       <origin rpy="-3.13667 -0.00000 -0.65850" xyz="-0.00070 -0.00063 0.00027"/>
       <geometry>
-        <mesh filename="../../meshes/dae/right_tibia.dae" scale="1.00000 1.00000 1.00000"/>
+        <mesh filename="../../meshes/dae/right_tibia_large.dae" scale="1.00000 1.00000 1.00000"/>
       </geometry>
     </collision>
-    <inertial>
-      <inertia ixx="0.00002" ixy="-0.00000" ixz="0.00001" iyy="0.00003" iyz="0.00000" izz="0.00001"/>
-      <origin rpy="0.00000 0.00000 0.00000" xyz="0.02243 0.03790 -0.00651"/>
-      <mass value="0.01200"/>
-    </inertial>
-    <visual name="right_tibia">
-      <material name="Solid009"/>
-      <origin rpy="-3.13667 -0.00000 -0.65850" xyz="-0.00070 -0.00063 0.00027"/>
-      <geometry>
-        <mesh filename="../../meshes/dae/right_tibia.dae" scale="1.00000 1.00000 1.00000"/>
-      </geometry>
-    </visual>
   </link>
-  <material name="Pieza_Simetrica">
-    <color rgba="0.44706 0.47451 0.50196 1.00000"/>
+  <material name="head_v2">
+    <color rgba="0.20000 0.20000 0.20000 1.00000"/>
   </material>
-  <material name="Solid001">
-    <color rgba="0.62745 0.62745 0.62745 1.00000"/>
+  <material name="camera_pcb">
+    <color rgba="0.10000 0.45000 0.15000 1.00000"/>
   </material>
-  <material name="Solid002">
-    <color rgba="0.62745 0.62745 0.62745 1.00000"/>
+  <material name="hc_sr04">
+    <color rgba="0.10000 0.30000 0.70000 1.00000"/>
   </material>
-  <material name="Solid005">
-    <color rgba="0.62745 0.62745 0.62745 1.00000"/>
+  <material name="caster">
+    <color rgba="0.80000 0.80000 0.80000 1.00000"/>
   </material>
-  <material name="Solid009">
-    <color rgba="0.62745 0.62745 0.62745 1.00000"/>
+  <material name="foot_tpu">
+    <color rgba="0.12 0.12 0.12 1.0"/>
   </material>
-  <material name="Solid025">
-    <color rgba="0.62745 0.62745 0.62745 1.00000"/>
-  </material>
-  <material name="Solid028">
-    <color rgba="0.62745 0.62745 0.62745 1.00000"/>
-  </material>
-  <material name="Solid039">
-    <color rgba="0.62745 0.62745 0.62745 1.00000"/>
+  <material name="calleja_red">
+    <color rgba="0.80000 0.08000 0.08000 1.00000"/>
   </material>
 </robot>

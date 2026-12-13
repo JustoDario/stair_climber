@@ -22,12 +22,13 @@
       Tibia folded limit +6 deg (2026-12-07, Justo changed the physical build): left 2.2 -> 2.30472, right 0.94159 -> 0.83687
 -->
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
-  <!-- Parallax Standard Servo #900-00005: 38 oz-in @ 6 V. datasheet. The simulation can override it
-       (xacro arg servo_effort) to study the motion without torque saturation. -->
-  <xacro:arg name="servo_effort" default="0.268"/>
+  <!-- DS3225 (DSServo, 2026-12-13; before: Parallax #900-00005, 0.268 N m). datasheet: stall torque 24.5 kg cm @ 5 V
+       = 2.40 N m (28 kg cm = 2.75 N m @ 6.8 V). The 5 V value until the UBEC voltage is confirmed. The simulation can
+       override it (xacro arg servo_effort). -->
+  <xacro:arg name="servo_effort" default="2.40"/>
   <xacro:property name="servo_effort" value="$(arg servo_effort)"/>
-  <!-- 0.19 s/60 deg = 5.51 rad/s. estimado: team preliminary design, not in the datasheet (to measure) -->
-  <xacro:property name="servo_velocity" value="5.51"/>
+  <!-- DS3225 datasheet: 0.16 s/60 deg @ 5 V (no load) = 6.54 rad/s -->
+  <xacro:property name="servo_velocity" value="6.54"/>
   <!-- TPU sock on the long tibia (2026-12-09): normal = foot.stl, large = foot2.stl (+10 mm of leg). -->
   <xacro:arg name="foot" default="normal"/>
   <xacro:property name="foot" value="$(arg foot)"/>
@@ -97,23 +98,31 @@
     <child link="right_tibia_link"/>
     <axis xyz="0.00000 0.00000 1.00000"/>
   </joint>
+  <!-- New head (Justo, Phobos export calleja_head, 2026-12-13): head with lid, holes for the Pi Camera rev 1.3 and
+       the HC-SR04. Its Phobos frame (x forward, origin on the top face) is not the frame of head_link (x backward),
+       so every origin below (and in casters/sensors.urdf.xacro) is the export's origin composed with: yaw pi + (12.84, 0, 21.84) mm. x: the hip servo
+       ears rest on the head's screw bosses and the servo body on its wall (3.6 mm more than the fit of the old shell;
+       Justo, 2026-12-13); z: fit of the old shell onto the new one (estimado). The hip joints are unchanged.
+       Masses from the export (Justo): head 320 g = printed head with its lid + every component inside (Raspberry Pi,
+       battery, electronics), without the front ballast (xacro arg front_ballast_kg); camera 4 g, HC-SR04 10 g,
+       caster 22 g. Inertia of the head from the export. -->
   <link name="head_link">
-    <collision name="base_collision">
-      <origin rpy="-1.57080 0.00000 0.00000" xyz="0.00000 0.00000 0.00000"/>
+    <collision name="head_collision">
+      <origin rpy="1.57080 0.00000 3.14159" xyz="0.01284 0.00000 0.02184"/>
       <geometry>
-        <mesh filename="package://stair_climber_description/meshes/dae/Pieza_Simetrica.dae" scale="1.00000 1.00000 1.00000"/>
+        <mesh filename="package://stair_climber_description/meshes/dae/head_v2.dae" scale="1.00000 1.00000 1.00000"/>
       </geometry>
     </collision>
     <inertial>
-      <inertia ixx="0.00099" ixy="-0.00060" ixz="-0.00013" iyy="0.00093" iyz="-0.00013" izz="0.00178"/>
-      <origin rpy="0.00000 0.00000 0.00000" xyz="0.00721 0.00383 -0.00081"/>
-      <mass value="0.27500"/>
+      <inertia ixx="0.00038" ixy="0.00000" ixz="0.00008" iyy="0.00073" iyz="0.00000" izz="0.00092"/>
+      <origin rpy="0.00000 0.00000 0.00000" xyz="0.01463 0.00000 -0.00522"/>
+      <mass value="0.32000"/>
     </inertial>
-    <visual name="base">
-      <material name="Pieza_Simetrica"/>
-      <origin rpy="-1.57080 0.00000 0.00000" xyz="0.00000 0.00000 0.00000"/>
+    <visual name="head">
+      <material name="head_v2"/>
+      <origin rpy="1.57080 0.00000 3.14159" xyz="0.01284 0.00000 0.02184"/>
       <geometry>
-        <mesh filename="package://stair_climber_description/meshes/dae/Pieza_Simetrica.dae" scale="1.00000 1.00000 1.00000"/>
+        <mesh filename="package://stair_climber_description/meshes/dae/head_v2.dae" scale="1.00000 1.00000 1.00000"/>
       </geometry>
     </visual>
   </link>
@@ -126,12 +135,13 @@
       </geometry>
     </collision>
     <inertial>
-      <inertia ixx="0.00001" ixy="0.00000" ixz="0.00000" iyy="0.00002" iyz="0.00000" izz="0.00001"/>
+      <!-- DS3225 (60 g) replaces the Parallax: +18 g (Justo, 2026-12-13); inertia scaled with the mass, estimado -->
+      <inertia ixx="1.400e-05" ixy="0.000e+00" ixz="0.000e+00" iyy="2.800e-05" iyz="0.000e+00" izz="1.400e-05"/>
       <origin rpy="0.00000 0.00000 0.00000" xyz="-0.01071 -0.00074 -0.01969"/>
-      <mass value="0.04500"/>
+      <mass value="0.06300"/>
     </inertial>
     <visual name="left_hip">
-      <material name="Solid039"/>
+      <material name="calleja_red"/>
       <origin rpy="-1.57080 1.57080 0.00000" xyz="-0.01074 -0.00074 -0.01967"/>
       <geometry>
         <mesh filename="package://stair_climber_description/meshes/dae/left_hip_servo001.dae" scale="1.00000 1.00000 1.00000"/>
@@ -146,12 +156,13 @@
       </geometry>
     </collision>
     <inertial>
-      <inertia ixx="0.00001" ixy="-0.00000" ixz="0.00000" iyy="0.00001" iyz="0.00000" izz="0.00001"/>
+      <!-- DS3225 (60 g) replaces the Parallax: +18 g (Justo, 2026-12-13); inertia scaled with the mass, estimado -->
+      <inertia ixx="1.400e-05" ixy="-0.000e+00" ixz="0.000e+00" iyy="1.400e-05" iyz="0.000e+00" izz="1.400e-05"/>
       <origin rpy="0.00000 0.00000 0.00000" xyz="0.01297 0.00012 -0.02180"/>
-      <mass value="0.04500"/>
+      <mass value="0.06300"/>
     </inertial>
     <visual name="left_femur_servo">
-      <material name="Pieza_Simetrica"/>
+      <material name="calleja_red"/>
       <origin rpy="3.14159 -0.00000 -0.00000" xyz="0.01380 0.00000 -0.02125"/>
       <geometry>
         <mesh filename="package://stair_climber_description/meshes/dae/Pieza_Simetrica.002.dae" scale="1.00000 1.00000 1.00000"/>
@@ -159,12 +170,13 @@
     </visual>
   </link>
   <link name="left_femur_link">
-    <!-- Not exported by Phobos. Computed from left_femur_servo_horn001.dae with uniform density,
-         mass taken from right_femur_link (both meshes: 72.5 cm3). estimado -->
+    <!-- Femur part + tibia servo DS3225 (60 g, merged into this mesh; Justo, 2026-12-13). Part: 22.75 g (Phobos export,
+         inertia computed from the left mesh, mirrored for the right). Servo: 60 g as a 20 x 40 x 40.5 mm box at the
+         servo block of the mesh. estimado -->
     <inertial>
-      <origin rpy="0 0 0" xyz="-0.00355 0.03549 0.02140"/>
-      <mass value="0.02275"/>
-      <inertia ixx="3.495e-05" ixy="3.669e-06" ixz="-4.707e-07" iyy="6.287e-06" iyz="4.479e-06" izz="3.160e-05"/>
+      <origin rpy="0 0 0" xyz="-0.00177 0.01686 0.02992"/>
+      <mass value="0.08275"/>
+      <inertia ixx="6.432e-05" ixy="4.707e-06" ixz="-9.456e-07" iyy="1.886e-05" iyz="9.458e-06" izz="5.259e-05"/>
     </inertial>
     <collision name="left_femur_collision">
       <origin rpy="-3.13667 -0.00000 -1.88988" xyz="-0.00355 0.03554 0.02144"/>
@@ -173,7 +185,7 @@
       </geometry>
     </collision>
     <visual name="left_femur">
-      <material name="Solid025"/>
+      <material name="calleja_red"/>
       <origin rpy="-3.13667 -0.00000 -1.88988" xyz="-0.00355 0.03554 0.02144"/>
       <geometry>
         <mesh filename="package://stair_climber_description/meshes/dae/left_femur_servo_horn001.dae" scale="1.00000 1.00000 1.00000"/>
@@ -216,7 +228,7 @@
       </geometry>
     </collision>
     <visual name="left_tibia">
-      <material name="Solid028"/>
+      <material name="calleja_red"/>
       <origin rpy="0.00493 -0.00000 1.94042" xyz="-0.00008 -0.00017 -0.00000"/>
       <geometry>
         <mesh filename="package://stair_climber_description/meshes/dae/left_tibia_large.dae" scale="1.00000 1.00000 1.00000"/>
@@ -238,12 +250,13 @@
       </geometry>
     </collision>
     <inertial>
-      <inertia ixx="0.00001" ixy="0.00000" ixz="0.00000" iyy="0.00002" iyz="-0.00000" izz="0.00001"/>
+      <!-- DS3225 (60 g) replaces the Parallax: +18 g (Justo, 2026-12-13); inertia scaled with the mass, estimado -->
+      <inertia ixx="1.400e-05" ixy="0.000e+00" ixz="0.000e+00" iyy="2.800e-05" iyz="-0.000e+00" izz="1.400e-05"/>
       <origin rpy="0.00000 0.00000 0.00000" xyz="-0.01078 0.00002 -0.01962"/>
-      <mass value="0.04500"/>
+      <mass value="0.06300"/>
     </inertial>
     <visual name="right_hip">
-      <material name="Solid002"/>
+      <material name="calleja_red"/>
       <origin rpy="-0.40269 1.57080 1.16318" xyz="-0.01131 -0.00000 -0.02009"/>
       <geometry>
         <mesh filename="package://stair_climber_description/meshes/dae/right_hip_servo.dae" scale="1.00000 1.00000 1.00000"/>
@@ -258,12 +271,13 @@
       </geometry>
     </collision>
     <inertial>
-      <inertia ixx="0.00001" ixy="-0.00000" ixz="0.00000" iyy="0.00001" iyz="-0.00000" izz="0.00001"/>
+      <!-- DS3225 (60 g) replaces the Parallax: +18 g (Justo, 2026-12-13); inertia scaled with the mass, estimado -->
+      <inertia ixx="1.400e-05" ixy="-0.000e+00" ixz="0.000e+00" iyy="1.400e-05" iyz="-0.000e+00" izz="1.400e-05"/>
       <origin rpy="0.00000 0.00000 0.00000" xyz="0.01279 -0.00007 -0.02207"/>
-      <mass value="0.04500"/>
+      <mass value="0.06300"/>
     </inertial>
     <visual name="right_femur_servo">
-      <material name="Solid001"/>
+      <material name="calleja_red"/>
       <origin rpy="-0.00000 -0.00000 0.00356" xyz="0.01351 0.00005 -0.02148"/>
       <geometry>
         <mesh filename="package://stair_climber_description/meshes/dae/right_femur_servo.dae" scale="1.00000 1.00000 1.00000"/>
@@ -277,13 +291,16 @@
         <mesh filename="package://stair_climber_description/meshes/dae/right_femur_2.dae" scale="1.00000 1.00000 1.00000"/>
       </geometry>
     </collision>
+    <!-- Femur part + tibia servo DS3225 (60 g, merged into this mesh; Justo, 2026-12-13). Part: 22.75 g (Phobos export,
+         inertia computed from the left mesh, mirrored for the right). Servo: 60 g as a 20 x 40 x 40.5 mm box at the
+         servo block of the mesh. estimado -->
     <inertial>
-      <inertia ixx="0.00004" ixy="0.00000" ixz="-0.00000" iyy="0.00003" iyz="0.00000" izz="0.00001"/>
-      <origin rpy="0.00000 0.00000 0.00000" xyz="-0.00321 -0.03506 0.01480"/>
-      <mass value="0.02275"/>
+      <origin rpy="0 0 0" xyz="-0.00143 -0.01558 0.02680"/>
+      <mass value="0.08275"/>
+      <inertia ixx="6.757e-05" ixy="-4.759e-06" ixz="-1.142e-06" iyy="2.111e-05" iyz="-1.181e-05" izz="5.360e-05"/>
     </inertial>
     <visual name="right_femur">
-      <material name="Solid005"/>
+      <material name="calleja_red"/>
       <origin rpy="0.00493 0.00000 0.93249" xyz="-0.00331 -0.03439 0.01990"/>
       <geometry>
         <mesh filename="package://stair_climber_description/meshes/dae/right_femur_2.dae" scale="1.00000 1.00000 1.00000"/>
@@ -326,7 +343,7 @@
       </geometry>
     </collision>
     <visual name="right_tibia">
-      <material name="Solid009"/>
+      <material name="calleja_red"/>
       <origin rpy="-3.13667 -0.00000 -0.65850" xyz="-0.00070 -0.00063 0.00027"/>
       <geometry>
         <mesh filename="package://stair_climber_description/meshes/dae/right_tibia_large.dae" scale="1.00000 1.00000 1.00000"/>
@@ -342,29 +359,12 @@
   <material name="foot_tpu">
     <color rgba="0.12 0.12 0.12 1.0"/>
   </material>
-  <material name="Pieza_Simetrica">
-    <color rgba="0.44706 0.47451 0.50196 1.00000"/>
+  <!-- Same colour as inside the DAE files (viewers use the DAE colour) -->
+  <material name="calleja_red">
+    <color rgba="0.80000 0.08000 0.08000 1.00000"/>
   </material>
-  <material name="Solid001">
-    <color rgba="0.62745 0.62745 0.62745 1.00000"/>
-  </material>
-  <material name="Solid002">
-    <color rgba="0.62745 0.62745 0.62745 1.00000"/>
-  </material>
-  <material name="Solid005">
-    <color rgba="0.62745 0.62745 0.62745 1.00000"/>
-  </material>
-  <material name="Solid009">
-    <color rgba="0.62745 0.62745 0.62745 1.00000"/>
-  </material>
-  <material name="Solid025">
-    <color rgba="0.62745 0.62745 0.62745 1.00000"/>
-  </material>
-  <material name="Solid028">
-    <color rgba="0.62745 0.62745 0.62745 1.00000"/>
-  </material>
-  <material name="Solid039">
-    <color rgba="0.62745 0.62745 0.62745 1.00000"/>
+  <material name="head_v2">
+    <color rgba="0.20000 0.20000 0.20000 1.00000"/>
   </material>
   </xacro:macro>
 </robot>

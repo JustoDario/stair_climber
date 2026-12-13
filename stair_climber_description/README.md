@@ -8,7 +8,7 @@ visualise the model in RViz.
 ```bash
 # RViz + sliders to move the 6 joints (each slider is limited to the servo range, see Joints)
 ros2 launch stair_climber_description robot_state_publisher.launch.py
-# Arguments: use_sim_time:=false  jsp_gui:=true  rviz:=true  use_casters:=false  servo_effort:=0.268 (N m)  front_ballast_kg:=0.0  foot:=normal|large
+# Arguments: use_sim_time:=false  jsp_gui:=true  rviz:=true  use_casters:=true  servo_effort:=2.40 (N m)  front_ballast_kg:=0.1  foot:=normal|large
 ```
 
 ## Contenido
@@ -17,10 +17,11 @@ ros2 launch stair_climber_description robot_state_publisher.launch.py
 |---------|-------------|
 | `robots/stair_climber.urdf.xacro` | Punto de entrada. Raíz `base_link` (REP-103: x hacia la cara frontal de la cabeza, z arriba) unida por un joint fijo (yaw π) a `head_link` |
 | `urdf/stair_climber_body.urdf.xacro` | Cabeza y piernas, convertidas desde la exportación de Phobos |
-| `urdf/casters.urdf.xacro` | 2 ball casters bajo la cabeza (esferas sin fricción). **Medidas supuestas**. La simulación ya no los usa por defecto (`use_casters:=false` en `stair_climber_bringup`, 2026-12-07) |
-| `robots/stair_climber.urdf.xacro` (`front_ballast_kg`) | Lastre opcional pegado a la pared frontal de la cabeza: caja de 20 × 60 × 15 mm en (25, 0, −20) mm de `base_link`. **Posición y tamaño estimados**: en el robot real la electrónica irá centrada en el frente y, si hace falta, unos 100 g más. La subida en simulación necesita 0.1 kg |
+| `urdf/casters.urdf.xacro` | 2 ball casters de Ø 20 mm en la cara frontal de la cabeza (joint fijo + esfera sin fricción), en la posición del robot real (ver "Cabeza nueva") |
+| `urdf/sensors.urdf.xacro` | Raspberry Pi Camera v1.3 (`camera_link` + `camera_optical_frame`) y HC-SR04 (`ultrasonic_link`), con sus sensores de Gazebo |
+| `robots/stair_climber.urdf.xacro` (`front_ballast_kg`) | Lastre pegado a la pared frontal de la cabeza: caja de 20 × 60 × 15 mm en (21, 0, −24.4) mm de `base_link`. Justo pondrá 100 g (valor por defecto, 0.1 kg); **posición y tamaño estimados**. La subida lo necesita |
 | `urdf/ros2_control.urdf.xacro` | 6 joints con interfaz de posición + plugin `gz_ros2_control` y postura inicial de simulación |
-| `urdf/phobos/stair_climber_phobos.urdf` | Exportación de Phobos con los límites, la convención de ángulos y el servo de cadera corregidos. **No la usa ningún launch**; sirve para comparar con futuras exportaciones del CAD |
+| `urdf/phobos/stair_climber_phobos.urdf` | Exportación de Phobos con los mismos cambios que el xacro (límites, convención de ángulos, servo de cadera, tibia larga, cabeza nueva, DS3225). **No la usa ningún launch**; se abre en el visor de URDF de VS Code (rutas relativas) |
 | `config/stair_climber_controllers.yaml` | `joint_state_broadcaster` + `legs_controller` (`JointTrajectoryController`, 6 joints, posición) a 100 Hz |
 | `meshes/dae/` | Mallas exportadas del CAD (metros); la tibia larga y los calcetines salen de los STL de Justo (ver abajo). `*_bar_linkage` y `*_tibia_servo_horn` no se usan todavía |
 | `rviz/robot.rviz` | Configuración de RViz (RobotModel + TF, frame fijo `base_link`) |
@@ -56,8 +57,9 @@ los casters, la rodilla queda a unos 5 cm del suelo y el pie toca el suelo unos 
 - Rutas de meshes con `package://stair_climber_description/...`.
 - El `base_link` de Phobos pasa a llamarse `head_link`. El nuevo `base_link` cumple REP-103 (el frame de
   Phobos miraba hacia atrás).
-- `effort` = 0.268 N·m (datasheet del Parallax #900-00005 a 6 V). `velocity` = 5.51 rad/s
-  (0.19 s/60°: es una **estimación** del diseño preliminar, falta medirla). Antes eran 0.
+- `effort` = 2.40 N·m y `velocity` = 6.54 rad/s: datasheet del DS3225 a 5 V (24.5 kg·cm, 0.16 s/60° sin carga;
+  a 6.8 V da 2.75 N·m). Se usa el de 5 V hasta confirmar la tensión del UBEC. Antes, con los Parallax #900-00005,
+  0.268 N·m y 5.51 rad/s. En la exportación de Phobos eran 0.
 - `left_femur_link` no tenía `<inertial>`, y por eso Gazebo eliminaba la pierna izquierda. Se ha calculado
   desde su malla con densidad uniforme y la masa del fémur derecho. El mismo método reproduce los COM que
   exportó Phobos para las tibias.
@@ -73,7 +75,7 @@ exportación tal cual:
 - Malla de la cabeza (visual y colisión): la rotación en x pasa de −1.56587 a −π/2 (2026-12-07). Los 0.28° que
   quedaban de la exportación inclinaban la placa inferior ≈ 0.7 mm de lado a lado. Sin casters solo apoyaba
   el lado izquierdo, y el gateo giraba hacia ese lado.
-- Tapa inferior de la cabeza (2026-12-08): la malla `Pieza_Simetrica.dae` (visual y colisión) incluye una placa
+- Tapa inferior de la cabeza antigua (2026-12-08; la cabeza nueva ya la incluye, ver abajo): la malla `Pieza_Simetrica.dae` (visual y colisión) incluye una placa
   plana que cierra el fondo abierto. Va encajada dentro de la cabeza: su cara inferior queda a ras del borde
   inferior y no sobresale (x −68.4…38.2, y −75.9…75.2, z −31.05…−29.05 mm en `base_link`; los 2 mm de grosor son
   estimados y solo importa la cara inferior). Su masa va aparte en `head_lid_link` (7 g, medido por Justo). El centro de masas apenas cambia (la tapa está centrada en
@@ -110,7 +112,50 @@ STL (frame del ensamblaje, en mm). Van en `meshes/dae/` y no hay copia de los ST
   la IK, según la postura. Con la tibia antigua eran 0-9 mm.
 - **Postura plegada:** con fémur de 116 mm y tibia de 154.5 mm, el pie no puede acercarse a menos de ≈ 38 mm del
   eje del fémur. La postura plegada de gateo antigua (pie en x = −52 con la coxa cerrada) ya no es alcanzable.
-- **Phobos:** `urdf/phobos/stair_climber_phobos.urdf` sigue con la tibia antigua; la tibia nueva solo está en el xacro.
+- **Phobos:** desde el 2026-12-13, `urdf/phobos/stair_climber_phobos.urdf` también lleva la tibia larga, con el
+  calcetín normal.
+
+## Cabeza nueva, sensores, casters y servos DS3225 (2026-12-13)
+
+Justo exportó con Phobos un modelo solo con la cabeza nueva (diseño de un compañero) y sus piezas: la cabeza con
+tapa (`head_v2.dae`), la Raspberry Pi Camera v1.3 (`camera_rpi_v13.dae`), el HC-SR04 (`hc_sr04.dae`) y la bola de
+los casters (`caster_ball.dae`).
+
+- **Colocación:** el frame de esa exportación mira hacia delante y tiene el origen en la cara superior, mientras que
+  `head_link` mira hacia atrás. Todos los orígenes se han compuesto con un giro de π en z y un desplazamiento de
+  (12.84, 0, 21.84) mm. En x, las orejas de los servos de cadera apoyan en los soportes de tornillos de la cabeza y
+  su cuerpo en la pared (lo comprobó Justo en el visor). En z, es el ajuste de la carcasa antigua sobre la nueva
+  (`estimado`). Los joints de las piernas no cambian.
+- **Masas** (exportación de Justo):
+  - cabeza: 320 g, con su tapa y con todo lo que va dentro (Raspberry Pi, batería y electrónica), sin el lastre
+    frontal de 100 g (`front_ballast_kg`);
+  - cámara 4 g, HC-SR04 10 g, cada caster 22 g;
+  - inercia de la cabeza de la exportación; las de los sensores y los casters son estimadas.
+- **Casters:** bola de Ø 20 mm en la posición del robot real (el soporte no está modelado). Sobresalen 23.7 mm por
+  delante de la cara frontal y su parte más baja queda 16.7 mm por encima de la base de la cabeza. Por eso no tocan
+  el suelo: ruedan por la contrahuella mientras la cabeza sube. Son un joint fijo con una esfera de colisión sin
+  fricción (`mu = 0`), que es como se simula una bola que rueda en cualquier dirección.
+- **Sensores en Gazebo** (el mundo necesita el sistema `Sensors`, ya está en `stairs.sdf`):
+
+  | Sensor | Frame | Topic ROS 2 | Modelo |
+  |---|---|---|---|
+  | Cámara | `camera_optical_frame` | `/camera/image_raw`, `/camera/camera_info` | 640 × 480 a 30 Hz, campo de visión horizontal de 53.5° (datasheet de la cámara v1.3) |
+  | HC-SR04 | `ultrasonic_link` | `/ultrasonic/scan` (`LaserScan`) | 5 rayos en el cono de 15°, de 0.02 a 4 m (datasheet), 10 Hz. La distancia es el mínimo de los 5 |
+
+  `camera_link` y `ultrasonic_link` tienen +x hacia donde miran. El bridge es *lazy*: Gazebo solo renderiza la
+  cámara mientras alguien se suscribe.
+- **Servos DS3225** (60 g, frente a los 42-45 g de los Parallax):
+  - `*_hip_servo_link` y `*_femur_servo_link`: 45 → 63 g. La inercia se ha escalado con la masa, porque el
+    DS3225 tiene casi el mismo tamaño que el Parallax (`estimado`).
+  - `*_femur_link`: el servo de la tibia va dentro de la malla del fémur. Pasa a 82.75 g: los 22.75 g de la pieza
+    más un DS3225 modelado como un bloque de 20 × 40 × 40.5 mm en el hueco del servo de la malla. Inercia
+    combinada `estimada`; la de la pieza derecha es la izquierda en espejo.
+- **Tapa:** la cabeza nueva incluye la tapa en la malla y en la masa, así que se ha quitado `head_lid_link`.
+- **Colores:** piernas en rojo. Las mallas DAE llevan su propio color, que es el que usan RViz, Gazebo y el visor de
+  VS Code, así que se ha cambiado dentro de los `.dae` de las piernas.
+- **Masa total del modelo:** 848 g, más 100 g de lastre.
+- Con la cabeza nueva, la base queda 2.9 mm más abajo respecto a las caderas. La postura de reposo y los emotes de
+  subida bajan esos mismos 2.9 mm (ver el README de `stair_climber_locomotion`).
 
 ## Comprobación del cubo de 25 cm (`tools/envelope/envelope_video.py`)
 
@@ -145,11 +190,10 @@ python3 src/stair_climber/stair_climber_description/tools/envelope/envelope_vide
   rango de cada servo (PWM 0.75-2.25 ms) coinciden con ellos, y qué tope del servo es 0 y cuál π.
 - **Inercias de Phobos:** parecen expresadas en otro frame. En la tibia, el momento mayor está sobre su eje
   largo. Hay que recalcularlas desde el CAD.
-- **Masas que faltan:** el servo de la tibia (44 g, sobre el fémur), la batería, la Raspberry Pi 3B y la
-  electrónica. Ahora mismo el robot pesa ≈ 0.53 kg en el modelo (casters incluidos), frente a ≈ 0.65 kg estimados.
-- **Ball casters:** el modelo aún usa valores supuestos (esfera de Ø 15 mm a ±3 cm del centro de la cabeza,
-  sobresaliendo 15 mm). Pieza real: bola de Ø 20 mm, conjunto de 24 mm de alto y 30 × 30 mm; la cabeza se
-  rediseñará para alojarlo y que solo sobresalgan los 7 mm inferiores de la bola. Falta su masa y posición.
+- **Masas:** pesar el robot montado. Las masas de la cabeza, los sensores y los casters vienen de la exportación de
+  Phobos; las de los servos de tibia y la posición del lastre están estimadas.
+- **Altura de la cabeza respecto a las caderas** (z de la colocación de la cabeza nueva): estimada.
+- **Tensión del UBEC:** decide el par de los DS3225 (2.40 N·m a 5 V, 2.75 N·m a 6.8 V).
 - **Colisiones:** usan las mallas visuales completas. Simplificarlas si dan problemas de rendimiento o de
   contacto.
 - **Fricción de los pies** y de los salientes de la cara frontal (están en diseño). El calcetín de TPU usa la
