@@ -9,6 +9,9 @@ visualise the model in RViz.
 # RViz + sliders to move the 6 joints (each slider is limited to the servo range, see Joints)
 ros2 launch stair_climber_description robot_state_publisher.launch.py
 # Arguments: use_sim_time:=false  jsp_gui:=true  rviz:=true  use_casters:=true  servo_effort:=2.40 (N m)  front_ballast_kg:=0.1  foot:=normal|large
+
+# URDF of the real robot (PCA9685 hardware interface), e.g. to check the servo parameters
+xacro robots/stair_climber.urdf.xacro hardware:=real [servo_config:=<yaml>] [calibration_mode:=true] [dry_run:=true]
 ```
 
 ## Contenido
@@ -20,7 +23,9 @@ ros2 launch stair_climber_description robot_state_publisher.launch.py
 | `urdf/casters.urdf.xacro` | 2 ball casters de Ø 20 mm en la cara frontal de la cabeza (joint fijo + esfera sin fricción), en la posición del robot real (ver "Cabeza nueva") |
 | `urdf/sensors.urdf.xacro` | Raspberry Pi Camera v1.3 (`camera_link` + `camera_optical_frame`) y HC-SR04 (`ultrasonic_link`), con sus sensores de Gazebo |
 | `robots/stair_climber.urdf.xacro` (`front_ballast_kg`) | Lastre pegado a la pared frontal de la cabeza: caja de 20 × 60 × 15 mm en (21, 0, −24.4) mm de `base_link`. Justo pondrá 100 g (valor por defecto, 0.1 kg); **posición y tamaño estimados**. La subida lo necesita |
-| `urdf/ros2_control.urdf.xacro` | 6 joints con interfaz de posición + plugin `gz_ros2_control` y postura inicial de simulación |
+| `urdf/ros2_control.urdf.xacro` | 6 joints con interfaz de posición y postura inicial. Argumento `hardware`: `gazebo` (por defecto, plugin `gz_ros2_control`) o `real` (`lsrc_hardware/Pca9685SystemHardware`, PCA9685 en la Raspberry, con los canales, pulsos y calibración de `servo_config`). Con `hardware:=real`: `calibration_mode:=true` ignora offsets y sentidos y arranca todos los servos a 90° (lo usa la calibración de bringup); `dry_run:=true` no abre el I2C |
+| `config/servos.yaml` | **Robot real:** canal, placa (0x40), pulsos (500-2500 µs, **estimado**), `offset_rad` e `inverted` de cada servo, más `calibrated` y `calibration_date`. El cableado es provisional (canales 0-5 en el orden de los joints). Lo escribe la calibración de servos de [`stair_climber_bringup`](../stair_climber_bringup/README.md#calibración-de-los-servos-robot-real) |
+| `config/stair_climber_controllers_real.yaml` | Controladores del robot real: los mismos que en simulación, pero el `legs_controller` solo lee la posición (los servos no informan de la velocidad), más `legs_position_controller` (`JointGroupPositionController`, para la calibración) |
 | `urdf/phobos/stair_climber_phobos.urdf` | Exportación de Phobos con los mismos cambios que el xacro (límites, convención de ángulos, servo de cadera, tibia larga, cabeza nueva, DS3225). **No la usa ningún launch**; se abre en el visor de URDF de VS Code (rutas relativas) |
 | `config/stair_climber_controllers.yaml` | `joint_state_broadcaster` + `legs_controller` (`JointTrajectoryController`, 6 joints, posición) a 100 Hz |
 | `meshes/dae/` | Mallas exportadas del CAD (metros); la tibia larga y los calcetines salen de los STL de Justo (ver abajo). `*_bar_linkage` y `*_tibia_servo_horn` no se usan todavía |

@@ -306,6 +306,14 @@ simulación; si no da, hay que cambiar el diseño (casters empotrados o piernas 
     un barrido de ±20° corrige el rumbo contra la contrahuella.
   - Resultado: sube 3 peldaños en 3 de 3 sin tocar el tubo. Tarda ≈ 4.5 min en rodearlo (pide ≤ 1 min).
   - Vídeo con RViz: `docs/videos/calleja_autonomia_evasion_subida_x8.mp4`.
+- **Robot real: hardware interface y calibración de servos (2026-12-14) [V en PC, dry run]:** xacro con
+  `hardware:=gazebo|real`. En real se usa `lsrc_hardware/Pca9685SystemHardware` con `stair_climber_description/config/servos.yaml`
+  (canales 0-5 y 500-2500 µs, estimados). En bringup: `robot.launch.py` (robot real) y `servo_calibration.launch.py`
+  (GUI C++/Qt en la Pi: montar a 90°, sentido, offset fino y recorrido entre límites del URDF; escribe `offset_rad` e
+  `inverted`). Imágenes renderizadas del URDF (`tools/render_calibration_images.py`).
+  - Arreglado en `lsrc_hardware`: con ros2_control 4.x sus interfaces de estado de estilo antiguo no se actualizaban
+    (`/joint_states` fijo en el valor inicial); ahora usa `get_command`/`set_state`.
+  - Pendiente: probar con los servos reales; confirmar los pulsos y el cableado; permisos de tiempo real en la Pi.
 - **Pendiente tras la cabeza nueva:** alineación desde la izquierda (o que la cuadre la autonomía), ≤ 1 min por
   peldaño, regenerar el PDF de contexto con el hardware nuevo.
 
@@ -329,7 +337,8 @@ hardware, no bloquearlo. Hitos, en orden:
    subida) en simulación.
 
 Después: `ros2_control` hardware interface para el controlador de servos de la Raspberry,
-**manteniendo los mismos joints, topics y controladores** que en simulación.
+**manteniendo los mismos joints, topics y controladores** que en simulación (hecho el 2026-12-14 con `lsrc_hardware`;
+falta probarlo con los servos).
 
 ## Estado actual (2026-12-07, hechos verificados; lo posterior está en "Locomoción" arriba)
 

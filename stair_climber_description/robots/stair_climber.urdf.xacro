@@ -12,6 +12,11 @@
        plus up to ~100 g of ballast if needed). estimado: position and size proposed, mass to choose. -->
   <xacro:arg name="front_ballast_kg" default="0.1"/>
   <xacro:arg name="use_ros2_control" default="true"/>
+  <!-- gazebo | real (PCA9685, see urdf/ros2_control.urdf.xacro) -->
+  <xacro:arg name="hardware" default="gazebo"/>
+  <xacro:arg name="servo_config" default="$(find stair_climber_description)/config/servos.yaml"/>
+  <xacro:arg name="calibration_mode" default="false"/>
+  <xacro:arg name="dry_run" default="false"/>
   <xacro:arg name="config_controllers"
              default="$(find stair_climber_description)/config/stair_climber_controllers.yaml"/>
 
@@ -53,6 +58,8 @@
   </xacro:if>
 
   <xacro:if value="$(arg use_ros2_control)">
-    <xacro:stair_climber_ros2_control config_controllers="$(arg config_controllers)"/>
+    <xacro:stair_climber_ros2_control config_controllers="$(arg config_controllers)" hardware="$(arg hardware)"
+                                      servo_config="$(arg servo_config)"
+                                      calibration_mode="$(arg calibration_mode)" dry_run="$(arg dry_run)"/>
   </xacro:if>
 </robot>

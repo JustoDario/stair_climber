@@ -24,6 +24,13 @@ ros2 launch stair_climber_bringup simulation.launch.py
 # obstacle_static:=false (0.5 kg tube that moves if touched) avoid_side:=right|left manager:=false gui:=false
 ros2 launch stair_climber_bringup autonomy_simulation.launch.py
 
+# Real robot (Raspberry Pi): ros2_control with the PCA9685 servos + controllers + crawl + sensors.
+# dry_run:=true (no I2C, to test on a PC)  locomotion:=false  sensors:=false  servo_config:=<yaml>
+ros2 launch stair_climber_bringup robot.launch.py
+
+# Servo calibration of the real robot (GUI, on the Raspberry with a screen or VNC). See "Calibración de los servos"
+ros2 launch stair_climber_bringup servo_calibration.launch.py
+
 # Real robot sensors (camera_ros + HC-SR04 driver, same topics as the simulation)
 ros2 launch stair_climber_bringup robot_sensors.launch.py
 
@@ -53,9 +60,78 @@ ros2 action send_goal /legs_controller/follow_joint_trajectory control_msgs/acti
 | `launch/robot_gazebo.launch.py` | Gazebo (servidor y GUI opcional), `robot_state_publisher`, spawn del robot, bridge y RViz opcional |
 | `launch/robot_controllers.launch.py` | Spawners de `joint_state_broadcaster` y `legs_controller` |
 | `config/stair_climber_bridge.yaml` | Bridge Gazebo → ROS: `/clock`, la cámara (`/camera/image_raw`, `/camera/camera_info`) y la rejilla de rayos del HC-SR04 (`/ultrasonic/sim_points`, interna: la usa `hc_sr04_sim`). Los sensores son *lazy*: Gazebo solo renderiza la cámara si alguien se suscribe |
+| `launch/robot.launch.py` | **Robot real:** `robot_state_publisher` con `hardware:=real`, `ros2_control_node` con `lsrc_hardware/Pca9685SystemHardware`, `joint_state_broadcaster` + `legs_controller` (o `controller:=legs_position_controller`), el gateo (`locomotion:=`) y los sensores (`sensors:=`). Argumentos: `dry_run:=` `servo_config:=` `calibration_mode:=` |
+| `launch/servo_calibration.launch.py` | **Robot real:** `robot.launch.py` en modo calibración (sin offsets, todos los servos a 90°, `legs_position_controller`) + la GUI `servo_calibration`. Argumentos: `dry_run:=` `servo_config:=` |
+| `src/servo_calibration.cpp` | GUI de calibración (C++, Qt5): montaje, sentido de giro, offset y recorrido de cada servo; escribe `offset_rad` e `inverted` en `servo_config` |
+| `calibration/images/` | Imágenes de la GUI (renders del URDF) y `poses.yaml` (ángulos de cada imagen, los que manda la GUI). Se regeneran con `tools/render_calibration_images.py` al cambiar una malla, un origen o un límite |
 | `launch/robot_sensors.launch.py` | **Robot real:** driver de la cámara (`camera_ros`, 640 × 480, modo del sensor `1296:972` para el campo de visión completo, `frame_id` `camera_optical_frame`) y del HC-SR04 (`stair_climber_sensors`). Mismos topics que la simulación. Argumentos: `camera:=` `ultrasonic:=` `camera_info_url:=`. Necesita `camera_ros` y `stair_climber_sensors` en la Raspberry |
 | `config/camera_info/rpi_camera_v13.yaml` | Calibración **nominal** de la cámara (datasheet, sin distorsión), la misma que en Gazebo. Sustituir por una calibración real (`camera_calibration`) |
 | `worlds/stairs.sdf` | Suelo, escalera del Lab III (tramo 1, medida: 11 peldaños, primera contrahuella en x = 0.5 m) y escalera de prueba de 150 mm (3 peldaños, centrada en y = 2 m). Física a 1 ms. Sistema `Sensors` (ogre2) para la cámara y el HC-SR04 |
+
+
+## Calibración de los servos (robot real)
+
+Sirve para montar los horns y para que el bajo nivel sepa el sentido y el offset de cada servo. Así, el ángulo de cada
+joint en el robot real es el mismo que en el URDF y en la simulación. Corre en la Raspberry, con pantalla o VNC:
+
+```bash
+ros2 launch stair_climber_bringup servo_calibration.launch.py
+# En un PC, sin servos (solo para probar la GUI): dry_run:=true servo_config:=/tmp/servos.yaml
+```
+
+**Antes de empezar:** pon el robot sobre un soporte, con las piernas en el aire. Los servos se mueven solos.
+
+Al arrancar, todos los servos van a 90°. La GUI recorre los 6 servos en orden (cadera, fémur y tibia, izquierda y
+luego derecha) y muestra el canal del PCA9685 de cada uno. Cada servo pasa por 4 pasos:
+
+1. **Montaje.** Con el servo a 90°, monta el horn para que la pieza naranja quede como en la imagen.
+2. **Sentido de giro.** El servo gira despacio de 90° a 115° (en las caderas, 114.8°, para no salir de sus límites) y
+   vuelve rápido a 90°, en bucle. Indica si gira como la flecha azul o al revés. Si gira al revés, el servo queda
+   marcado como `inverted`.
+3. **Ajuste fino.** Con los botones ±0.5° / ±2°, deja la pieza exactamente a 90°. La corrección es el `offset_rad`.
+   Si pasa de 10°, mejor recolocar el horn un diente.
+4. **Recorrido.** Ya con la calibración aplicada, el joint va despacio entre sus límites del URDF (5° por dentro) y
+   vuelve a 90°. Comprueba que llega a las dos posiciones de la imagen sin chocar.
+
+Detalles de la GUI:
+
+- El botón rojo **PARAR** congela todos los servos en su posición actual en cualquier momento.
+- Al final, **Guardar** escribe `offset_rad` e `inverted` en el YAML. Por defecto es
+  `stair_climber_description/config/servos.yaml`; con `--symlink-install`, el del código fuente, que es el que hay
+  que subir al repo.
+- Guarda una copia del archivo anterior en `.bak`.
+- Los servos que se saltan conservan sus valores. `calibrated` solo pasa a `true` si se calibran los 6.
+
+![Paso 2 de la calibración: sentido de giro del fémur izquierdo](calibration/images/left_femur_joint_dir.png)
+
+Las imágenes se generan desde las mallas del URDF con la FK:
+
+- con todos los demás joints a 90°;
+- en naranja, lo que mueve el joint;
+- vista a lo largo de su eje: desde detrás del robot en las caderas, desde el lado de la pierna en el fémur y la tibia.
+
+Si cambia el modelo, regéneralas:
+
+```bash
+python3 src/stair_climber/stair_climber_bringup/tools/render_calibration_images.py   # workspace sourced
+```
+
+**Hechos verificados (2026-12-14, PC, `dry_run:=true`, pantalla virtual):**
+
+- El flujo completo funciona y los comandos llegan al hardware interface:
+  - **cadera normal** con +3.5° de corrección: recorre 0.148-2.065 rad (5°-115° + 3.5°);
+  - **fémur invertido** con +2°: a 90° manda 1.536 rad, y recorre 3.019-0.052 rad;
+  - las caderas ya calibradas se quedan en su 90°;
+  - PARAR congela la posición;
+  - el YAML se escribe con los valores correctos.
+- `robot.launch.py dry_run:=true`: los controladores se activan y `/cmd_vel` mueve las articulaciones con el gateo.
+
+**Pendiente:**
+
+- probarlo con los servos reales;
+- confirmar el rango de pulso del DS3225 (500-2500 µs, estimado) y el cableado de los canales;
+- el `ros2_control_node` avisa de que no puede usar prioridad de tiempo real. En la Raspberry hay que dar permisos de
+  `rtprio` al usuario, según la documentación de `ros2_control`.
 
 ## Topics e interfaces
 

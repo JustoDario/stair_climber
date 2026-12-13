@@ -20,7 +20,7 @@ fricción μ = 1 y lazo abierto (los sensores aún no se usan). En el robot real
 | Cubo de 25 cm | Plegado cabe (242 × 214 × 125 mm). En reposo de marcha y de pie no cabe (solo aplica en reposo). Falta un emote para plegar/desplegar |
 | Sensores | Cámara v1.3 (intrínsecos del datasheet) y HC-SR04 simulados con los mismos topics que en el robot real (`/camera/*`, `/front_distance`); el HC-SR04 ve la contrahuella y no el suelo. Launch de los sensores reales preparado (`robot_sensors.launch.py`) |
 | Autonomía (evasión y detección de la contrahuella) | `stairclimber_simple` (escenario fijo): rodea un tubo de Ø 10 cm sin tocarlo, encuentra la contrahuella y sube los 3 primeros peldaños en todos los ensayos completos en simulación. Tarda ≈ 4.5 min en rodear el tubo (la prueba pide ≤ 1 min) |
-| Robot real | Sin ensayos; falta el hardware interface de `ros2_control` |
+| Robot real | `robot.launch.py` con el hardware interface del PCA9685 (`lsrc_hardware`) y GUI de calibración de los servos (`servo_calibration.launch.py`), probados en un PC sin servos (`dry_run`). Sin ensayos con el robot montado |
 
 Registro de ensayos: [`docs/ensayos.md`](docs/ensayos.md).
 
@@ -173,7 +173,26 @@ rviz2 -d $(ros2 pkg prefix stair_climber_bringup)/share/stair_climber_bringup/rv
 - Tamaño y posición del tubo: `obstacle_diameter:=` `obstacle_height:=` `obstacle_x:=` `obstacle_y:=`.
 - Estados y parámetros en [`stair_climber_manager`](stair_climber_manager/README.md).
 
-### 5. Comprobar el cubo de 25 cm (al cambiar una malla o un límite)
+### 5. Robot real: calibrar los servos y lanzar
+
+```bash
+# En la Raspberry (con pantalla o VNC), con el robot sobre un soporte y las piernas en el aire
+ros2 launch stair_climber_bringup servo_calibration.launch.py
+# Después, el robot completo: servos (PCA9685) + controladores + gateo + sensores
+ros2 launch stair_climber_bringup robot.launch.py
+```
+
+La calibración va servo a servo:
+
+1. montar el horn a 90°;
+2. comprobar el sentido de giro;
+3. ajustar el offset;
+4. comprobar el recorrido.
+
+Al final guarda los offsets y los sentidos en `stair_climber_description/config/servos.yaml`. Detalle en el README de
+[`stair_climber_bringup`](stair_climber_bringup/README.md#calibración-de-los-servos-robot-real).
+
+### 6. Comprobar el cubo de 25 cm (al cambiar una malla o un límite)
 
 ```bash
 cd ~/calleja_ws && source install/setup.bash

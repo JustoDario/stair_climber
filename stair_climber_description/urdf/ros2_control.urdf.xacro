@@ -1,8 +1,13 @@
 <?xml version="1.0"?>
 <!--
   ros2_control for the 6 leg servos. Servos are position controlled, so every joint exposes a
-  position command interface. In simulation the hardware is gz_ros2_control; the real robot will use
-  its own hardware interface (PCA9685 on the Raspberry Pi) with the same joints and interfaces.
+  position command interface. Same joints and interfaces in simulation and on the real robot, only the
+  hardware plugin changes:
+    hardware:=gazebo  gz_ros2_control (default)
+    hardware:=real    lsrc_hardware/Pca9685SystemHardware (PCA9685 on the Raspberry Pi), wiring, pulses and
+                      calibration from servo_config (config/servos.yaml). Open loop: position state only.
+  calibration_mode:=true (real only) ignores offset_rad/inverted and starts every servo at 90 deg (pi/2): the joint
+  command is then the raw servo angle. Used by the servo calibration of stair_climber_bringup.
 -->
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
   <!-- Initial joint positions in simulation: PROVISIONAL crawl pose inside the joint limits
@@ -26,23 +31,63 @@
     </joint>
   </xacro:macro>
 
-  <xacro:macro name="stair_climber_ros2_control" params="config_controllers">
-    <ros2_control name="stair_climber_system" type="system">
-      <hardware>
-        <plugin>gz_ros2_control/GazeboSimSystem</plugin>
-      </hardware>
-      <xacro:servo_joint name="left_hip_joint" initial="${crawl_hip}"/>
-      <xacro:servo_joint name="left_femur_joint" initial="${crawl_left_femur}"/>
-      <xacro:servo_joint name="left_tibia_joint" initial="${crawl_left_tibia}"/>
-      <xacro:servo_joint name="right_hip_joint" initial="${crawl_hip}"/>
-      <xacro:servo_joint name="right_femur_joint" initial="${crawl_right_femur}"/>
-      <xacro:servo_joint name="right_tibia_joint" initial="${crawl_right_tibia}"/>
-    </ros2_control>
+  <!-- Real servo: channel, board, pulses and calibration from the servo_config YAML -->
+  <xacro:macro name="real_servo_joint" params="name initial cfg calibration_mode">
+    <xacro:property name="sv" value="${cfg['servos'][name]}"/>
+    <joint name="${name}">
+      <command_interface name="position"/>
+      <state_interface name="position">
+        <param name="initial_value">${pi/2 if calibration_mode else initial}</param>
+      </state_interface>
+      <param name="channel">${sv['channel']}</param>
+      <param name="board_address">${sv['board_address']}</param>
+      <param name="min_pulse_us">${sv['min_pulse_us']}</param>
+      <param name="max_pulse_us">${sv['max_pulse_us']}</param>
+      <param name="range_rad">${sv['range_rad']}</param>
+      <param name="offset_rad">${0.0 if calibration_mode else sv['offset_rad']}</param>
+      <param name="inverted">${'false' if calibration_mode else str(sv['inverted']).lower()}</param>
+    </joint>
+  </xacro:macro>
 
-    <gazebo>
-      <plugin filename="gz_ros2_control-system" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
-        <parameters>${config_controllers}</parameters>
-      </plugin>
-    </gazebo>
+  <xacro:macro name="stair_climber_ros2_control"
+               params="config_controllers hardware:=gazebo servo_config:='' calibration_mode:=false dry_run:=false">
+    <xacro:if value="${hardware == 'gazebo'}">
+      <ros2_control name="stair_climber_system" type="system">
+        <hardware>
+          <plugin>gz_ros2_control/GazeboSimSystem</plugin>
+        </hardware>
+        <xacro:servo_joint name="left_hip_joint" initial="${crawl_hip}"/>
+        <xacro:servo_joint name="left_femur_joint" initial="${crawl_left_femur}"/>
+        <xacro:servo_joint name="left_tibia_joint" initial="${crawl_left_tibia}"/>
+        <xacro:servo_joint name="right_hip_joint" initial="${crawl_hip}"/>
+        <xacro:servo_joint name="right_femur_joint" initial="${crawl_right_femur}"/>
+        <xacro:servo_joint name="right_tibia_joint" initial="${crawl_right_tibia}"/>
+      </ros2_control>
+
+      <gazebo>
+        <plugin filename="gz_ros2_control-system" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
+          <parameters>${config_controllers}</parameters>
+        </plugin>
+      </gazebo>
+    </xacro:if>
+
+    <xacro:if value="${hardware == 'real'}">
+      <xacro:property name="cfg" value="${xacro.load_yaml(servo_config)}"/>
+      <xacro:property name="cal" value="${str(calibration_mode).lower() == 'true'}"/>
+      <ros2_control name="stair_climber_system" type="system">
+        <hardware>
+          <plugin>lsrc_hardware/Pca9685SystemHardware</plugin>
+          <param name="i2c_device">${cfg['i2c_device']}</param>
+          <param name="pwm_frequency_hz">${cfg['pwm_frequency_hz']}</param>
+          <param name="dry_run">${str(dry_run).lower()}</param>
+        </hardware>
+        <xacro:real_servo_joint name="left_hip_joint" initial="${crawl_hip}" cfg="${cfg}" calibration_mode="${cal}"/>
+        <xacro:real_servo_joint name="left_femur_joint" initial="${crawl_left_femur}" cfg="${cfg}" calibration_mode="${cal}"/>
+        <xacro:real_servo_joint name="left_tibia_joint" initial="${crawl_left_tibia}" cfg="${cfg}" calibration_mode="${cal}"/>
+        <xacro:real_servo_joint name="right_hip_joint" initial="${crawl_hip}" cfg="${cfg}" calibration_mode="${cal}"/>
+        <xacro:real_servo_joint name="right_femur_joint" initial="${crawl_right_femur}" cfg="${cfg}" calibration_mode="${cal}"/>
+        <xacro:real_servo_joint name="right_tibia_joint" initial="${crawl_right_tibia}" cfg="${cfg}" calibration_mode="${cal}"/>
+      </ros2_control>
+    </xacro:if>
   </xacro:macro>
 </robot>

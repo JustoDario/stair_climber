@@ -44,6 +44,9 @@ Condiciones comunes, salvo que se indique otra cosa:
 | 2026-12-13 | `stairclimber_simple` actual (tramos + barrido contra la contrahuella), 3 ensayos: tubo fijo, tubo dinámico de 0.5 kg y grabación del vídeo | Rodea el tubo sin tocarlo (el dinámico no se mueve; holgura mínima base-tubo 0.18 m) y sube los 3 peldaños en 3 de 3. ≈ 4.5 min rodeando el tubo, ≈ 2 min por peldaño | [manager](../stair_climber_manager/README.md) |
 | 2026-12-13 | Cubo de 25 cm con la cabeza nueva | Plegado cabe (242 × 214 × 125 mm); de pie 168 × 280 × 277 mm, no cabe | [envolvente](envolvente/README.md) |
 
+| 2026-12-14 | Calibración de servos (`servo_calibration.launch.py dry_run:=true`) en un PC, con una pantalla virtual: cadera izquierda normal (+3.5°), fémur izquierdo invertido (+2°), resto saltados, guardar | Comandos correctos en el hardware interface (cadera 0.148-2.065 rad, fémur invertido 3.019-0.052 rad), PARAR congela la posición, YAML escrito con los valores correctos y copia `.bak`. Antes de corregir `lsrc_hardware`, `/joint_states` se quedaba en el valor inicial | [bringup](../stair_climber_bringup/README.md#calibración-de-los-servos-robot-real) |
+| 2026-12-14 | `robot.launch.py dry_run:=true sensors:=false` + `/cmd_vel` hacia delante | Controladores activos y el gateo mueve las articulaciones (fémur izq. 0.89-1.13 rad); sin errores | [bringup](../stair_climber_bringup/README.md) |
+
 Sin probar todavía:
 - DS3225 a 6.8 V (2.75 N·m) y sensores de la cabeza nueva en la locomoción;
 - calcetín grande (`foot:=large`);
