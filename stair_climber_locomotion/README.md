@@ -13,9 +13,9 @@ El paquete se creó con `ros2 run lsrc_mov_control create_robot_package stair_cl
 ## Uso
 
 ```bash
-# Simulación + controladores + gateo (locomotion:=false para no lanzar el gateo). Los parámetros del YAML se
-# calibraron con servo_effort:=5.0 y front_ballast_kg:=0.1
-ros2 launch stair_climber_bringup simulation.launch.py servo_effort:=5.0 front_ballast_kg:=0.1
+# Simulación + controladores + gateo (locomotion:=false para no lanzar el gateo). Los valores por defecto del launch
+# (servo_effort 2.40 N m del DS3225, front_ballast_kg 0.1) son con los que se calibró el YAML
+ros2 launch stair_climber_bringup simulation.launch.py
 
 # Teleoperación con el teclado (teclas: ver la tabla de abajo)
 ros2 run teleop_twist_keyboard teleop_twist_keyboard
@@ -23,8 +23,8 @@ ros2 run teleop_twist_keyboard teleop_twist_keyboard
 # Emote de prueba: levantar los dos pies 30 mm y bajarlos
 ros2 action send_goal /stair_climber/execute_emote lsrc_interfaces/action/ExecuteEmote "{emote_name: lift_feet}"
 
-# Subida de un peldaño de la escalera del Lab III (178-179 mm, ver "Subida"): robot a ≈ 16 cm de la contrahuella
-ros2 launch stair_climber_bringup simulation.launch.py x:=0.30 servo_effort:=5.0 front_ballast_kg:=0.1
+# Subida de un peldaño de la escalera del Lab III (178-179 mm, ver "Subida"): casters a ≈ 14 cm de la contrahuella
+ros2 launch stair_climber_bringup simulation.launch.py x:=0.30
 ros2 action send_goal --feedback /stair_climber/execute_emote lsrc_interfaces/action/ExecuteEmote "{emote_name: climb_178}"
 # Lo mismo en la escalera de prueba de 150 mm (y = 2 m): x:=0.30 y:=2.0 ... y emote climb_150
 
@@ -75,7 +75,8 @@ Los nodos van en el namespace `/stair_climber` (argumento `robot_name`).
 
 ## Gait de gateo (estimado: ajustado en simulación el 2026-12-08)
 
-Desde el 2026-12-07 el robot **no lleva casters**: la placa inferior de la cabeza apoya en el suelo (z = −41.9 mm
+Desde el 2026-12-07 el robot **no lleva casters bajo la cabeza** (los de la cabeza nueva, del 2026-12-13, van en la
+cara frontal y no tocan el suelo): la placa inferior de la cabeza apoya en el suelo (z = −41.9 mm
 respecto al eje de la cadera). Lleva además un **lastre frontal de 100 g** (`front_ballast_kg:=0.1`), que la
 subida necesita (ver "Subida"). Las pruebas de esta sección se hicieron así y con `servo_effort:=5.0`.
 
@@ -89,7 +90,8 @@ subida necesita (ver "Subida"). Las pruebas de esta sección se hicieron así y 
     frena. El avance depende entonces del deslizamiento, y cualquier asimetría del modelo se convierte en giro.
   - Para poner el pie en x = +15 el fémur necesita la coxa abierta: los pies van 80 mm más hacia fuera
     (y = ±117.6 mm).
-- **Standby = postura de marcha** (`leg.<name>.standby_mm`: x = 2.5, coxa abierta, z = −42.5). Con un standby
+- **Standby = postura de marcha** (`leg.<name>.standby_mm`: x = 2.5, coxa abierta, z = −45.4; era −42.5 hasta la
+  cabeza nueva, cuya base queda 2.9 mm más abajo respecto a las caderas). Con un standby
   distinto al de la marcha, el primer paso arrastra los pies por el suelo y el robot gira ≈ 12° al arrancar.
 - **Resultados en Gazebo** (`cmd_vel` vx = 0.05 m/s, suelo μ = 1, lastre 100 g, mismas trayectorias en las dos
   piernas):
@@ -139,7 +141,72 @@ Con los mismos parámetros del gait y el mismo standby (solo cambia la IK), en G
 | Girar sobre sí mismo (wz = ±0.5), 20 s | +77° / −75° (≈ 3.8°/s) | 4-4.5°/s |
 | Avanzar en arco (vx = 0.05, wz = 0.15), 20 s | +166 mm, yaw 12° | Gira ≈ 3 veces menos de lo pedido |
 
-## Subida (emotes `climb_178` y `climb_150`, estimado: calibrado en simulación el 2026-12-09, tibia larga)
+### Con la cabeza nueva y los servos DS3225 (2026-12-13)
+
+Cabeza nueva (casters frontales que no tocan el suelo, cámara, HC-SR04), DS3225 a 2.40 N·m, 848 g + 100 g de lastre.
+Solo cambia el standby (z = −45.4, la base de la cabeza queda 2.9 mm más abajo); los parámetros del gait son los mismos.
+En Gazebo, en suelo plano:
+
+| Movimiento | Resultado | Con la cabeza anterior y 5 N·m |
+|---|---|---|
+| Avanzar (vx = 0.05), 20 s | +184 mm, yaw 0.7°, lateral 4.7 mm | +138 mm/16 s, 1.9° |
+| Retroceder (vx = −0.05), 18 s | −222 mm, yaw 0.0° | −416 mm/28 s, 0.9° |
+| Girar sobre sí mismo (wz = ±0.5), 16 s | +62° / −60° (≈ 3.8°/s) | ≈ 3.8°/s |
+
+Al avanzar, la cabeza cabecea hasta 12° morro arriba en cada empuje (las piernas pesan más que antes) y vuelve a
+apoyar plana.
+
+## Subida (emotes `climb_178` y `climb_150`, estimado: calibrado en simulación el 2026-12-13)
+
+Con la cabeza nueva, los DS3225 a 2.40 N·m y el lastre de 100 g, el robot sube los 3 primeros peldaños de la
+**escalera medida del Lab III** (179/178/178 mm) con `climb_178` × 3, y la escalera de prueba de 150 mm con
+`climb_150` × 3. Cambios respecto a la versión del 2026-12-09 (las fases son las mismas, ver
+`config/stair_climber_emotes.yaml`):
+
+- **Los casters ruedan por la contrahuella.** Ya no es la cara de la cabeza la que desliza con fricción por la pared.
+  La pared solo empuja en horizontal y no sujeta la cabeza, así que el centro de masas tiene que quedar más por
+  delante de los pies. Con la elevación de antes (pies en x = −18) el robot cae hacia atrás; con **x = −35 también**.
+  Con **x = −50** sube.
+- **Avance más largo sobre la huella** antes de re-apoyar las piernas (`x_adv` −75 → −90, `x_low` −100 → −115). Con el
+  avance de antes la base solo pasaba 9 mm de la arista. Al levantar el primer pie, el robot cabeceaba hacia atrás y
+  volcaba en 2 de 5 pruebas.
+- **Todas las cotas 2.9 mm más hondas** (la base de la cabeza queda más abajo respecto a las caderas), sin pasar del
+  alcance de la pierna.
+- **`climb_150`:** el empuje se queda 28 mm por encima del máximo alcance. Si llega al máximo, la cabeza sube 45 mm
+  por encima de la huella, con 17° morro abajo, y su frontal se apoya antes de avanzar: se cae hacia atrás al
+  re-apoyar. Con 20 mm también cae; con 28 y 34 mm sube.
+
+```bash
+# Escalera del Lab III (3 primeros peldaños): casters a ≈ 14 cm de la contrahuella
+ros2 launch stair_climber_bringup simulation.launch.py x:=0.30
+for i in 1 2 3; do
+  ros2 action send_goal --feedback /stair_climber/execute_emote lsrc_interfaces/action/ExecuteEmote "{emote_name: climb_178}"
+done
+```
+
+Vídeos: [subida de 3 peldaños](../docs/videos/calleja_escalera_lab3_178mm_x4.mp4) y
+[showcase de movimientos](../docs/videos/calleja_showcase_movimientos_x4.mp4) (x4, ver [`docs/videos/`](../docs/videos/README.md)).
+
+Resultados (2.40 N·m, lastre de 100 g, μ = 1; giro inicial positivo = robot girado a la izquierda):
+
+| Prueba | Resultado |
+|---|---|
+| Elevación con x = −18 y x = −35 | Cae hacia atrás al subir (pitch hasta −37°) |
+| `climb_178` × 1 con x = −50, avance anterior | Sube; 164 mm dentro de la huella, yaw 12° |
+| `climb_178` × 3 con x = −50, avance anterior, a 0° / −10° | Sube los 3 / vuelca al re-apoyar en el peldaño 1 |
+| **`climb_178` × 3 (elegido)**, arrancando a 0° (prueba, 2 grabaciones del vídeo), −10° y +5° (showcase) | **Sube los 3 peldaños en 5 de 5**; acaba en el tercero con yaw ≈ 12° |
+| `climb_178` arrancando a +10° (6 pruebas, distintas variantes) | Se cuadra contra la contrahuella en 1 de 6. En las demás, los casters ruedan a lo largo de la pared, el robot se desliza de lado y gira más (de 10° a ≈ 19°), y cae hacia atrás al subir |
+| `climb_150` × 3 (empuje 28 mm por encima del máximo) | Sube los 3 peldaños de la escalera de prueba |
+
+- **Alineación:** antes, la fricción de la cara de la cabeza contra la contrahuella cuadraba el robot desde 10-28°.
+  Ahora las bolas ruedan sin fricción y la alineación depende de cómo empujan los pies: funciona girado a la derecha
+  (−10°) y hasta +5° a la izquierda, pero no a +10°. **[Hipótesis]** El modelo es algo asimétrico (CAD e IK
+  izquierda/derecha distintas). Para la demo conviene arrancar recto, o que la autonomía (cámara/HC-SR04) cuadre el
+  robot antes de subir.
+- **Duración:** 122 s por peldaño, más del minuto que pide la prueba 1.
+- Sin probar con la cabeza nueva: el calcetín grande, μ 0.4, otro lastre, 2.75 N·m (DS3225 a 6.8 V).
+
+### Historial: subida con la tibia larga y la cabeza anterior (2026-12-09)
 
 Con la tibia larga y el calcetín normal (2026-12-09), el robot sube la **escalera medida del Lab III** (contrahuellas de
 179/178/178 mm) con `climb_178`. `climb_150` es el mismo emote para la escalera de prueba de 150 mm. Los dos se generan
@@ -151,17 +218,6 @@ con las mismas fases que el emote anterior (ver abajo y `config/stair_climber_em
   cada pie va directamente desde la marcha a x = +12 con la coxa abierta.
 - **Profundidades:** las cotas con los pies en el suelo de abajo bajan 178 − 150 = 28 mm (re-paso a z = −218, empuje
   a z = −224). El pie llega hasta z ≈ −239 (antes ≈ −216), así que en la elevación la cabeza sube ≈ 25 mm más.
-
-```bash
-# Escalera del Lab III (3 primeros peldaños): robot a ≈ 16 cm de la contrahuella, lastre de 100 g
-ros2 launch stair_climber_bringup simulation.launch.py x:=0.30 servo_effort:=5.0 front_ballast_kg:=0.1
-for i in 1 2 3; do
-  ros2 action send_goal --feedback /stair_climber/execute_emote lsrc_interfaces/action/ExecuteEmote "{emote_name: climb_178}"
-done
-```
-
-Vídeos: [subida de 3 peldaños](../docs/videos/calleja_escalera_lab3_178mm_x4.mp4) y
-[showcase de movimientos](../docs/videos/calleja_showcase_movimientos_x4.mp4) (x4, ver [`docs/videos/`](../docs/videos/README.md)).
 
 Resultados con la tibia larga y el calcetín normal (servos de 5 N·m, lastre de 100 g, μ = 1):
 
