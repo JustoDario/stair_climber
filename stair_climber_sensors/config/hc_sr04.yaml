@@ -1,0 +1,26 @@
+# HC-SR04 on the Raspberry Pi 3B. Pins from docs/esquema_conexiones (BCM numbers, = line offsets
+# of gpiochip0). If a pin changes, update the wiring table in the schematic and this file.
+hc_sr04:
+  ros__parameters:
+    gpio_chip: gpiochip0
+    trig_gpio: 23            # pin 16
+    echo_gpio: 24            # pin 18, through the 1k / 2k divider
+    rate_hz: 15.0            # >= 60 ms between triggers (datasheet); max 16.7 Hz
+    median_window: 5         # samples of the median filter
+    speed_of_sound: 343.0    # m/s, air at about 20 C
+    min_range: 0.02          # m, datasheet: 2 cm
+    max_range: 4.0           # m, datasheet: 400 cm (check the real limit in the test table)
+    field_of_view: 0.2618    # rad, datasheet: 15 deg measuring angle
+    frame_id: ultrasonic_link   # to be agreed with task 7 (sensor link in the URDF)
+
+# Reader of /front_distance (bench test and example for the orchestrator).
+front_distance_monitor:
+  ros__parameters:
+    near_distance: 0.20      # m, below this: [NEAR] and red LED
+    timeout: 0.5             # s without messages = sensor fault (red LED blinks)
+    print_period: 0.5        # s between log lines
+    gpio_chip: gpiochip0
+    # LEDs: -1 = off. On the robot, GPIO22/27 belong to the start/stop interface (task 8):
+    # the launch only sets them with leds:=true.
+    led_near_gpio: -1
+    led_far_gpio: -1
