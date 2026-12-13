@@ -1,0 +1,25 @@
+# Raspberry Pi Camera v1.3 (OV5647) at 640 x 480, full field of view (binned sensor mode 1296:972).
+# NOMINAL values from the datasheet (focal 3.60 mm, horizontal FoV 53.50 deg): fx = fy = 320 / tan(26.75 deg),
+# principal point at the image centre, no distortion. The same values as the Gazebo camera
+# (stair_climber_description/urdf/sensors.urdf.xacro). Replace with a real calibration (camera_calibration) of
+# the mounted camera; the lens distortion is not published.
+image_width: 640
+image_height: 480
+camera_name: rpi_camera_v13
+camera_matrix:
+  rows: 3
+  cols: 3
+  data: [634.8, 0.0, 320.0, 0.0, 634.8, 240.0, 0.0, 0.0, 1.0]
+distortion_model: plumb_bob
+distortion_coefficients:
+  rows: 1
+  cols: 5
+  data: [0.0, 0.0, 0.0, 0.0, 0.0]
+rectification_matrix:
+  rows: 3
+  cols: 3
+  data: [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]
+projection_matrix:
+  rows: 3
+  cols: 4
+  data: [634.8, 0.0, 320.0, 0.0, 0.0, 634.8, 240.0, 0.0, 0.0, 0.0, 1.0, 0.0]

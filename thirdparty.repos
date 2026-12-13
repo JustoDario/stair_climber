@@ -1,7 +1,15 @@
 # Dependencies built from source. Import them next to this repository:
 #   cd ~/calleja_ws/src && vcs import < stair_climber/thirdparty.repos
+# System and binary dependencies (libcamera, libgpiod, Gazebo...) come from rosdep:
+#   rosdep install --from-paths src --ignore-src -y
 repositories:
   legged_servo_robot_control:
     type: git
     url: https://github.com/JustoDario/legged_servo_robot_control.git
     version: main
+  # Driver of the Raspberry Pi Camera v1.3 on the real robot (stair_climber_bringup/robot_sensors.launch.py).
+  # Upstream libcamera (ros-jazzy-libcamera, via rosdep) supports the OV5647 of the Camera Module 1.
+  camera_ros:
+    type: git
+    url: https://github.com/christianrauch/camera_ros.git
+    version: 0.8.1

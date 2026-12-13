@@ -139,11 +139,12 @@ los casters (`caster_ball.dae`).
 
   | Sensor | Frame | Topic ROS 2 | Modelo |
   |---|---|---|---|
-  | Cámara | `camera_optical_frame` | `/camera/image_raw`, `/camera/camera_info` | 640 × 480 a 30 Hz, campo de visión horizontal de 53.5° (datasheet de la cámara v1.3) |
-  | HC-SR04 | `ultrasonic_link` | `/ultrasonic/scan` (`LaserScan`) | 5 rayos en el cono de 15°, de 0.02 a 4 m (datasheet), 10 Hz. La distancia es el mínimo de los 5 |
+  | Cámara | `camera_optical_frame` | `/camera/image_raw`, `/camera/camera_info` | 640 × 480 a 30 Hz con el campo de visión completo. Datasheet de la v1.3: focal 3.60 mm, campo de visión 53.50° × 41.41°, así que fx = fy = 634.8 px, cx = 320, cy = 240 (intrínsecos explícitos). Ruido gaussiano σ 0.007 (estimado). Sin distorsión: falta calibrar la cámara real |
+  | HC-SR04 | `ultrasonic_link` | `/front_distance` (`Range`), vía `stair_climber_sim_sensors` | Rejilla de 15 × 15 rayos (`gpu_lidar`) en el cono de 15°, 15 Hz, de 2 cm a 4 m (datasheet). El nodo `hc_sr04_sim` la convierte en el mismo `Range` que el driver real |
 
   `camera_link` y `ultrasonic_link` tienen +x hacia donde miran. El bridge es *lazy*: Gazebo solo renderiza la
-  cámara mientras alguien se suscribe.
+  cámara mientras alguien se suscribe. La cámara real tiene **foco fijo de 1 m a infinito** (datasheet): a 20 cm
+  la imagen saldrá desenfocada si no se reenfoca la lente, y Gazebo no simula el desenfoque.
 - **Servos DS3225** (60 g, frente a los 42-45 g de los Parallax):
   - `*_hip_servo_link` y `*_femur_servo_link`: 45 → 63 g. La inercia se ha escalado con la masa, porque el
     DS3225 tiene casi el mismo tamaño que el Parallax (`estimado`).

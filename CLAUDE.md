@@ -272,7 +272,7 @@ simulación; si no da, hay que cambiar el diseño (casters empotrados o piernas 
 - **Cabeza nueva + DS3225 (2026-12-13) [V en sim]:**
   - Cabeza nueva de un compañero (export de Phobos de Justo) en el xacro y en el URDF de Phobos: casters de Ø 20 mm
     en la cara frontal (fijos, esfera sin fricción), cámara v1.3 y HC-SR04 con sensores de Gazebo
-    (`/camera/image_raw`, `/camera/camera_info`, `/ultrasonic/scan`). La tapa ya va en la malla (sin `head_lid_link`).
+    (`/camera/image_raw`, `/camera/camera_info`; ultrasonidos, ver abajo). La tapa ya va en la malla (sin `head_lid_link`).
   - Colocación: giro π + (12.84, 0, 21.84) mm. El x lo validó Justo con los servos de cadera; el z es `estimado`.
     La base queda 2.9 mm más abajo respecto a las caderas.
   - DS3225: servos de cadera y fémur 63 g; fémures 82.75 g (con el servo de la tibia). Por defecto
@@ -282,6 +282,18 @@ simulación; si no da, hay que cambiar el diseño (casters empotrados o piernas 
     y −35 cae hacia atrás) y un avance más largo (−90/−115). `climb_178` × 3 en 5 de 5 (0°, −10°, +5°);
     desde +10° se cuadra en 1 de 6. `climb_150` necesita el empuje 28 mm por encima del máximo. 122 s por peldaño.
   - Cubo: plegado 242 × 214 × 125 mm (cabe).
+- **Sensores simulados = contrato del robot real (2026-12-13) [V en sim]:** los nodos de alto nivel solo usan
+  `/camera/image_raw`, `/camera/camera_info` (`camera_optical_frame`) y `/front_distance` (`sensor_msgs/Range`,
+  `ultrasonic_link`, ≈ 15 Hz, mediana de 5, ±inf), los mismos que el driver del HC-SR04 de un compañero
+  (`stair_climber_sensors`, nodo `hc_sr04`, GPIO23/24) y `camera_ros`.
+  - Sim: `gpu_lidar` de 15 × 15 rayos + nodo C++ `stair_climber_sim_sensors/hc_sr04_sim`. Solo cuentan los ecos con
+    incidencia ≤ 35° (estimado), porque un raycast puro vería el suelo a ≤ 14 cm (el sensor está a 19 mm de la
+    base). Ve la contrahuella (±2 mm) y no el suelo, ni parado ni gateando.
+  - Real: `stair_climber_bringup/robot_sensors.launch.py`.
+  - Cámara: datasheet v1 (focal 3.60 mm, FoV 53.50° × 41.41°, foco fijo 1 m-∞). A 640 × 480 con el modo binned
+    `1296:972`: fx = fy = 634.8, cx = 320, cy = 240, igual en Gazebo y en la calibración nominal.
+  - Pendiente: validar con el sensor real el suelo, el ángulo máximo y el ruido; calibrar la cámara; ¿reenfocar la
+    lente para 20 cm?
 - **Pendiente tras la cabeza nueva:** alineación desde la izquierda (o que la cuadre la autonomía), ≤ 1 min por
   peldaño, regenerar el PDF de contexto con el hardware nuevo.
 

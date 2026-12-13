@@ -36,6 +36,7 @@ Condiciones comunes, salvo que se indique otra cosa:
 | 2026-12-13 | `climb_178` final (x = −50, avance −90/−115) × 3 a 0° (×3: prueba y 2 grabaciones), −10° y +5° (showcase) | Sube los 3 peldaños en 5 de 5; 122 s por peldaño | locomotion |
 | 2026-12-13 | `climb_178` arrancando a +10° (6 pruebas, distintas variantes) | Se cuadra en 1 de 6; en las demás se desliza a lo largo de la contrahuella y cae | locomotion |
 | 2026-12-13 | `climb_150`: empuje al máximo y 20 / 28 / 34 mm por encima | Al máximo y a 20 mm cae; a 28 y 34 mm sube; 28 mm × 3: sube los 3 | locomotion |
+| 2026-12-13 | HC-SR04 simulado (`hc_sr04_sim`) frente a la contrahuella a 3 distancias, con suelo libre (parado y gateando) y con el robot 21° morro abajo | Contrahuella: 0.168 / 0.267 / 0.368 m (±2 mm, 15.3 Hz). Suelo: `+inf` siempre | [sim_sensors](../stair_climber_sim_sensors/README.md) |
 | 2026-12-13 | Cubo de 25 cm con la cabeza nueva | Plegado cabe (242 × 214 × 125 mm); de pie 168 × 280 × 277 mm, no cabe | [envolvente](envolvente/README.md) |
 
 Sin probar todavía:

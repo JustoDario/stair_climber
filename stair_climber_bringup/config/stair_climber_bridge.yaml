@@ -18,9 +18,11 @@
   gz_type_name: "gz.msgs.CameraInfo"
   direction: GZ_TO_ROS
   lazy: true
-- ros_topic_name: "ultrasonic/scan"
-  gz_topic_name: "ultrasonic/scan"
-  ros_type_name: "sensor_msgs/msg/LaserScan"
-  gz_type_name: "gz.msgs.LaserScan"
+# HC-SR04 ray grid, only used by stair_climber_sim_sensors/hc_sr04_sim, which publishes /front_distance like the
+# real driver. High-level nodes must use /front_distance, never this topic.
+- ros_topic_name: "ultrasonic/sim_points"
+  gz_topic_name: "ultrasonic/scan/points"
+  ros_type_name: "sensor_msgs/msg/PointCloud2"
+  gz_type_name: "gz.msgs.PointCloudPacked"
   direction: GZ_TO_ROS
   lazy: true

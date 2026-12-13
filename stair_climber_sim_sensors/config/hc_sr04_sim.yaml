@@ -1,0 +1,16 @@
+# hc_sr04_sim: same output as the real HC-SR04 node (stair_climber_sensors, hc_sr04): topic, frame, message
+# fields, rate (set by the Gazebo sensor, 15 Hz), median of 5 and +-inf.
+hc_sr04_sim:
+  ros__parameters:
+    input_topic: ultrasonic/sim_points     # ray grid of the Gazebo sensor (gpu_lidar, ultrasonic_link)
+    output_topic: front_distance
+    frame_id: ultrasonic_link
+    field_of_view: 0.2618                  # datasheet (HC-SR04): measuring angle 15 deg
+    min_range: 0.02                        # datasheet (HC-SR04): 2 cm
+    max_range: 4.0                         # datasheet (HC-SR04): 4 m
+    median_window: 5                       # same filter as the real node
+    # estimado: a ray only gives an echo if it hits the surface at most this far from the normal. A smooth surface
+    # at a grazing angle (the floor in front of the robot) reflects the sound away and gives no echo. Validate with
+    # the real sensor on the floor.
+    max_incidence_deg: 35.0
+    noise_stddev: 0.003                    # estimado: datasheet accuracy "can reach 3 mm", used as 1 sigma

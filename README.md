@@ -18,6 +18,7 @@ fricción μ = 1 y lazo abierto (los sensores aún no se usan). En el robot real
 | Gateo con teleop (`/cmd_vel`) | Avanzar ≈ 9 mm/s y retroceder ≈ 12 mm/s rectos (< 1°), girar sobre sí mismo ≈ 3.8°/s. El arco gira menos de lo pedido |
 | Subida (`climb_178`) | Sube los 3 primeros peldaños de la escalera del Lab III (179/178/178 mm) en 5 de 5 pruebas (arrancando recto, girado 5° a la izquierda o 10° a la derecha). Girado 10° a la izquierda no se cuadra contra la contrahuella y cae. **122 s por peldaño** (la prueba pide ≤ 1 min) |
 | Cubo de 25 cm | Plegado cabe (242 × 214 × 125 mm). En reposo de marcha y de pie no cabe (solo aplica en reposo). Falta un emote para plegar/desplegar |
+| Sensores | Cámara v1.3 (intrínsecos del datasheet) y HC-SR04 simulados con los mismos topics que en el robot real (`/camera/*`, `/front_distance`); el HC-SR04 ve la contrahuella y no el suelo. Launch de los sensores reales preparado (`robot_sensors.launch.py`) |
 | Autonomía (evasión y detección de la contrahuella) | Sin empezar |
 | Robot real | Sin ensayos; falta el hardware interface de `ros2_control` |
 
@@ -53,6 +54,7 @@ Resultados y cómo regenerarlos: [`docs/envolvente/`](docs/envolvente/README.md)
 | [`stair_climber_description/`](stair_climber_description/README.md) | Paquete ROS 2: xacro, meshes, `ros2_control` y visualización en RViz | v0.1 |
 | [`stair_climber_bringup/`](stair_climber_bringup/README.md) | Paquete ROS 2: simulación en Gazebo (mundo con escalera, controladores) | v0.1 |
 | [`stair_climber_locomotion/`](stair_climber_locomotion/README.md) | Paquete ROS 2: gateo con `legged_servo_robot_control` (configuración, emotes e IK de la pierna) | v0.1 |
+| [`stair_climber_sim_sensors/`](stair_climber_sim_sensors/README.md) | Paquete ROS 2: sensores simulados con los mismos topics que los drivers reales (HC-SR04 → `/front_distance`) | v0.1 |
 | `thirdparty.repos` | Dependencias que se compilan desde el código fuente (`legged_servo_robot_control`) | — |
 | `simulacion/` | Simulación inicial en PyBullet (no es un paquete ROS) | Legacy, se sustituirá por Gazebo |
 | `docs/` | Registro de contribuciones, ensayos y material del informe | — |
@@ -96,7 +98,9 @@ ros2 launch stair_climber_bringup simulation.launch.py
 - Por defecto el robot aparece con su parte delantera (los casters) a 20 cm de la escalera medida del Lab III, con
   contrahuellas de 178-179 mm (emote `climb_178`). En `y = 2.0` hay una escalera de prueba con contrahuellas de
   150 mm (emote `climb_150`).
-- La cámara publica en `/camera/image_raw` y `/camera/camera_info`, y el HC-SR04 en `/ultrasonic/scan`.
+- Sensores (los mismos topics que en el robot real; ver [`stair_climber_sim_sensors`](stair_climber_sim_sensors/README.md)):
+  la cámara publica en `/camera/image_raw` y `/camera/camera_info`, y el HC-SR04 en `/front_distance`
+  (`sensor_msgs/Range`). `sensors:=false` no lanza el nodo del ultrasonidos simulado.
 - `foot:=normal` (por defecto) o `foot:=large`: calcetín de TPU de la tibia larga. La marcha y la subida están
   calibradas con el normal.
 - Otros argumentos:

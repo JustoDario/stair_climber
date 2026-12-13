@@ -17,6 +17,10 @@ ros2 launch stair_climber_bringup simulation.launch.py
 # servo_effort:=2.40 (N m, DS3225 datasheet at 5 V). Use e.g. 5.0 to study a motion without torque saturation
 # front_ballast_kg:=0.1 (100 g against the front wall of the head, Justo; the climb needs it)
 # locomotion:=false (only Gazebo and the controllers, e.g. to send trajectories by hand)
+# sensors:=false (do not start the simulated HC-SR04 node, stair_climber_sim_sensors)
+
+# Real robot sensors (camera_ros + HC-SR04 driver, same topics as the simulation)
+ros2 launch stair_climber_bringup robot_sensors.launch.py
 
 # Drive the crawl with the keyboard
 ros2 run teleop_twist_keyboard teleop_twist_keyboard
@@ -41,7 +45,9 @@ ros2 action send_goal /legs_controller/follow_joint_trajectory control_msgs/acti
 | `launch/simulation.launch.py` | Incluye `robot_gazebo`, `robot_controllers` y (si `locomotion:=true`, por defecto) el gateo de `stair_climber_locomotion`. Los spawners esperan (hasta 60 s) al `controller_manager` |
 | `launch/robot_gazebo.launch.py` | Gazebo (servidor y GUI opcional), `robot_state_publisher`, spawn del robot, bridge y RViz opcional |
 | `launch/robot_controllers.launch.py` | Spawners de `joint_state_broadcaster` y `legs_controller` |
-| `config/stair_climber_bridge.yaml` | Bridge Gazebo → ROS: `/clock`, la cámara (`/camera/image_raw`, `/camera/camera_info`) y el HC-SR04 (`/ultrasonic/scan`). Los sensores son *lazy*: Gazebo solo renderiza la cámara si alguien se suscribe |
+| `config/stair_climber_bridge.yaml` | Bridge Gazebo → ROS: `/clock`, la cámara (`/camera/image_raw`, `/camera/camera_info`) y la rejilla de rayos del HC-SR04 (`/ultrasonic/sim_points`, interna: la usa `hc_sr04_sim`). Los sensores son *lazy*: Gazebo solo renderiza la cámara si alguien se suscribe |
+| `launch/robot_sensors.launch.py` | **Robot real:** driver de la cámara (`camera_ros`, 640 × 480, modo del sensor `1296:972` para el campo de visión completo, `frame_id` `camera_optical_frame`) y del HC-SR04 (`stair_climber_sensors`). Mismos topics que la simulación. Argumentos: `camera:=` `ultrasonic:=` `camera_info_url:=`. Necesita `camera_ros` y `stair_climber_sensors` en la Raspberry |
+| `config/camera_info/rpi_camera_v13.yaml` | Calibración **nominal** de la cámara (datasheet, sin distorsión), la misma que en Gazebo. Sustituir por una calibración real (`camera_calibration`) |
 | `worlds/stairs.sdf` | Suelo, escalera del Lab III (tramo 1, medida: 11 peldaños, primera contrahuella en x = 0.5 m) y escalera de prueba de 150 mm (3 peldaños, centrada en y = 2 m). Física a 1 ms. Sistema `Sensors` (ogre2) para la cámara y el HC-SR04 |
 
 ## Topics e interfaces
@@ -49,8 +55,10 @@ ros2 action send_goal /legs_controller/follow_joint_trajectory control_msgs/acti
 - `/joint_states` (`joint_state_broadcaster`).
 - `/legs_controller/follow_joint_trajectory` (action) y `/legs_controller/joint_trajectory` (topic).
 - `/clock` (Gazebo).
-- `/camera/image_raw` y `/camera/camera_info` (cámara de la cabeza, `camera_optical_frame`) y `/ultrasonic/scan`
-  (HC-SR04 como `LaserScan` de 5 rayos, `ultrasonic_link`). Detalle en el README de `stair_climber_description`.
+- Sensores, iguales en simulación y en el robot real: `/camera/image_raw` y `/camera/camera_info`
+  (`camera_optical_frame`) y `/front_distance` (`sensor_msgs/Range`, `ultrasonic_link`). En simulación los publica
+  Gazebo + `stair_climber_sim_sensors` (`sensors:=false` para no lanzar su nodo); en el robot,
+  `robot_sensors.launch.py`.
 - Con la locomoción: `/cmd_vel` y `/stair_climber/execute_emote` (ver el README de `stair_climber_locomotion`).
 
 ## Estado verificado
