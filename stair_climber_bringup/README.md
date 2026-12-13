@@ -19,6 +19,11 @@ ros2 launch stair_climber_bringup simulation.launch.py
 # locomotion:=false (only Gazebo and the controllers, e.g. to send trajectories by hand)
 # sensors:=false (do not start the simulated HC-SR04 node, stair_climber_sim_sensors)
 
+# Test 2 + test 1 (autonomy): Lab III stairs + tube of 10 x 50 cm in front of the robot + stairclimber_simple
+# (stair_climber_manager). Args: obstacle_diameter:= obstacle_height:= obstacle_x:= obstacle_y:=
+# obstacle_static:=false (0.5 kg tube that moves if touched) avoid_side:=right|left manager:=false gui:=false
+ros2 launch stair_climber_bringup autonomy_simulation.launch.py
+
 # Real robot sensors (camera_ros + HC-SR04 driver, same topics as the simulation)
 ros2 launch stair_climber_bringup robot_sensors.launch.py
 
@@ -43,6 +48,8 @@ ros2 action send_goal /legs_controller/follow_joint_trajectory control_msgs/acti
 | Archivo | Descripción |
 |---------|-------------|
 | `launch/simulation.launch.py` | Incluye `robot_gazebo`, `robot_controllers` y (si `locomotion:=true`, por defecto) el gateo de `stair_climber_locomotion`. Los spawners esperan (hasta 60 s) al `controller_manager` |
+| `launch/autonomy_simulation.launch.py` | Escenario de la prueba 2: incluye `simulation.launch.py` con el robot a 20 cm de la primera contrahuella, crea el obstáculo (tubo de `obstacle_diameter` × `obstacle_height`, por defecto 0.10 × 0.50 m, tamaño sin confirmar, centrado en x = 0.40) y lanza `stairclimber_simple` de [`stair_climber_manager`](../stair_climber_manager/README.md) |
+| `rviz/sensors.rviz` | RViz con el modelo, el cono del HC-SR04 (`/front_distance`) y la imagen de la cámara: `rviz2 -d $(ros2 pkg prefix stair_climber_bringup)/share/stair_climber_bringup/rviz/sensors.rviz --ros-args -p use_sim_time:=true` |
 | `launch/robot_gazebo.launch.py` | Gazebo (servidor y GUI opcional), `robot_state_publisher`, spawn del robot, bridge y RViz opcional |
 | `launch/robot_controllers.launch.py` | Spawners de `joint_state_broadcaster` y `legs_controller` |
 | `config/stair_climber_bridge.yaml` | Bridge Gazebo → ROS: `/clock`, la cámara (`/camera/image_raw`, `/camera/camera_info`) y la rejilla de rayos del HC-SR04 (`/ultrasonic/sim_points`, interna: la usa `hc_sr04_sim`). Los sensores son *lazy*: Gazebo solo renderiza la cámara si alguien se suscribe |

@@ -12,6 +12,10 @@ Modelo: cabeza nueva (casters frontales, cámara y HC-SR04), tibia larga con el 
 |---|---|---|
 | [`calleja_escalera_lab3_178mm_x4.mp4`](calleja_escalera_lab3_178mm_x4.mp4) | Casters a ≈ 14 cm de la contrahuella, `climb_178` enviado 3 veces | Sube los 3 peldaños; ≈ 122 s por peldaño |
 | [`calleja_showcase_movimientos_x4.mp4`](calleja_showcase_movimientos_x4.mp4) | Con `/cmd_vel` como el teleop: avanzar 16 s, retroceder 16 s, girar a la izquierda y a la derecha hasta ≈ 90°; emote `lift_feet`; avanzar hasta la escalera y `climb_178` × 3 | Todos los movimientos y emotes terminan bien; empieza la subida girado ≈ 5° y sube los 3 peldaños (acaba con ≈ 12° de giro) |
+| [`calleja_autonomia_evasion_subida_x8.mp4`](calleja_autonomia_evasion_subida_x8.mp4) (x8) | `autonomy_simulation.launch.py` con los valores por defecto: tubo de Ø 10 × 50 cm delante del robot, que arranca a 20 cm de la contrahuella (y = 0). En el centro, Gazebo; a la izquierda, la cámara en RViz; a la derecha, el modelo y el cono del HC-SR04 en RViz. Arriba, el estado de `stairclimber_simple`, la lectura del HC-SR04 y el tiempo de simulación | Rodea el tubo por la derecha sin tocarlo y sube los 3 peldaños (`DONE` a los 598 s de simulación) |
+
+El vídeo de la autonomía se grabó en el mundo `stairs.sdf` normal, con una cámara añadida para el vídeo y RViz
+(`stair_climber_bringup/rviz/sensors.rviz`) en una pantalla virtual. Va a x8.
 
 Para verlo en vivo, ver "Uso" en el [README raíz](../../README.md). Los vídeos del cubo de 25 cm están en
 [`docs/envolvente/`](../envolvente/README.md).

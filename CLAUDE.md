@@ -294,6 +294,18 @@ simulación; si no da, hay que cambiar el diseño (casters empotrados o piernas 
     `1296:972`: fx = fy = 634.8, cx = 320, cy = 240, igual en Gazebo y en la calibración nominal.
   - Pendiente: validar con el sensor real el suelo, el ángulo máximo y el ruido; calibrar la cámara; ¿reenfocar la
     lente para 20 cm?
+- **Autonomía, prueba 2 + prueba 1 (2026-12-13) [V en sim]:** `stair_climber_manager/stairclimber_simple` (C++),
+  escenario fijo de Justo: robot a 20 cm de la contrahuella y tubo delante (Ø 10 cm × 50 cm supuesto, tamaño sin
+  confirmar; si no es posible, probar más pequeño). Lado de rodeo: parámetro, derecha por defecto. Lanzar con
+  `stair_climber_bringup/autonomy_simulation.launch.py`.
+  - Sin odometría: el rumbo se integra a 5.0°/s y el avance a 10.5 mm/s (calibrado en Gazebo, incluido lo que sigue
+    moviéndose al parar; los 3.8°/s anteriores eran bajos).
+  - Rodeo: retroceder hasta 0.22 m (girar en el sitio con el tubo a 5 cm hace que la pierna lo golpee), girar 90°,
+    desplazarse 0.305 m y luego tramos de 8 cm. Después de cada tramo gira hacia el tubo para volver a verlo; solo
+    cuenta los ecos a ≥ 55° del frente, porque por debajo el cono ve la contrahuella. Cada vez que mira a la escalera,
+    un barrido de ±20° corrige el rumbo contra la contrahuella.
+  - Resultado: sube 3 peldaños en 3 de 3 sin tocar el tubo. Tarda ≈ 4.5 min en rodearlo (pide ≤ 1 min).
+  - Vídeo con RViz: `docs/videos/calleja_autonomia_evasion_subida_x8.mp4`.
 - **Pendiente tras la cabeza nueva:** alineación desde la izquierda (o que la cuadre la autonomía), ≤ 1 min por
   peldaño, regenerar el PDF de contexto con el hardware nuevo.
 
@@ -392,7 +404,7 @@ stair_climber/
 │   └── urdf/  meshes/  config/  launch/  rviz/
 ├── stair_climber_bringup/       # launch de Gazebo/real, controladores, bridge, mundos (escalera Lab III)
 ├── stair_climber_locomotion/    # (M4) gateo y subida: config, emotes e IK para legged_servo_robot_control
-├── stair_climber_behavior/      # (M5) máquina de estados de autonomía
+├── stair_climber_manager/       # (M5) comportamiento de alto nivel (stairclimber_simple)
 └── docs/                        # ensayos, contribuciones, material del informe
 ```
 

@@ -1,0 +1,38 @@
+# stairclimber_simple (fixed scenario: obstacle in front of the robot, then the stairs). Distances in m.
+stairclimber_simple:
+  ros__parameters:
+    avoid_side: right               # side to go around the obstacle (Justo, 2026-12-13: right by default)
+    obstacle_detect_distance: 0.30  # estimado: first echo closer than this = the obstacle
+    # The legs reach robot_half_width to each side: before turning in place, back off until the obstacle is this
+    # far from the sensor (rotation point ~2 cm behind the sensor + half width + small margin).
+    backoff_distance: 0.22
+    obstacle_radius: 0.05           # estimado: tube of 10 cm assumed for now (size not confirmed)
+    robot_half_width: 0.185         # crawl pose with the coxa open: 370 mm wide (envelope check, 2026-12-08)
+    lateral_margin: 0.07            # estimado: free space between the obstacle and the legs
+    pass_step: 0.08                 # stretch forward between two looks at the obstacle
+    # Below this heading the cone can still see the riser (echo up to 35 deg of incidence + 7.5 deg half cone in
+    # the simulated HC-SR04; to be checked with the real one), so echoes are only taken as the obstacle beyond it.
+    look_min_yaw_deg: 55.0
+    look_max_yaw_deg: 110.0         # largest turn towards the obstacle when looking for it again
+    look_max_range: 0.8             # an echo closer than this while looking = the obstacle
+    max_avoid_loops: 10
+    align_sweep_deg: 20.0           # sweep +-20 deg in front of the riser to find the perpendicular heading
+    align_tolerance: 0.005          # m above the minimum distance that still counts as "perpendicular"
+    riser_max_range: 0.6            # echoes farther than this are not the riser
+    riser_stop_distance: 0.12       # stop going past the obstacle if the riser is this close
+    # The casters touch the riser when the sensor reads ~1.8 cm (-inf below 2 cm). The emote does the final
+    # approach and squares the robot against the riser, so it starts a few cm before.
+    climb_trigger_distance: 0.05
+    approach_timeout_s: 120.0
+    climb_emote: climb_178          # Lab III stairs (178-179 mm risers)
+    max_steps: 3
+    # estimado: measured in Gazebo with the crawl of stair_climber_locomotion (2026-12-13), including what the gait
+    # still moves after the stop command. Measure them again on the real robot: there is no odometry, the heading
+    # and the distances are integrated from the commands.
+    forward_speed: 0.0105           # m/s (+0.053 / 0.123 / 0.217 m in 5 / 10 / 20 s)
+    spin_rate_dps: 5.0              # deg/s (22 / 44 / 101 deg in 5 / 10 / 20 s, both directions)
+    field_of_view_deg: 15.0         # datasheet (HC-SR04)
+    lost_echo_s: 1.0                # while backing off, +inf only means "far" if it lasts this long
+    sensor_timeout_s: 0.5           # same fault criterion as the HC-SR04 guide: > 0.5 s without messages
+    start_delay_s: 3.0
+    emote_action: /stair_climber/execute_emote

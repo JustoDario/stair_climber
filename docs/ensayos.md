@@ -37,6 +37,11 @@ Condiciones comunes, salvo que se indique otra cosa:
 | 2026-12-13 | `climb_178` arrancando a +10° (6 pruebas, distintas variantes) | Se cuadra en 1 de 6; en las demás se desliza a lo largo de la contrahuella y cae | locomotion |
 | 2026-12-13 | `climb_150`: empuje al máximo y 20 / 28 / 34 mm por encima | Al máximo y a 20 mm cae; a 28 y 34 mm sube; 28 mm × 3: sube los 3 | locomotion |
 | 2026-12-13 | HC-SR04 simulado (`hc_sr04_sim`) frente a la contrahuella a 3 distancias, con suelo libre (parado y gateando) y con el robot 21° morro abajo | Contrahuella: 0.168 / 0.267 / 0.368 m (±2 mm, 15.3 Hz). Suelo: `+inf` siempre | [sim_sensors](../stair_climber_sim_sensors/README.md) |
+| 2026-12-13 | Calibración del gateo para la autonomía: girar ±0.5 rad/s durante 5 / 10 / 20 s y avanzar durante 5 / 10 / 20 s, midiendo 4 s después de parar | Giro ≈ 5.0°/s en los dos sentidos (22 / 44 / 101°); avance ≈ 10.5 mm/s (53 / 123 / 217 mm), incluido lo que sigue moviéndose al parar | [manager](../stair_climber_manager/README.md) |
+| 2026-12-13 | `stairclimber_simple`, tubo de Ø 10 cm × 50 cm a x = 0.40, girar 90° sin retroceder | La pierna izquierda golpea el tubo y el robot pivota sobre él | [manager](../stair_climber_manager/README.md) |
+| 2026-12-13 | `stairclimber_simple` buscando el tubo al girar desde el frente (giro estimado a 3.8°/s) | Gira de más, toma la escalera de prueba (2.2 m) por el tubo y el barrido elige el tubo como contrahuella: lanza la subida contra el tubo | [manager](../stair_climber_manager/README.md) |
+| 2026-12-13 | `stairclimber_simple` por tramos, sin corregir el rumbo con la contrahuella | Rodea el tubo (3 desplazamientos laterales) y llega girado ≈ 20°; sube 2 peldaños (no se esperó al tercero) | [manager](../stair_climber_manager/README.md) |
+| 2026-12-13 | `stairclimber_simple` actual (tramos + barrido contra la contrahuella), 3 ensayos: tubo fijo, tubo dinámico de 0.5 kg y grabación del vídeo | Rodea el tubo sin tocarlo (el dinámico no se mueve; holgura mínima base-tubo 0.18 m) y sube los 3 peldaños en 3 de 3. ≈ 4.5 min rodeando el tubo, ≈ 2 min por peldaño | [manager](../stair_climber_manager/README.md) |
 | 2026-12-13 | Cubo de 25 cm con la cabeza nueva | Plegado cabe (242 × 214 × 125 mm); de pie 168 × 280 × 277 mm, no cabe | [envolvente](envolvente/README.md) |
 
 Sin probar todavía:

@@ -19,7 +19,7 @@ fricción μ = 1 y lazo abierto (los sensores aún no se usan). En el robot real
 | Subida (`climb_178`) | Sube los 3 primeros peldaños de la escalera del Lab III (179/178/178 mm) en 5 de 5 pruebas (arrancando recto, girado 5° a la izquierda o 10° a la derecha). Girado 10° a la izquierda no se cuadra contra la contrahuella y cae. **122 s por peldaño** (la prueba pide ≤ 1 min) |
 | Cubo de 25 cm | Plegado cabe (242 × 214 × 125 mm). En reposo de marcha y de pie no cabe (solo aplica en reposo). Falta un emote para plegar/desplegar |
 | Sensores | Cámara v1.3 (intrínsecos del datasheet) y HC-SR04 simulados con los mismos topics que en el robot real (`/camera/*`, `/front_distance`); el HC-SR04 ve la contrahuella y no el suelo. Launch de los sensores reales preparado (`robot_sensors.launch.py`) |
-| Autonomía (evasión y detección de la contrahuella) | Sin empezar |
+| Autonomía (evasión y detección de la contrahuella) | `stairclimber_simple` (escenario fijo): rodea un tubo de Ø 10 cm sin tocarlo, encuentra la contrahuella y sube los 3 primeros peldaños en todos los ensayos completos en simulación. Tarda ≈ 4.5 min en rodear el tubo (la prueba pide ≤ 1 min) |
 | Robot real | Sin ensayos; falta el hardware interface de `ros2_control` |
 
 Registro de ensayos: [`docs/ensayos.md`](docs/ensayos.md).
@@ -31,6 +31,14 @@ Registro de ensayos: [`docs/ensayos.md`](docs/ensayos.md).
 | ![Subida de 3 peldaños de la escalera del Lab III](docs/gifs/subida_escalera_lab3.gif) | ![Showcase de movimientos](docs/gifs/showcase_movimientos.gif) |
 
 GIFs a x8; los vídeos enlazados van a x4 y con mejor calidad ([`docs/videos/`](docs/videos/README.md)).
+
+### Autonomía: esquivar el obstáculo y subir (prueba 2 + prueba 1)
+
+Gazebo en el centro y, a los lados, los sensores en RViz: la cámara a la izquierda, y el modelo con el cono del
+HC-SR04 a la derecha ([vídeo x8](docs/videos/calleja_autonomia_evasion_subida_x8.mp4)). Detalle en
+[`stair_climber_manager`](stair_climber_manager/README.md).
+
+![Evasión del tubo y subida de 3 peldaños](docs/gifs/autonomia_evasion_subida.gif)
 
 ### Cubo de 25 cm ("Vitruvio")
 
@@ -55,6 +63,7 @@ Resultados y cómo regenerarlos: [`docs/envolvente/`](docs/envolvente/README.md)
 | [`stair_climber_bringup/`](stair_climber_bringup/README.md) | Paquete ROS 2: simulación en Gazebo (mundo con escalera, controladores) | v0.1 |
 | [`stair_climber_locomotion/`](stair_climber_locomotion/README.md) | Paquete ROS 2: gateo con `legged_servo_robot_control` (configuración, emotes e IK de la pierna) | v0.1 |
 | [`stair_climber_sim_sensors/`](stair_climber_sim_sensors/README.md) | Paquete ROS 2: sensores simulados con los mismos topics que los drivers reales (HC-SR04 → `/front_distance`) | v0.1 |
+| [`stair_climber_manager/`](stair_climber_manager/README.md) | Paquete ROS 2: comportamiento de alto nivel (`stairclimber_simple`: esquivar el obstáculo, encontrar la contrahuella y subir) | v0.1 |
 | `thirdparty.repos` | Dependencias que se compilan desde el código fuente (`legged_servo_robot_control`) | — |
 | `simulacion/` | Simulación inicial en PyBullet (no es un paquete ROS) | Legacy, se sustituirá por Gazebo |
 | `docs/` | Registro de contribuciones, ensayos y material del informe | — |
@@ -149,7 +158,22 @@ Para la escalera de prueba de 150 mm: `x:=0.30 y:=2.0` en el launch y `climb_150
 - Mientras se ejecuta un emote, el teclado no tiene efecto.
 - Fases, resultados y limitaciones: README de [`stair_climber_locomotion`](stair_climber_locomotion/README.md).
 
-### 4. Comprobar el cubo de 25 cm (al cambiar una malla o un límite)
+### 4. Autonomía: esquivar el obstáculo y subir
+
+```bash
+# Terminal 1: escalera del Lab III, robot a 20 cm de la contrahuella, tubo de 10 x 50 cm delante y stairclimber_simple
+ros2 launch stair_climber_bringup autonomy_simulation.launch.py
+
+# Terminal 2 (opcional): estado del comportamiento y sensores en RViz
+ros2 topic echo /stairclimber_simple/state
+rviz2 -d $(ros2 pkg prefix stair_climber_bringup)/share/stair_climber_bringup/rviz/sensors.rviz --ros-args -p use_sim_time:=true
+```
+
+- Rodea el tubo por la derecha (`avoid_side:=left` para la izquierda) y sube hasta 3 peldaños.
+- Tamaño y posición del tubo: `obstacle_diameter:=` `obstacle_height:=` `obstacle_x:=` `obstacle_y:=`.
+- Estados y parámetros en [`stair_climber_manager`](stair_climber_manager/README.md).
+
+### 5. Comprobar el cubo de 25 cm (al cambiar una malla o un límite)
 
 ```bash
 cd ~/calleja_ws && source install/setup.bash
