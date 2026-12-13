@@ -61,18 +61,20 @@ tests, mejoras y trabajo futuro. Los README y `docs/` son parte de la nota.
 
 | Componente | Datos verificados | Por confirmar |
 |------------|-------------------|---------------|
-| 6× Parallax Standard Servo #900-00005 | 180°, 38 oz-in ≈ **0.27 N·m @ 6 V**, 44 g, 4-6 V, PWM 0.75-2.25 ms cada 20 ms, 140±50 mA sin carga @ 6 V, 15 mA en reposo (datasheet) | Velocidad: 0.19 s/60° según el diseño preliminar, **no está en el datasheet → medir** |
+| 6× DS3225 (sustituyen a los Parallax #900-00005, decisión del equipo, 2026-12) | 24.5 kg·cm ≈ **2.40 N·m @ 5 V** (2.75 @ 6.8 V), 0.16 s/60° @ 5 V, 60 g, 4.8-6.8 V (datasheet). **No** se pueden conectar directo a la 2S: necesitan UBEC | Tensión del UBEC; ancho de pulso y rango real de 180° |
 | Raspberry Pi 3B | Dentro de la cabeza | — |
 | Controlador de servos (AliExpress) | PCA9685, 16 canales, I2C (según el diseño preliminar) | Confirmar con la placa real |
-| Sensor de ultrasonidos | "Básico" | Modelo exacto (si es HC-SR04, el eco es de 5 V y necesita divisor para el GPIO de 3.3 V) |
+| Raspberry Pi Camera v1.3 (OV5647) | En la cabeza nueva, en la cara frontal. Campo de visión horizontal 53.5° (datasheet) | — |
+| HC-SR04 | En la cabeza nueva, bajo la cámara. 2-400 cm, cono de 15° (datasheet). El eco es de 5 V: necesita divisor para el GPIO de 3.3 V | — |
 | LEDs | Interfaz visual de inicio/parada | Cantidad, pines |
 | Batería LiPo 2S 7.4 V 2200 mAh | Dentro de la cabeza | — |
-| Reductor 5 V (Raspberry) y UBEC (servos) | Uno de los dos sale a 5 V (Justo) | Tensión de cada uno. Servos a 4-6 V; el par solo está especificado a 6 V |
-| 2 ball casters bajo la cabeza | Bola de Ø 20 mm; conjunto de 24 mm de alto y 30 × 30 mm. La cabeza se rediseñará para alojarlos y que solo sobresalgan los 7 mm inferiores de la bola (Justo, 2026-12-07) | Masa y posición definitiva (de momento, la del modelo). El modelo aún usa los valores supuestos |
+| Reductor 5 V (Raspberry) y UBEC (servos) | Uno de los dos sale a 5 V (Justo) | Tensión de cada uno. DS3225 a 4.8-6.8 V; la simulación usa el par a 5 V |
+| 2 ball casters en la cara frontal de la cabeza | Bola de Ø 20 mm, 22 g, en la posición del robot real (export de Phobos de Justo, 2026-12-13). No tocan el suelo: ruedan por la contrahuella | — |
 | Kit de rodamientos, kit de cables | — | Uso de los rodamientos |
 | OAK-D Lite (futuro) | Detección de escaleras y obstáculos | — |
 
-Masa total estimada ≈ **0.65 kg** (diseño preliminar del equipo, `CONTROL.pdf` de octubre; falta pesar).
+Masa del modelo (2026-12-13): **848 g + 100 g de lastre frontal**. La cabeza (320 g) incluye la Raspberry, la
+batería y la electrónica (Justo); falta pesar el robot montado. (El diseño preliminar de octubre estimaba 0.65 kg.)
 Ese documento de octubre está **desactualizado** en algunos puntos: habla de una Pi 4, de un servo de
 rodilla montado en el cuerpo y de que el robot se pone de pie y camina. Prevalece este archivo.
 
@@ -261,11 +263,27 @@ simulación; si no da, hay que cambiar el diseño (casters empotrados o piernas 
     - `climb_150` se regeneró igual (1 peldaño probado).
   - 124 s por peldaño: más de 1 min (rúbrica).
 - **Pendiente:**
-  - comprobar con el par real de los servos elegidos (todas las pruebas son con 5 N·m);
+  - (hecho el 2026-12-13: todo recalibrado con el par del DS3225 a 5 V, 2.40 N·m);
   - (Justo, 2026-12-08: la envolvente de 25 cm no aplica durante el movimiento, solo en reposo);
   - bajar la subida a ≤ 1 min por peldaño (ahora 124 s, la aproximación sola son ≈ 38 s);
   - retroceder y girar con el standby nuevo;
   - sensibilidad del gateo y de la subida a otro centro de masas.
+
+- **Cabeza nueva + DS3225 (2026-12-13) [V en sim]:**
+  - Cabeza nueva de un compañero (export de Phobos de Justo) en el xacro y en el URDF de Phobos: casters de Ø 20 mm
+    en la cara frontal (fijos, esfera sin fricción), cámara v1.3 y HC-SR04 con sensores de Gazebo
+    (`/camera/image_raw`, `/camera/camera_info`, `/ultrasonic/scan`). La tapa ya va en la malla (sin `head_lid_link`).
+  - Colocación: giro π + (12.84, 0, 21.84) mm. El x lo validó Justo con los servos de cadera; el z es `estimado`.
+    La base queda 2.9 mm más abajo respecto a las caderas.
+  - DS3225: servos de cadera y fémur 63 g; fémures 82.75 g (con el servo de la tibia). Por defecto
+    `servo_effort` 2.40, `velocity` 6.54, `use_casters` true, `front_ballast_kg` 0.1.
+  - Gateo con standby z −45.4: +184 mm/20 s (0.7°), −222 mm/18 s, ≈ 3.8°/s.
+  - **Subida:** los casters no dan fricción en la pared, así que la elevación necesita los pies en x = −50 (con −18
+    y −35 cae hacia atrás) y un avance más largo (−90/−115). `climb_178` × 3 en 5 de 5 (0°, −10°, +5°);
+    desde +10° se cuadra en 1 de 6. `climb_150` necesita el empuje 28 mm por encima del máximo. 122 s por peldaño.
+  - Cubo: plegado 242 × 214 × 125 mm (cabe).
+- **Pendiente tras la cabeza nueva:** alineación desde la izquierda (o que la cuadre la autonomía), ≤ 1 min por
+  peldaño, regenerar el PDF de contexto con el hardware nuevo.
 
 ## Objetivo actual (fase 1): simulación fiable en ROS 2
 
@@ -289,7 +307,7 @@ hardware, no bloquearlo. Hitos, en orden:
 Después: `ros2_control` hardware interface para el controlador de servos de la Raspberry,
 **manteniendo los mismos joints, topics y controladores** que en simulación.
 
-## Estado actual (2026-12-07, hechos verificados)
+## Estado actual (2026-12-07, hechos verificados; lo posterior está en "Locomoción" arriba)
 
 - Robot impreso en 3D, **sin ensamblar**. CAD en Fusion360 → Blender + **Phobos** → URDF.
 - **M1 y M2 básicos hechos** (paquetes v0.1, ver sus README):

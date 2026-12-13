@@ -2,8 +2,8 @@
 
 Vídeos generados con
 [`stair_climber_description/tools/envelope/envelope_video.py`](../../stair_climber_description/tools/envelope/envelope_video.py)
-el 2026-12-09, con el modelo de ese día: tibia larga con el calcetín de TPU normal (`foot:=normal`), cabeza con tapa
-inferior y límites de joint de la convención A.
+el 2026-12-13, con el modelo de ese día: cabeza nueva (con casters frontales, cámara y HC-SR04), tibia larga con el
+calcetín de TPU normal (`foot:=normal`) y límites de joint de la convención A.
 
 El robot se dibuja con las mallas visuales del URDF y la FK, dentro de un cubo de 250 mm fijo a `base_link`.
 - **Rojo:** triángulos que quedan fuera del cubo.
@@ -15,11 +15,16 @@ El robot se dibuja con las mallas visuales del URDF y la FK, dentro de un cubo d
 
 | Vídeo | Postura de referencia y cubo | Fotogramas con todo el robot dentro |
 |---|---|---|
-| [`calleja_envolvente_plegado.mp4`](calleja_envolvente_plegado.mp4) | Plegada nueva (coxa 0.20, fémur 2.00, tibia 2.30472 rad en la izquierda, la derecha en espejo). El cubo apoya en el plano inferior de la cabeza | 12.1 % (plegado 100 %; reposo/marcha y subida 0 %) |
+| [`calleja_envolvente_plegado.mp4`](calleja_envolvente_plegado.mp4) | Plegada nueva (coxa 0.20, fémur 2.00, tibia 2.30472 rad en la izquierda, la derecha en espejo). El cubo apoya en el plano inferior de la cabeza | 11.6 % (plegado 100 %; reposo/marcha y subida 0 %) |
 | [`calleja_envolvente_erguido.mp4`](calleja_envolvente_erguido.mp4) | De pie a su máxima altura (el pie más hondo alcanzable con la coxa cerrada). Cubo recto apoyado en el suelo | 0 % |
 | [`calleja_envolvente_diagonal.mp4`](calleja_envolvente_diagonal.mp4) | La misma postura de pie, con el cubo girado 45° en vertical | 0 % |
 
-Conclusiones (modelo del 2026-12-09, tibia larga):
+Conclusiones (modelo del 2026-12-13, cabeza nueva):
+
+- **Cabeza nueva:** los casters sobresalen 24 mm por delante. Plegado mide **242 × 214 × 125 mm** (antes
+  222 × 214 × 122) y sigue cabiendo, con 8 mm de margen en largo. De pie mide 168 × 280 × 277 mm.
+
+Conclusiones del 2026-12-09 (tibia larga, cabeza anterior):
 
 - **Plegado:** la postura plegada anterior (coxa 0.489, fémur 2.097, tibia 2.172) ya **no cabe** con la tibia
   larga: mide 213 × 256 × 122 mm y se sale 5.8 mm de ancho. La nueva postura plegada, con la tibia en su tope de

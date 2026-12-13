@@ -6,7 +6,8 @@ cada uno (tablas de resultados, parámetros y explicación) está en el README q
 ## Simulación (Gazebo Harmonic, sin GUI)
 
 Condiciones comunes, salvo que se indique otra cosa:
-- `servo_effort:=5.0` (sin saturación de par);
+- hasta el 2026-12-09, `servo_effort:=5.0` (sin saturación de par); desde el 2026-12-13, cabeza nueva y
+  `servo_effort:=2.40` (DS3225 a 5 V);
 - `front_ballast_kg:=0.1`;
 - fricción del suelo y de la escalera μ = 1;
 - escalera de prueba `test_stairs_150` (3 × 150 mm, y = 2 m).
@@ -29,9 +30,16 @@ Condiciones comunes, salvo que se indique otra cosa:
 | 2026-12-09 | Tibia larga: `climb_150` × 1 en la escalera de prueba | Sube | locomotion |
 | 2026-12-09 | Showcase (avanzar, retroceder, giros, `lift_feet`, `climb_178` × 3) | Todo correcto; sube los 3 peldaños | [vídeos](videos/README.md) |
 | 2026-12-09 | Tibia larga: avanzar, retroceder, girar y arco con el teleop | +138 mm/16 s (1.9°), −416 mm/28 s (0.9°), ≈ 3.8°/s | locomotion |
+| 2026-12-13 | Cabeza nueva + DS3225 (2.40 N·m): avanzar, retroceder y girar con el teleop | +184 mm/20 s (0.7°), −222 mm/18 s (0°), ≈ 3.8°/s | [locomotion](../stair_climber_locomotion/README.md#con-la-cabeza-nueva-y-los-servos-ds3225-2026-12-13) |
+| 2026-12-13 | Cabeza nueva: `climb_178` de la tibia larga (elevación con x = −18) y con x = −35 | Cae hacia atrás (los casters ruedan por la contrahuella y no sujetan) | locomotion |
+| 2026-12-13 | Elevación con x = −50, avance anterior: 1 peldaño / × 3 a 0° / × 3 a −10° | Sube / sube los 3 / vuelca al re-apoyar en el peldaño 1 | locomotion |
+| 2026-12-13 | `climb_178` final (x = −50, avance −90/−115) × 3 a 0° (×3: prueba y 2 grabaciones), −10° y +5° (showcase) | Sube los 3 peldaños en 5 de 5; 122 s por peldaño | locomotion |
+| 2026-12-13 | `climb_178` arrancando a +10° (6 pruebas, distintas variantes) | Se cuadra en 1 de 6; en las demás se desliza a lo largo de la contrahuella y cae | locomotion |
+| 2026-12-13 | `climb_150`: empuje al máximo y 20 / 28 / 34 mm por encima | Al máximo y a 20 mm cae; a 28 y 34 mm sube; 28 mm × 3: sube los 3 | locomotion |
+| 2026-12-13 | Cubo de 25 cm con la cabeza nueva | Plegado cabe (242 × 214 × 125 mm); de pie 168 × 280 × 277 mm, no cabe | [envolvente](envolvente/README.md) |
 
 Sin probar todavía:
-- par real de los servos;
+- DS3225 a 6.8 V (2.75 N·m) y sensores de la cabeza nueva en la locomoción;
 - calcetín grande (`foot:=large`);
 - subida con tapa a μ = 0.4 o con menos lastre.
 

@@ -6,17 +6,18 @@ Stair climber robot developed for the Mechatronics course (URJC). Legged robot (
 25 × 25 × 25 cm, that crawls with two legs dragging its head (flat bottom), autonomously avoids an obstacle,
 detects the first stair riser and climbs it.
 
-## Estado del proyecto (2026-12-09)
+## Estado del proyecto (2026-12-13)
 
-Todo lo de esta sección está **verificado en simulación** (Gazebo Harmonic): servos de 5 N·m (sin saturación de par),
-lastre frontal de 100 g, fricción μ = 1 y lazo abierto (sin sensores). En el robot real todavía no hay ensayos.
+Todo lo de esta sección está **verificado en simulación** (Gazebo Harmonic) con el modelo actual: cabeza nueva con 2
+ball casters en la cara frontal, cámara y HC-SR04, servos DS3225 a su par de 5 V (2.40 N·m), lastre frontal de 100 g,
+fricción μ = 1 y lazo abierto (los sensores aún no se usan). En el robot real todavía no hay ensayos.
 
 | Parte | Estado |
 |---|---|
-| Modelo (`stair_climber_description`) | Cabeza con tapa inferior, tibia larga con calcetín de TPU (`foot:=normal\|large`). Masas de la tibia y del calcetín estimadas |
-| Gateo con teleop (`/cmd_vel`) | Avanzar ≈ 9 mm/s y retroceder ≈ 15 mm/s rectos (< 2°), girar sobre sí mismo ≈ 3.8°/s. El arco gira menos de lo pedido |
-| Subida (`climb_178`) | Sube los 3 primeros peldaños de la escalera del Lab III (179/178/178 mm) en 4 de 4 pruebas. **124 s por peldaño** (la prueba pide ≤ 1 min) |
-| Cubo de 25 cm | Plegado cabe (222 × 214 × 122 mm). En reposo de marcha y de pie no cabe (solo aplica en reposo). Falta un emote para plegar/desplegar |
+| Modelo (`stair_climber_description`) | Cabeza nueva (casters frontales, Raspberry Pi Camera v1.3, HC-SR04, sensores simulados en Gazebo), servos DS3225, tibia larga con calcetín de TPU (`foot:=normal\|large`). Masa ≈ 0.95 kg con el lastre; varias masas estimadas |
+| Gateo con teleop (`/cmd_vel`) | Avanzar ≈ 9 mm/s y retroceder ≈ 12 mm/s rectos (< 1°), girar sobre sí mismo ≈ 3.8°/s. El arco gira menos de lo pedido |
+| Subida (`climb_178`) | Sube los 3 primeros peldaños de la escalera del Lab III (179/178/178 mm) en 5 de 5 pruebas (arrancando recto, girado 5° a la izquierda o 10° a la derecha). Girado 10° a la izquierda no se cuadra contra la contrahuella y cae. **122 s por peldaño** (la prueba pide ≤ 1 min) |
+| Cubo de 25 cm | Plegado cabe (242 × 214 × 125 mm). En reposo de marcha y de pie no cabe (solo aplica en reposo). Falta un emote para plegar/desplegar |
 | Autonomía (evasión y detección de la contrahuella) | Sin empezar |
 | Robot real | Sin ensayos; falta el hardware interface de `ros2_control` |
 
@@ -86,16 +87,16 @@ ros2 launch stair_climber_description robot_state_publisher.launch.py
 ### 1. Lanzar la simulación (Gazebo con GUI + robot + controladores + gateo)
 
 ```bash
-# Terminal 1 (tarda ≈ 30 s). La marcha y la subida están calibradas con estos dos argumentos:
-ros2 launch stair_climber_bringup simulation.launch.py servo_effort:=5.0 front_ballast_kg:=0.1
+# Terminal 1 (tarda ≈ 30 s)
+ros2 launch stair_climber_bringup simulation.launch.py
 ```
 
-- `servo_effort:=5.0`: par de los servos en N·m. Todo lo calibrado se ajustó con 5 N·m, es decir, sin
-  saturación de par. El valor por defecto, 0.268 N·m del datasheet del Parallax, no está probado con la marcha
-  actual.
-- `front_ballast_kg:=0.1`: lastre de 100 g en la pared frontal de la cabeza; la subida lo necesita.
-- Por defecto el robot aparece delante de la escalera medida del Lab III, con contrahuellas de 178-179 mm (emote
-  `climb_178`). En `y = 2.0` hay una escalera de prueba con contrahuellas de 150 mm (emote `climb_150`).
+- Los valores por defecto son los calibrados: `servo_effort:=2.40` (par del DS3225 a 5 V, en N·m) y
+  `front_ballast_kg:=0.1` (lastre de 100 g en la pared frontal de la cabeza; la subida lo necesita).
+- Por defecto el robot aparece con su parte delantera (los casters) a 20 cm de la escalera medida del Lab III, con
+  contrahuellas de 178-179 mm (emote `climb_178`). En `y = 2.0` hay una escalera de prueba con contrahuellas de
+  150 mm (emote `climb_150`).
+- La cámara publica en `/camera/image_raw` y `/camera/camera_info`, y el HC-SR04 en `/ultrasonic/scan`.
 - `foot:=normal` (por defecto) o `foot:=large`: calcetín de TPU de la tibia larga. La marcha y la subida están
   calibradas con el normal.
 - Otros argumentos:
@@ -112,10 +113,10 @@ ros2 launch stair_climber_bringup simulation.launch.py servo_effort:=5.0 front_b
 ros2 run teleop_twist_keyboard teleop_twist_keyboard
 ```
 
-| Tecla | Movimiento (simulación, 2026-12-09, tibia larga) |
+| Tecla | Movimiento (simulación, 2026-12-13, cabeza nueva y DS3225) |
 |---|---|
-| `i` | Avanzar recto (≈ 9 mm/s, 2° de desvío en 16 s) |
-| `,` | Retroceder recto (≈ 15 mm/s, < 1° de desvío en 28 s) |
+| `i` | Avanzar recto (≈ 9 mm/s, 0.7° de desvío en 20 s) |
+| `,` | Retroceder recto (≈ 12 mm/s, < 1° de desvío en 18 s) |
 | `j` / `l` | Girar sobre sí mismo a la izquierda / derecha (≈ 3.8°/s) |
 | `u` / `o` | Avanzar en arco (gira ≈ 3 veces menos de lo pedido) |
 | `k` o soltar | Parar (vuelve al reposo a los 0.6 s sin teclas) |
@@ -126,10 +127,10 @@ ros2 run teleop_twist_keyboard teleop_twist_keyboard
 ### 3. Probar en vivo la subida de la escalera (emote `climb_178`)
 
 ```bash
-# Terminal 1: robot a ≈ 16 cm de la escalera del Lab III (178-179 mm), lastre de 100 g
-ros2 launch stair_climber_bringup simulation.launch.py x:=0.30 servo_effort:=5.0 front_ballast_kg:=0.1
+# Terminal 1: robot (casters) a ≈ 14 cm de la escalera del Lab III (178-179 mm)
+ros2 launch stair_climber_bringup simulation.launch.py x:=0.30
 
-# Terminal 2: un peldaño por envío (≈ 124 s cada uno); el bucle sube los 3 primeros peldaños
+# Terminal 2: un peldaño por envío (≈ 122 s cada uno); el bucle sube los 3 primeros peldaños
 for i in 1 2 3; do
   ros2 action send_goal --feedback /stair_climber/execute_emote lsrc_interfaces/action/ExecuteEmote "{emote_name: climb_178}"
 done
@@ -138,8 +139,8 @@ done
 Para la escalera de prueba de 150 mm: `x:=0.30 y:=2.0` en el launch y `climb_150` en el emote.
 
 - El emote anda solo hasta la contrahuella, se cuadra contra ella y sube. Arranca bien hasta ≈ 250 mm de la
-  contrahuella y ≈ 30° torcido, así que también se puede acercar el robot con el teclado y lanzar entonces el
-  emote.
+  contrahuella y recto o girado hasta 10° a la derecha; girado a la izquierda, solo hasta ≈ 5° (los casters
+  ruedan por la contrahuella y no siempre lo cuadran). Si acercas el robot con el teclado, déjalo recto.
 - Mientras se ejecuta un emote, el teclado no tiene efecto.
 - Fases, resultados y limitaciones: README de [`stair_climber_locomotion`](stair_climber_locomotion/README.md).
 
