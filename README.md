@@ -70,6 +70,7 @@ Resultados y cómo regenerarlos: [`docs/envolvente/`](docs/envolvente/README.md)
 | `simulacion/` | Simulación inicial en PyBullet (no es un paquete ROS) | Legacy, se sustituirá por Gazebo |
 | `docs/` | Registro de contribuciones, ensayos y material del informe | — |
 | [`docs/envolvente/`](docs/envolvente/README.md) | Vídeos de la comprobación del cubo de 25 cm y cómo regenerarlos | — |
+| [`docs/cableado/`](docs/cableado/README.md) | Montaje eléctrico: esquemas de potencia y señales, pines de la Raspberry Pi 3B y canales de la PCA9685 | — |
 | [`docs/videos/`](docs/videos/README.md) | Vídeos de la simulación: subida de la escalera y showcase de movimientos (GIFs en `docs/gifs/`) | — |
 | `docs/contexto/` | PDF de contexto del proyecto (locomoción y subida con figuras) y su generador | v1.3 |
 | [`tareas.pdf`](tareas.pdf) | Hoja de tareas pendientes del grupo (su generador está en `docs/tareas/`) | v1.0 |
@@ -128,7 +129,12 @@ source install/setup.bash
   `@realtime soft rtprio 99`, `@realtime hard rtprio 99`, `@realtime soft memlock 102400` y
   `@realtime hard memlock 102400`.
 
-**3. Cableado:**
+**3. Cableado.** Guía visual paso a paso (potencia, pines de la Raspberry, servos en la PCA9685, sensor, botón y LEDs,
+y la lista de comprobaciones antes de enchufar la batería): **[`docs/cableado/`](docs/cableado/README.md)**.
+
+[![Pines de la Raspberry Pi 3B](docs/cableado/gpio_rpi3b.png)](docs/cableado/README.md)
+
+Resumen:
 
 - **Servos:** al PCA9685, en los canales de
   [`stair_climber_description/config/servos.yaml`](stair_climber_description/config/servos.yaml):
