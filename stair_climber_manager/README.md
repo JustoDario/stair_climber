@@ -27,8 +27,11 @@ Usa solo el contrato de sensores del robot, así que el mismo nodo vale en simul
 # Simulación completa: Gazebo + escalera del Lab III + tubo + gateo + stairclimber_simple
 ros2 launch stair_climber_bringup autonomy_simulation.launch.py
 
-# Solo el comportamiento (con la simulación o el robot ya lanzados)
+# Solo el comportamiento, con la simulación ya lanzada
 ros2 launch stair_climber_manager stairclimber_simple.launch.py use_sim_time:=true avoid_side:=right
+
+# En el robot real (con stair_climber_bringup robot.launch.py en marcha; use_sim_time es false por defecto)
+ros2 launch stair_climber_manager stairclimber_simple.launch.py
 
 # Ver qué hace
 ros2 topic echo /stairclimber_simple/state

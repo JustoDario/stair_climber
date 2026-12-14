@@ -28,6 +28,7 @@ ros2 launch stair_climber_bringup simulation.launch.py x:=0.30
 ros2 action send_goal --feedback /stair_climber/execute_emote lsrc_interfaces/action/ExecuteEmote "{emote_name: climb_178}"
 # Lo mismo en la escalera de prueba de 150 mm (y = 2 m): x:=0.30 y:=2.0 ... y emote climb_150
 
+# En el robot real la lanza stair_climber_bringup robot.launch.py (locomotion:=false para no lanzarla)
 # Solo la locomoción (con la simulación o el robot ya en marcha)
 ros2 launch stair_climber_locomotion stair_climber_locomotion.launch.py use_sim_time:=true
 ```

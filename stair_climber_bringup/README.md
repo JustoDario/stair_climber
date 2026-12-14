@@ -79,7 +79,12 @@ ros2 launch stair_climber_bringup servo_calibration.launch.py
 # En un PC, sin servos (solo para probar la GUI): dry_run:=true servo_config:=/tmp/servos.yaml
 ```
 
-**Antes de empezar:** pon el robot sobre un soporte, con las piernas en el aire. Los servos se mueven solos.
+**Antes de empezar:**
+
+- Prepara la Raspberry (permisos de I2C, cableado): ver "Instalación → En la Raspberry Pi" en el README raíz.
+- Pon el robot sobre un soporte, con las piernas en el aire. Los servos se mueven solos.
+- Si la Raspberry no tiene pantalla, abre la GUI en el portátil con `ssh -X <usuario>@<ip-de-la-pi>` (el launch corre
+  en la Raspberry y la ventana sale en el portátil) o por VNC.
 
 Al arrancar, todos los servos van a 90°. La GUI recorre los 6 servos en orden (cadera, fémur y tibia, izquierda y
 luego derecha) y muestra el canal del PCA9685 de cada uno. Cada servo pasa por 4 pasos:

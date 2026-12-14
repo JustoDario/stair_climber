@@ -6,11 +6,12 @@ Stair climber robot developed for the Mechatronics course (URJC). Legged robot (
 25 × 25 × 25 cm, that crawls with two legs dragging its head (flat bottom), autonomously avoids an obstacle,
 detects the first stair riser and climbs it.
 
-## Estado del proyecto (2026-12-13)
+## Estado del proyecto (2026-12-14)
 
 Todo lo de esta sección está **verificado en simulación** (Gazebo Harmonic) con el modelo actual: cabeza nueva con 2
-ball casters en la cara frontal, cámara y HC-SR04, servos DS3225 a su par de 5 V (2.40 N·m), lastre frontal de 100 g,
-fricción μ = 1 y lazo abierto (los sensores aún no se usan). En el robot real todavía no hay ensayos.
+ball casters en la cara frontal, cámara y HC-SR04, servos DS3225 a su par de 5 V (2.40 N·m), lastre frontal de 100 g y
+fricción μ = 1. La marcha y la subida van en lazo abierto; el HC-SR04 solo lo usa la autonomía. En el robot real todavía
+no hay ensayos.
 
 | Parte | Estado |
 |---|---|
@@ -60,20 +61,22 @@ Resultados y cómo regenerarlos: [`docs/envolvente/`](docs/envolvente/README.md)
 | Carpeta | Descripción | Estado |
 |---------|-------------|--------|
 | [`stair_climber_description/`](stair_climber_description/README.md) | Paquete ROS 2: xacro, meshes, `ros2_control` y visualización en RViz | v0.1 |
-| [`stair_climber_bringup/`](stair_climber_bringup/README.md) | Paquete ROS 2: simulación en Gazebo (mundo con escalera, controladores) | v0.1 |
+| [`stair_climber_bringup/`](stair_climber_bringup/README.md) | Paquete ROS 2: simulación en Gazebo (mundo con escalera, controladores), launch del robot real (servos por PCA9685, sensores) y GUI de calibración de los servos | v0.1 |
 | [`stair_climber_locomotion/`](stair_climber_locomotion/README.md) | Paquete ROS 2: gateo con `legged_servo_robot_control` (configuración, emotes e IK de la pierna) | v0.1 |
 | [`stair_climber_sim_sensors/`](stair_climber_sim_sensors/README.md) | Paquete ROS 2: sensores simulados con los mismos topics que los drivers reales (HC-SR04 → `/front_distance`) | v0.1 |
+| [`stair_climber_sensors/`](stair_climber_sensors/README.md) | Paquete ROS 2: sensores en la Raspberry (HC-SR04 → `/front_distance`, `sensor_msgs/Range`) | v0.1 |
 | [`stair_climber_manager/`](stair_climber_manager/README.md) | Paquete ROS 2: comportamiento de alto nivel (`stairclimber_simple`: esquivar el obstáculo, encontrar la contrahuella y subir) | v0.1 |
-| `thirdparty.repos` | Dependencias que se compilan desde el código fuente (`legged_servo_robot_control`) | — |
+| `thirdparty.repos` | Dependencias que se compilan desde el código fuente: `legged_servo_robot_control` (gateo y hardware interface de los servos) y `camera_ros` (driver de la cámara) | — |
 | `simulacion/` | Simulación inicial en PyBullet (no es un paquete ROS) | Legacy, se sustituirá por Gazebo |
 | `docs/` | Registro de contribuciones, ensayos y material del informe | — |
 | [`docs/envolvente/`](docs/envolvente/README.md) | Vídeos de la comprobación del cubo de 25 cm y cómo regenerarlos | — |
 | [`docs/videos/`](docs/videos/README.md) | Vídeos de la simulación: subida de la escalera y showcase de movimientos (GIFs en `docs/gifs/`) | — |
 | `docs/contexto/` | PDF de contexto del proyecto (locomoción y subida con figuras) y su generador | v1.3 |
 | [`tareas.pdf`](tareas.pdf) | Hoja de tareas pendientes del grupo (su generador está en `docs/tareas/`) | v1.0 |
-| [`stair_climber_sensors/`](stair_climber_sensors/README.md) | Paquete ROS 2: sensores en la Raspberry (HC-SR04 → `/front_distance`, `sensor_msgs/Range`) | v0.1 |
 
 ## Instalación
+
+### En el PC (simulación y desarrollo)
 
 Requisitos: Ubuntu 24.04, [ROS 2 Jazzy](https://docs.ros.org/en/jazzy/Installation.html) y Gazebo
 Harmonic (se instala con `ros-jazzy-ros-gz`).
@@ -88,6 +91,85 @@ rosdep install --from-paths src --ignore-src -y
 colcon build --symlink-install
 source install/setup.bash
 ```
+
+Si `rosdep` o `apt` dicen `Unable to locate package ros-jazzy-...`, el repositorio de ROS 2 está desactivado (pasa tras
+actualizar Ubuntu de versión). Hay que volver a añadirlo como en la
+[instalación de ROS 2](https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html). Para compilar en el PC
+sin él, `camera_ros` también funciona con la libcamera de Ubuntu: `sudo apt install libcamera-dev`.
+
+### En la Raspberry Pi (robot real)
+
+La Raspberry Pi 3B lleva Ubuntu 24.04 y ROS 2 Jazzy, igual que el PC. Los pasos, en orden:
+
+**1. Workspace.** Es el mismo que en el PC, pero sin Gazebo ni RViz, que la Raspberry no necesita:
+
+```bash
+mkdir -p ~/calleja_ws/src && cd ~/calleja_ws/src
+git clone https://github.com/JustoDario/stair_climber.git
+vcs import < stair_climber/thirdparty.repos
+cd ~/calleja_ws
+rosdep update
+rosdep install --from-paths src --ignore-src -y \
+  --skip-keys "gz_ros2_control ros_gz_bridge ros_gz_sim rviz2 joint_state_publisher_gui"
+# 1 GB de RAM: compilar de uno en uno para no quedarse sin memoria (tarda)
+MAKEFLAGS=-j1 colcon build --symlink-install --parallel-workers 1
+source install/setup.bash
+```
+
+**2. Permisos** (después, cerrar sesión y volver a entrar):
+
+- **I2C (PCA9685):** `sudo usermod -aG i2c $USER`. Comprueba que existe `/dev/i2c-1` (`ls /dev/i2c-1`). Si no existe,
+  añade `dtparam=i2c_arm=on` a `/boot/firmware/config.txt` y reinicia. `i2cdetect -y 1` (paquete `i2c-tools`) debe
+  mostrar el PCA9685 en `40`.
+- **GPIO (HC-SR04 y LEDs):** ver "Permisos" en [`stair_climber_sensors`](stair_climber_sensors/README.md).
+- **Tiempo real (opcional):** sin este permiso, `ros2_control` avisa de que no puede usar prioridad de tiempo real y
+  funciona igual, con menos determinismo. Para darlo, según la documentación de `ros2_control`:
+  `sudo addgroup realtime && sudo usermod -aG realtime $USER`, y en `/etc/security/limits.conf`:
+  `@realtime soft rtprio 99`, `@realtime hard rtprio 99`, `@realtime soft memlock 102400` y
+  `@realtime hard memlock 102400`.
+
+**3. Cableado:**
+
+- **Servos:** al PCA9685, en los canales de
+  [`stair_climber_description/config/servos.yaml`](stair_climber_description/config/servos.yaml):
+  - canales 0-2: cadera, fémur y tibia izquierdos;
+  - canales 3-5: los derechos.
+
+  El cableado y el rango de pulso son provisionales: si cambiáis algo, actualizad el YAML. Los DS3225 se alimentan del
+  UBEC, nunca directamente de la batería 2S.
+- **HC-SR04:** ver "Cableado" en [`stair_climber_sensors`](stair_climber_sensors/README.md). El Echo va con divisor
+  de tensión.
+- **Cámara:** cable plano al conector CSI.
+
+**4. Calibrar y montar los servos (último paso, antes del primer arranque).** Pon el robot sobre un soporte con las
+piernas en el aire:
+
+```bash
+ros2 launch stair_climber_bringup servo_calibration.launch.py
+```
+
+La GUI pone todos los servos a 90° y va servo a servo:
+
+1. montar el horn como en la imagen;
+2. comprobar el sentido de giro;
+3. ajustar el offset;
+4. comprobar el recorrido.
+
+Al final guarda los offsets y sentidos en `servos.yaml`: súbelo al repo, porque es la calibración de **este** robot.
+
+- **Pantalla:** si la Raspberry no tiene pantalla, abre la GUI en el portátil por SSH con X11
+  (`ssh -X <usuario>@<ip-de-la-pi>` y el mismo `ros2 launch`) o por VNC.
+- Pasos con detalle en [`stair_climber_bringup`](stair_climber_bringup/README.md#calibración-de-los-servos-robot-real).
+- Repite la calibración si desmontas un horn o cambias un servo.
+
+**5. Arrancar el robot:**
+
+```bash
+ros2 launch stair_climber_bringup robot.launch.py     # servos + controladores + gateo + sensores
+```
+
+Desde el portátil, en la misma red y con el mismo `ROS_DOMAIN_ID`, funcionan el teleop y la autonomía, igual que en
+la simulación (ver "Uso"). Para comprobar todo esto en el PC sin hardware, usa `dry_run:=true` en los dos launch.
 
 ## Uso
 
@@ -175,6 +257,8 @@ rviz2 -d $(ros2 pkg prefix stair_climber_bringup)/share/stair_climber_bringup/rv
 
 ### 5. Robot real: calibrar los servos y lanzar
 
+Preparación de la Raspberry (permisos, cableado): ver "Instalación → En la Raspberry Pi".
+
 ```bash
 # En la Raspberry (con pantalla o VNC), con el robot sobre un soporte y las piernas en el aire
 ros2 launch stair_climber_bringup servo_calibration.launch.py
@@ -191,6 +275,17 @@ La calibración va servo a servo:
 
 Al final guarda los offsets y los sentidos en `stair_climber_description/config/servos.yaml`. Detalle en el README de
 [`stair_climber_bringup`](stair_climber_bringup/README.md#calibración-de-los-servos-robot-real).
+
+Con el robot en marcha, desde el portátil (misma red y `ROS_DOMAIN_ID`):
+
+```bash
+ros2 run teleop_twist_keyboard teleop_twist_keyboard                            # gatear con el teclado
+ros2 action send_goal /stair_climber/execute_emote lsrc_interfaces/action/ExecuteEmote "{emote_name: climb_178}"
+ros2 launch stair_climber_manager stairclimber_simple.launch.py                 # autonomía (prueba 2 + prueba 1)
+```
+
+Los parámetros de la autonomía (velocidades de giro y de avance) están medidos en simulación: hay que medirlos de nuevo
+en el robot real (ver [`stair_climber_manager`](stair_climber_manager/README.md)).
 
 ### 6. Comprobar el cubo de 25 cm (al cambiar una malla o un límite)
 
