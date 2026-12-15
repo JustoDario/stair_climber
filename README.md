@@ -66,6 +66,7 @@ Resultados y cómo regenerarlos: [`docs/envolvente/`](docs/envolvente/README.md)
 | [`stair_climber_sim_sensors/`](stair_climber_sim_sensors/README.md) | Paquete ROS 2: sensores simulados con los mismos topics que los drivers reales (HC-SR04 → `/front_distance`) | v0.1 |
 | [`stair_climber_sensors/`](stair_climber_sensors/README.md) | Paquete ROS 2: sensores en la Raspberry (HC-SR04 → `/front_distance`, `sensor_msgs/Range`) | v0.1 |
 | [`stair_climber_manager/`](stair_climber_manager/README.md) | Paquete ROS 2: comportamiento de alto nivel (`stairclimber_simple`: esquivar el obstáculo, encontrar la contrahuella y subir) | v0.1 |
+| [`stair_climber_vision/`](stair_climber_vision/README.md) | Paquete ROS 2: visión con OpenCV (tarea 6). Publica el ángulo respecto a la perpendicular de la escalera (`/vision/stairs/angle`) y el rumbo del obstáculo (`/vision/obstacle/angle`) | v0.1 |
 | `thirdparty.repos` | Dependencias que se compilan desde el código fuente: `legged_servo_robot_control` (gateo y hardware interface de los servos) y `camera_ros` (driver de la cámara) | — |
 | `simulacion/` | Simulación inicial en PyBullet (no es un paquete ROS) | Legacy, se sustituirá por Gazebo |
 | `docs/` | Registro de contribuciones, ensayos y material del informe | — |

@@ -1,0 +1,73 @@
+# stair_vision_node parameters. Units: SI (m, rad). Angles in base_link (REP-103), + = left.
+stair_vision_node:
+  ros__parameters:
+    # --- Topics (same names in simulation and on the real robot) ---
+    image_topic: /camera/image_raw
+    camera_info_topic: /camera/camera_info
+    stairs_angle_topic: /vision/stairs/angle      # std_msgs/Float64, NaN = no stairs
+    obstacle_angle_topic: /vision/obstacle/angle  # std_msgs/Float64, NaN = no obstacle
+    debug_image_topic: /vision/debug_image        # only published if someone subscribes
+    publish_debug: true
+
+    # --- Camera pose ---
+    # With use_tf the pose comes from TF (base_frame -> frame_id of the image).
+    # camera_ros publishes images in an optical frame (z forward); if the frame is a
+    # camera_link (x forward), set tf_frame_is_optical: false.
+    base_frame: base_link
+    use_tf: true
+    tf_frame_is_optical: true
+    # Fallback when there is no TF: camera_link in base_link, from sensors.urdf.xacro (CAD).
+    camera.xyz: [0.0393, 0.0001, 0.0185]  # camera position in base_link [m]
+    camera.rpy: [0.0, 0.0, 0.0]           # roll, pitch (> 0 looks down), yaw [rad]
+    # base_link over the floor. ESTIMADO, measured in Gazebo (2026-12-15). The robot rests in two
+    # postures with the same joint angles: 0.041 m / +0.219 rad (12.6 deg nose down, casters on
+    # the floor) or 0.048 m / -0.197 rad (11.3 deg nose up). The angles are only right when these
+    # values match the real posture and the robot is still (while crawling the pitch changes).
+    base.height: 0.041              # [m]
+    base.pitch: 0.219               # [rad] > 0 = nose down
+    base.roll: 0.0                  # [rad]
+    floor_z: 0.0                    # floor height in the levelled frame [m]
+    camera.hfov: 0.9337             # used only without camera_info: RPi cam v1.3, 53.50 deg
+
+    # --- Processing (the Pi 3B is slow: work at low resolution) ---
+    processing.width: 320           # resize to this width before processing (0 = keep)
+    processing.every_n: 1           # process 1 of every n frames
+    processing.smoothing: 0.5       # low-pass factor, 1.0 = no smoothing
+    processing.max_missed: 3        # frames without detection before the filter resets
+
+
+    # --- Stairs: horizontal edges -> angle to the perpendicular of the stairs ---
+    stairs.enabled: true
+    stairs.blur_kernel: 5
+    stairs.canny_low: 20.0
+    stairs.canny_high: 60.0
+    stairs.hough_threshold: 30
+    stairs.hough_min_length: 0.15   # fraction of image width
+    stairs.hough_max_gap: 0.03      # fraction of image width
+    stairs.max_image_tilt: 0.6      # [rad] ignore steeper image segments
+    stairs.horizon_margin: 0.02
+    stairs.min_plane_tilt: 0.05
+    stairs.max_floor_distance: 1.5  # [m]
+    stairs.max_angle: 1.0           # [rad] largest plausible |angle| (the robot faces the stairs)
+    stairs.cluster_tolerance: 0.12  # [rad]
+    stairs.min_support: 0.1
+
+    # --- Obstacle (tube): bearing of its axis ---
+    obstacle.enabled: true
+    obstacle.method: floor_contrast # or "color" once the tube colour is known
+    obstacle.floor_sample_height: 0.15
+    obstacle.floor_sample_width: 1.0
+    obstacle.floor_lab: [0.0]           # [L, a, b] fixed floor colour; anything else = learn it
+    obstacle.vertical_step_threshold: 10.0  # floor sample: skip columns covered by a vertical
+    obstacle.vertical_drift_threshold: 25.0 #   object up to the horizon (0 = off)
+    obstacle.chroma_threshold: 12.0     # Lab a/b distance to the floor colour
+    obstacle.bright_threshold: 90.0     # Lab L brighter than the lit floor by more than this
+    obstacle.dark_threshold: 90.0       # Lab L darker than the floor by more than this (shadows)
+    obstacle.hsv_low: [5, 100, 80]      # "color" method, OpenCV HSV (H 0-179)
+    obstacle.hsv_high: [25, 255, 255]
+    obstacle.morph_kernel: 5
+    obstacle.require_vertical: true     # only obstacles taller than the camera (never floor marks)
+    obstacle.min_area: 0.004            # fraction of the image
+    obstacle.max_distance: 0.8          # [m]
+    obstacle.stair_margin: 0.03         # [m]
+    obstacle.tube_radius: 0.05          # [m] ESTIMADO; only used if one tube edge is out of view
