@@ -46,6 +46,10 @@ Condiciones comunes, salvo que se indique otra cosa:
 
 | 2026-12-14 | Calibración de servos (`servo_calibration.launch.py dry_run:=true`) en un PC, con una pantalla virtual: cadera izquierda normal (+3.5°), fémur izquierdo invertido (+2°), resto saltados, guardar | Comandos correctos en el hardware interface (cadera 0.148-2.065 rad, fémur invertido 3.019-0.052 rad), PARAR congela la posición, YAML escrito con los valores correctos y copia `.bak`. Antes de corregir `lsrc_hardware`, `/joint_states` se quedaba en el valor inicial | [bringup](../stair_climber_bringup/README.md#calibración-de-los-servos-robot-real) |
 | 2026-12-14 | `robot.launch.py dry_run:=true sensors:=false` + `/cmd_vel` hacia delante | Controladores activos y el gateo mueve las articulaciones (fémur izq. 0.89-1.13 rad); sin errores | [bringup](../stair_climber_bringup/README.md) |
+| 2026-12-15 | Visión (`stair_vision_node`), escenario de la prueba: casters a 20 cm de la contrahuella y tubo de Ø 10 cm en medio, de frente, girado y con el tubo desplazado | Rumbo del tubo con error ≤ 3.7°. De frente la escalera no se ve (la tapa el tubo) | [vision](../stair_climber_vision/README.md#resultados) |
+| 2026-12-15 | Visión: robot parado, desplazado 20 cm tras esquivar y girado −40° a +40°, y ciclo girar-parar-medir (14 pasos) | Ángulo de la escalera con error ≤ 2.3° (≤ 1.4° en el ciclo). Gateando: 14-17° de error medio | [vision](../stair_climber_vision/README.md#resultados) |
+| 2026-12-15 | Visión: 75 combinaciones de suelo, escalera e iluminación (solo la cámara) | Escalera 60/75, obstáculo 65/75. Falla con suelo de madera del color del tubo y con la escalera a ≥ 45 cm | [vision](../stair_climber_vision/README.md#robustez-a-texturas-e-iluminación-solo-la-cámara) |
+| 2026-12-15 | Postura de reposo del robot (mismos ángulos de articulación) tras avanzar, retroceder y girar | Dos posturas: morro 12.5° abajo (tras avanzar o retroceder) u 11.3° arriba (tras girar; a veces al aparecer) | [vision](../stair_climber_vision/README.md#postura-del-robot-importante) |
 
 Sin probar todavía:
 - DS3225 a 6.8 V (2.75 N·m) y sensores de la cabeza nueva en la locomoción;

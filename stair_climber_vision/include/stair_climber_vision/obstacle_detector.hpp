@@ -1,0 +1,83 @@
+// Obstacle detector: bearing of the tube in front of the stairs (task 6).
+#ifndef STAIR_CLIMBER_VISION__OBSTACLE_DETECTOR_HPP_
+#define STAIR_CLIMBER_VISION__OBSTACLE_DETECTOR_HPP_
+
+#include <string>
+#include <vector>
+
+#include <opencv2/core.hpp>
+
+#include "stair_climber_vision/camera_model.hpp"
+#include "stair_climber_vision/stair_detector.hpp"
+
+namespace stair_climber_vision
+{
+
+struct ObstacleParams
+{
+  /// "floor_contrast": anything whose colour differs from the floor in front of the robot.
+  /// "color": pixels inside an HSV range (use it once the tube's colour is known).
+  std::string method = "floor_contrast";
+  double floor_sample_height = 0.15;   ///< bottom strip used to learn the floor colour (fraction)
+  double floor_sample_width = 1.0;     ///< centred width of that strip (fraction)
+  /// Fixed floor colour (OpenCV 8-bit Lab). Empty = learn it from the bottom strip every frame.
+  /// Use it if the obstacle can cover more than half of that strip.
+  std::vector<double> floor_lab;
+  /// When learning the floor colour, ignore the strip columns covered by a vertical object: a
+  /// column whose colour runs from the bottom of the image to above the horizon with steps
+  /// below `vertical_step_threshold` and a total change below `vertical_drift_threshold`
+  /// (Lab, 8-bit scale). 0 disables it.
+  double vertical_step_threshold = 10.0;
+  double vertical_drift_threshold = 25.0;
+  /// Lab (8-bit OpenCV scale) thresholds against the floor colour. A shadow makes the floor
+  /// darker without changing its colour, so darkening alone must be large to count.
+  double chroma_threshold = 12.0;      ///< distance in (a, b) to count as "not floor"
+  double bright_threshold = 90.0;      ///< L above the lit floor (75th percentile) by more than this
+  double dark_threshold = 90.0;        ///< L below the floor by more than this: "not floor"
+  cv::Scalar hsv_low{5, 100, 80};      ///< "color" method, OpenCV HSV (H in 0-179)
+  cv::Scalar hsv_high{25, 255, 255};   ///< if hsv_low H > hsv_high H the hue range wraps
+  int morph_kernel = 5;                ///< open/close kernel size [px]
+  /// Only accept obstacles that rise above the horizon (taller than the camera height), so
+  /// marks on the floor are never obstacles. Turn it off for an obstacle lower than the camera.
+  bool require_vertical = true;
+  double min_area = 0.004;             ///< minimum blob area, fraction of the image
+  double max_distance = 0.8;           ///< [m] only look at floor closer than this
+  double stair_margin = 0.03;          ///< [m] ignore floor beyond (stair edge - margin)
+  /// [m] Tube radius, only used when one of its edges is out of the image. ESTIMADO (10 cm tube).
+  double tube_radius = 0.05;
+};
+
+struct ObstacleResult
+{
+  bool detected = false;
+  double angle = 0.0;          ///< [rad] bearing of the obstacle in base_link (+ = left)
+  double angle_left = 0.0;     ///< [rad] azimuth of the blob's left edge, from the camera
+  double angle_right = 0.0;    ///< [rad] azimuth of the blob's right edge, from the camera
+  std::vector<cv::Point> contour;
+  cv::Point2d contact_px{0, 0};
+  cv::Mat mask;                ///< candidate pixels (debug)
+};
+
+/// Finds the obstacle (the fixed tube) on the floor between the robot and the stairs and
+/// returns the bearing of its axis in base_link. The axis direction is halfway between the
+/// silhouette edges; its distance comes from where the tube touches the floor. If one edge is
+/// out of the image, the other edge and `tube_radius` are used.
+class ObstacleDetector
+{
+public:
+  explicit ObstacleDetector(const ObstacleParams & p = ObstacleParams()) : p_(p) {}
+  void setParams(const ObstacleParams & p) {p_ = p;}
+  const ObstacleParams & params() const {return p_;}
+
+  /// `stairs` is optional (nullptr): when detected with a distance, the floor beyond the
+  /// stair edge is excluded so the riser is not mistaken for the obstacle.
+  ObstacleResult detect(
+    const cv::Mat & bgr, const CameraModel & cam, const StairResult * stairs) const;
+
+private:
+  ObstacleParams p_;
+};
+
+}  // namespace stair_climber_vision
+
+#endif  // STAIR_CLIMBER_VISION__OBSTACLE_DETECTOR_HPP_
