@@ -11,6 +11,7 @@
 #include <vector>
 
 #include <opencv2/core.hpp>
+#include <opencv2/imgproc.hpp>
 
 #include "stair_climber_vision/camera_model.hpp"
 #include "stair_climber_vision/obstacle_detector.hpp"
@@ -516,6 +517,26 @@ TEST(VerticalEdges, GreyTubeOnGreyFloor)
 // The lab as described by the team (2026-12-16): grey PVC tube of 11 cm; light beige stairs and a
 // floor of the same colour. Positions of the test: start (tube between the robot and the riser),
 // off-centre, and after going round it.
+// Estimated HSV ranges (OpenCV, H 0-179) for the lab: to be measured on real images.
+ObstacleParams beigeBackgroundHsv()
+{
+  ObstacleParams p;
+  p.method = "color";
+  p.hsv_background = true;
+  p.hsv_low = cv::Scalar(8, 25, 50);
+  p.hsv_high = cv::Scalar(32, 140, 255);
+  return p;
+}
+
+ObstacleParams greyTubeHsv()
+{
+  ObstacleParams p;
+  p.method = "color";
+  p.hsv_low = cv::Scalar(0, 0, 40);
+  p.hsv_high = cv::Scalar(179, 30, 230);
+  return p;
+}
+
 struct LabCase
 {
   double tube_x, tube_y, stair_yaw_deg;
@@ -557,6 +578,53 @@ TEST_P(LabLook, VerticalEdges)
   const auto f = ObstacleDetector().detect(img, cam, &st);
   std::cout << "[ floor_contrast, lab look ] detected " << f.detected << ", error "
             << (f.angle - std::atan2(s.tube->y, s.tube->x)) / kDeg << " deg" << std::endl;
+  // floor_contrast with the floor colour given instead of sampled at the bottom of the image.
+  ObstacleParams fixed;
+  cv::Mat px(1, 1, CV_8UC3, cv::Scalar(s.floor_color[0], s.floor_color[1], s.floor_color[2])), lab;
+  cv::cvtColor(px, lab, cv::COLOR_BGR2Lab);
+  const auto l = lab.at<cv::Vec3b>(0, 0);
+  fixed.floor_lab = {double(l[0]), double(l[1]), double(l[2])};
+  const auto ff = ObstacleDetector(fixed).detect(img, cam, &st);
+  std::cout << "[ floor_contrast (floor_lab given), lab look ] detected " << ff.detected
+            << ", error " << (ff.angle - truth) / kDeg << " deg" << std::endl;
+  const auto g = ObstacleDetector(greyTubeHsv()).detect(img, cam, &st);
+  std::cout << "[ color (grey tube range), lab look ] detected " << g.detected << ", error "
+            << (g.angle - truth) / kDeg << " deg" << std::endl;
+}
+
+TEST_P(LabLook, ColorWithBeigeBackground)
+{
+  const auto cam = robotCamera();
+  const Scene s = labScene(GetParam());
+  const cv::Mat img = render(s, cam);
+  const auto st = StairDetector().detect(gray(img), cam);
+  const auto r = ObstacleDetector(beigeBackgroundHsv()).detect(img, cam, &st);
+  ASSERT_TRUE(r.detected);
+  const double truth = std::atan2(s.tube->y, s.tube->x);
+  std::cout << "[ color (beige background), lab look ] error " << (r.angle - truth) / kDeg
+            << " deg" << std::endl;
+  EXPECT_NEAR(r.angle, truth, 2.0 * kDeg);
+}
+
+// Hard shadow of the tube on the beige floor (Gazebo's directional light; much softer in the lab).
+TEST(LabLook, HardShadow)
+{
+  const auto cam = robotCamera();
+  Scene s = labScene({0.29, 0.0, 0.0, 2.0});
+  s.shadow_dir = cv::Point2d(-0.6, 1.0);
+  const cv::Mat img = render(s, cam);
+  const auto st = StairDetector().detect(gray(img), cam);
+  const double truth = std::atan2(s.tube->y, s.tube->x);
+  const auto v = ObstacleDetector(verticalEdges()).detect(img, cam, &st);
+  ASSERT_TRUE(v.detected);
+  EXPECT_NEAR(v.angle, truth, 1.0 * kDeg);
+  const auto c = ObstacleDetector(beigeBackgroundHsv()).detect(img, cam, &st);
+  ASSERT_TRUE(c.detected);
+  EXPECT_NEAR(c.angle, truth, 2.0 * kDeg);
+  const auto f = ObstacleDetector().detect(img, cam, &st);
+  std::cout << "[ shadow on beige ] color (beige background) error " << (c.angle - truth) / kDeg
+            << " deg; floor_contrast detected " << f.detected << ", error "
+            << (f.angle - truth) / kDeg << " deg" << std::endl;
 }
 
 INSTANTIATE_TEST_SUITE_P(

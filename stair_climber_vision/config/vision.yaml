@@ -73,8 +73,9 @@ stair_vision_node:
     # --- Obstacle (tube): bearing of its axis ---
     obstacle.enabled: true
     # floor_contrast | color | vertical_edges (see README). The real tube is grey PVC; the stairs
-    # and the floor are light beige (team, 2026-12-16). In the synthetic lab look vertical_edges
-    # finds the tube in 7 of 7 positions and floor_contrast in 5 (not with the tube at 16 cm).
+    # and the floor are light beige (team, 2026-12-16). In the synthetic lab look (7 positions)
+    # vertical_edges and color with the beige background range below find the tube in all 7;
+    # floor_contrast in 5 (not with the tube at 16 cm, unless floor_lab is given).
     # Not yet tried in Gazebo or with real images.
     obstacle.method: floor_contrast
     obstacle.floor_sample_height: 0.15
@@ -85,8 +86,13 @@ stair_vision_node:
     obstacle.chroma_threshold: 12.0     # Lab a/b distance to the floor colour
     obstacle.bright_threshold: 90.0     # Lab L brighter than the lit floor by more than this
     obstacle.dark_threshold: 90.0       # Lab L darker than the floor by more than this (shadows)
-    obstacle.hsv_low: [5, 100, 80]      # "color" method, OpenCV HSV (H 0-179)
-    obstacle.hsv_high: [25, 255, 255]
+    # "color" method, OpenCV HSV (H 0-179, S and V 0-255). ESTIMADO, to be measured on real images.
+    # hsv_background true: the range is the beige of the floor and the stairs, and the tube is
+    # what is outside it. V is left wide so that shadows stay "floor".
+    # For the grey tube itself instead: hsv_background false, [0, 0, 40] - [179, 30, 230].
+    obstacle.hsv_background: true
+    obstacle.hsv_low: [8, 25, 50]
+    obstacle.hsv_high: [32, 140, 255]
     obstacle.morph_kernel: 5
     obstacle.require_vertical: true     # only obstacles taller than the camera (never floor marks)
     obstacle.min_area: 0.004            # fraction of the image

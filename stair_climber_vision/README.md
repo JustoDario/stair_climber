@@ -138,7 +138,23 @@ ros2 launch stair_climber_vision vision.launch.py use_sim_time:=true
    de lo que se vería la base de un tubo a esa distancia. Lejos, la base de un tubo también parece recta, pero es
    corta.
 
-Cuando se sepa el color del tubo, `obstacle.method: color` con un rango HSV es más robusto.
+### Obstáculo (`color`)
+
+Como `floor_contrast`, pero los píxeles de obstáculo salen de un rango HSV fijo (`obstacle.hsv_low/high`) en lugar del
+color del suelo medido en la imagen. El resto (regiones más altas que la cámara, base recta, rumbo) es igual.
+
+- `obstacle.hsv_background: false`: el rango es el color del tubo.
+- `obstacle.hsv_background: true`: el rango es el color del fondo (suelo y escalera) y el tubo es lo que queda fuera.
+  Es lo que conviene en el laboratorio: el beige tiene un tono definido y ocupa casi toda la imagen. El gris del
+  tubo, en cambio, no tiene tono (H no sirve) y solo se distingue por la saturación.
+- Con V abierto, una sombra sobre el beige sigue siendo beige (cambia el brillo, no el tono ni la saturación), así
+  que no se confunde con el tubo. Tampoco depende de ver el suelo abajo, así que funciona con el tubo tapando la
+  parte de abajo de la imagen.
+- Los rangos de `config/vision.yaml` son **estimados**. Hay que medirlos con imágenes reales del laboratorio, con su
+  luz y la cámara del robot. Algo de color cálido en la luz o un balance de blancos distinto da saturación al gris.
+
+Una base cortada por un lado de la imagen solo enseña parte del arco del tubo, que puede parecer recto. En ese
+caso solo se descarta si el tramo recto mide más que el diámetro del tubo (`floor_contrast` y `color`).
 
 ### Obstáculo (`vertical_edges`)
 
@@ -184,8 +200,13 @@ círculo), frente a 1.55 ms de `floor_contrast`. La segunda postura no cuesta ca
 del mismo color. Pruebas sintéticas, 7 posiciones):
 
 - `vertical_edges` da el rumbo en las 7, con un error ≤ 0.3°.
+- `color` con el rango del beige como fondo (estimado) lo da en las 7, con un error ≤ 1.7°. Con el rango del gris del
+  tubo, igual.
 - `floor_contrast` lo da en 5, con un error ≤ 0.3°. No lo detecta en las dos más cercanas (tubo a 16 cm): el tubo
-  tapa la parte de abajo de la imagen, que es donde mide el color del suelo.
+  tapa la parte de abajo de la imagen, que es donde mide el color del suelo. Con el color del suelo dado
+  (`obstacle.floor_lab`) lo da en las 7.
+- Sombra dura del tubo sobre el beige: `vertical_edges` y `color` (fondo) dan el rumbo; `floor_contrast` no ve el
+  tubo.
 - La sombra dura de Gazebo no afecta a `vertical_edges`: una sombra en el suelo no tiene aristas verticales que pasen
   del horizonte.
 - **Escalera del color del suelo:** sus aristas solo se ven por la diferencia de luz entre la contrahuella (vertical)
@@ -209,10 +230,11 @@ Todos están en [`config/vision.yaml`](config/vision.yaml), comentados. Los prin
 | `stairs.max_angle` | 1.0 rad | Mayor \|ángulo\| plausible: el robot está de cara a la escalera |
 | `stairs.min_support` | 0.1 | Súbelo si ve "escaleras" en juntas del suelo |
 | `stairs.max_spread` | 0 (desactivado) | `NaN` si la dispersión de las aristas es mayor. Fijarlo con imágenes reales |
-| `obstacle.method` | `floor_contrast` | `color` + `obstacle.hsv_low/high`, o `vertical_edges` (recomendado con el tubo gris; falta probarlo en Gazebo y con imágenes reales) |
+| `obstacle.method` | `floor_contrast` | `color` (con `obstacle.hsv_*`) o `vertical_edges`. Con el tubo gris y el fondo beige: `vertical_edges` o `color` con el fondo; falta probarlos en Gazebo y con imágenes reales |
 | `obstacle.chroma/bright/dark_threshold` | 12 / 90 / 90 | Diferencia Lab con el suelo |
 | `obstacle.vertical_step/drift_threshold` | 10 / 25 | Detección de columnas tapadas por un objeto vertical (0 = desactivada) |
-| `obstacle.floor_lab` | auto | Color del suelo fijo `[L, a, b]`, si hace falta |
+| `obstacle.floor_lab` | auto | Color del suelo fijo `[L, a, b]` (OpenCV, 0-255). Con el color del suelo dado, `floor_contrast` también ve el tubo a 16 cm. Depende de la luz (sobre todo L): medirlo en el laboratorio |
+| `obstacle.hsv_low` / `hsv_high` / `hsv_background` | beige `[8, 25, 50]`-`[32, 140, 255]`, fondo | Método `color` (**estimado**). Para el tubo gris en sí: `[0, 0, 40]`-`[179, 30, 230]` sin fondo |
 | `obstacle.max_distance` | 0.8 m | Zona de búsqueda en el suelo |
 | `obstacle.require_vertical` | `true` | Solo obstáculos que suben por encima del horizonte (nunca marcas del suelo) |
 | `obstacle.tube_radius` | 0.055 m | Tubo de PVC gris de Ø 11 cm (dato del equipo, 2026-12-16) |

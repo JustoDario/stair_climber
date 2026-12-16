@@ -240,6 +240,9 @@ ObstacleResult ObstacleDetector::detect(
         cv::inRange(hsv, cv::Scalar(0, p_.hsv_low[1], p_.hsv_low[2]), p_.hsv_high, b);
         cand = a | b;
       }
+      if (p_.hsv_background) {
+        cv::bitwise_not(cand, cand);
+      }
     }
   } else {
     if (C.lab.empty()) {
@@ -381,7 +384,14 @@ ObstacleResult ObstacleDetector::detect(
         continue;
       }
     }
-    if (straightBase(contours[i], cam, W, H, p_.max_base_length, p_.tube_radius,
+    // A blob cut by a side of the image shows only part of the arc of a tube's base, which can
+    // look straight: then it is ruled out only by a straight base longer than any chord of the
+    // tube's base (its diameter), as for one edge with vertical_edges.
+    const cv::Rect box = cv::boundingRect(contours[i]);
+    const bool cut = box.x <= 1 || box.br().x >= W - 1;
+    if (straightBase(contours[i], cam, W, H,
+        cut ? 2.0 * p_.tube_radius : p_.max_base_length,
+        cut ? std::numeric_limits<double>::infinity() : p_.tube_radius,
         p_.straight_base_tolerance * W))
     {
       continue;   // a riser or a wall, not a tube

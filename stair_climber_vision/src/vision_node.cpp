@@ -140,6 +140,7 @@ public:
       op.hsv_low = cv::Scalar(lo[0], lo[1], lo[2]);
       op.hsv_high = cv::Scalar(hi[0], hi[1], hi[2]);
     }
+    op.hsv_background = declare_parameter("obstacle.hsv_background", op.hsv_background);
     op.morph_kernel = declare_parameter("obstacle.morph_kernel", op.morph_kernel);
     op.require_vertical = declare_parameter("obstacle.require_vertical", op.require_vertical);
     op.min_area = declare_parameter("obstacle.min_area", op.min_area);

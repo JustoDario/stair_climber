@@ -38,6 +38,9 @@ struct ObstacleParams
   double dark_threshold = 90.0;        ///< L below the floor by more than this: "not floor"
   cv::Scalar hsv_low{5, 100, 80};      ///< "color" method, OpenCV HSV (H in 0-179)
   cv::Scalar hsv_high{25, 255, 255};   ///< if hsv_low H > hsv_high H the hue range wraps
+  /// "color" method: the HSV range is the background (floor and stairs), not the tube: the tube is
+  /// what is outside it. For a tube with little colour (grey) on a coloured floor (beige).
+  bool hsv_background = false;
   int morph_kernel = 5;                ///< open/close kernel size [px]
   /// Only accept obstacles that rise above the horizon (taller than the camera height), so
   /// marks on the floor are never obstacles. Turn it off for an obstacle lower than the camera.
