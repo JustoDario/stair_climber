@@ -34,6 +34,10 @@
   <exec_depend>stair_climber_locomotion</exec_depend>
   <exec_depend>stair_climber_manager</exec_depend>
   <exec_depend>stair_climber_sim_sensors</exec_depend>
+  <!-- Real robot sensors (robot_sensors.launch.py). On the Pi camera_ros needs the libcamera built there:
+       tools/build_libcamera_pi.sh -->
+  <exec_depend>camera_ros</exec_depend>
+  <exec_depend>stair_climber_sensors</exec_depend>
 
   <export>
     <build_type>ament_cmake</build_type>

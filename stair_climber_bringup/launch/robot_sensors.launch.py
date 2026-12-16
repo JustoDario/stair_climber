@@ -1,10 +1,14 @@
 """Real sensors of Calleja (Raspberry Pi 3B). Publishes the same topics as the simulation:
 
 - /camera/image_raw, /camera/camera_info (frame camera_optical_frame): camera_ros, Raspberry Pi Camera v1.3.
+  The camera is mounted upside down in the head: camera_orientation:=180 (default) turns the image in the sensor
+  (horizontal + vertical flip, no CPU cost), so it looks like the one of the simulation.
 - /front_distance (sensor_msgs/Range, frame ultrasonic_link): HC-SR04 driver (stair_climber_sensors, hc_sr04).
 
 In simulation the same topics come from Gazebo + stair_climber_sim_sensors (simulation.launch.py), so the
-high-level nodes do not change. Needs camera_ros and stair_climber_sensors installed on the robot.
+high-level nodes do not change. Needs camera_ros and stair_climber_sensors installed on the robot, and on the
+Raspberry Pi the libcamera built there (source ~/libcamera_ws/setup.bash first, see the README: the IPA of
+ros-jazzy-libcamera crashes).
 """
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
@@ -12,6 +16,7 @@ from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import Node
+from launch_ros.parameter_descriptions import ParameterValue
 from launch_ros.substitutions import FindPackageShare
 
 
@@ -23,6 +28,9 @@ def generate_launch_description():
         DeclareLaunchArgument('ultrasonic', default_value='true', description='Start the HC-SR04 driver'),
         DeclareLaunchArgument('camera_info_url', default_value=['file://', camera_info],
                               description='Camera calibration (default: nominal datasheet values)'),
+        DeclareLaunchArgument('camera_orientation', default_value='180',
+                              description='Image rotation in the sensor: 0, 90, 180 or 270 degrees. 180: camera '
+                                          'mounted upside down (robot, 2026-12-16)'),
         Node(package='camera_ros', executable='camera_node', name='camera', output='screen',
              condition=IfCondition(LaunchConfiguration('camera')),
              parameters=[{
@@ -34,6 +42,7 @@ def generate_launch_description():
                  'sensor_mode': '1296:972',
                  'frame_id': 'camera_optical_frame',
                  'camera_info_url': LaunchConfiguration('camera_info_url'),
+                 'orientation': ParameterValue(LaunchConfiguration('camera_orientation'), value_type=int),
              }]),
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(PathJoinSubstitution(

@@ -145,6 +145,25 @@ sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapf
 echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
 ```
 
+**1b. libcamera para la cámara.** La `libcamera` del paquete `ros-jazzy-libcamera` (0.8.0) no sirve en la Pi: la firma de
+su módulo IPA `ipa_rpi_vc4.so` no es válida (probablemente porque el paquete se recorta, `strip`, después de firmarlo), libcamera lo ejecuta aislado
+en otro proceso y ese proceso se cae al empezar a capturar (`A list of V4L2 controls requires a ControlInfoMap`,
+`Call timeout!`): `camera_ros` arranca pero no publica imágenes. Se compila libcamera 0.8.0 en la Pi, solo con lo de la
+Pi 3, en un workspace aparte, con
+[`stair_climber_bringup/tools/build_libcamera_pi.sh`](stair_climber_bringup/tools/build_libcamera_pi.sh) (instala las
+dependencias de compilación, descarga, compila e instala en `~/libcamera_ws`; ≈ 50 min con `-j2` en la Pi 3B, medido
+el 2026-12-16; se puede repetir sin rehacer lo ya compilado):
+
+```bash
+~/calleja_ws/src/stair_climber/stair_climber_bringup/tools/build_libcamera_pi.sh
+```
+
+El script comprueba que los IPA se firman (`IPA modules signed with` en la configuración de meson). Antes de lanzar el robot, después de
+`/opt/ros/jazzy/setup.bash` y del workspace: `source ~/libcamera_ws/setup.bash`. Es la misma versión, así que
+`camera_ros` (de `thirdparty.repos` o el paquete `ros-jazzy-camera-ros`) no hay que recompilarlo. Comprobación:
+`LIBCAMERA_LOG_LEVELS=IPAManager:0 ros2 run camera_ros camera_node` dice `signature is valid`. La cámara se detecta
+al arrancar (`camera_auto_detect=1` en `/boot/firmware/config.txt`); conectar el cable con la Pi apagada.
+
 **2. Permisos** (después, cerrar sesión y volver a entrar):
 
 - **I2C (PCA9685):** `sudo usermod -aG i2c $USER`. Comprueba que existe `/dev/i2c-1` (`ls /dev/i2c-1`). Si no existe,

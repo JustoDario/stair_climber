@@ -136,7 +136,11 @@ Lanza `robot_state_publisher`, `ros2_control` con la PCA9685 (`lsrc_hardware`), 
 `legs_controller` y la locomoción (`lsrc_mov_control` con la configuración de `stair_climber_locomotion`).
 
 - `sensors:=false` no arranca la cámara ni el HC-SR04: así el gateo se prueba aunque los sensores aún no estén
-  listos. Con los sensores, sin ese argumento.
+  listos. Con los sensores, sin ese argumento, y antes del `ros2 launch`: `source ~/libcamera_ws/setup.bash` (la
+  libcamera compilada en la Pi con
+  [`build_libcamera_pi.sh`](../../stair_climber_bringup/tools/build_libcamera_pi.sh), paso 1b del
+  [README principal](../../README.md#en-la-raspberry-pi-robot-real); con la de ROS la cámara no da imágenes). La
+  imagen se gira 180° en el sensor (`camera_orientation`), porque la cámara va boca abajo.
 - Para comprobar el launch en un PC sin servos: `dry_run:=true`.
 - Al activarse el driver, el log dice `Activated: 6 servos on 1 board(s)` y los dos spawners terminan con
   `Configured and activated`.
@@ -195,7 +199,8 @@ ros2 launch stair_climber_bringup robot_sensors.launch.py ultrasonic:=false
 ros2 topic hz /camera/image_raw
 ```
 
-- La libcamera de la Pi la compiló un compañero en `/root/libcamera_ws` (v0.8.0). Su `setup.bash` solo añade su
+- La libcamera de la Pi está en `/root/libcamera_ws` (v0.8.0), compilada con
+  [`build_libcamera_pi.sh`](../../stair_climber_bringup/tools/build_libcamera_pi.sh). Su `setup.bash` solo añade su
   `lib` a `LD_LIBRARY_PATH`; hay que cargarlo **también antes de `robot.launch.py`** si se lanza con la cámara.
 - `camera_ros` avisa de que no hay `format` y elige `XRGB8888` (publica `bgra8`); `cv_bridge` lo convierte a `bgr8`
   en `stair_climber_vision`, así que no hace falta cambiarlo.
@@ -213,5 +218,5 @@ ros2 topic hz /camera/image_raw
 | Descubrimiento ROS 2 portátil ↔ Pi | Multicast **falla** en el taller; `ROS_STATIC_PEERS` por Tailscale **funciona** |
 | Gateo con los servos reales (teleop por teclado en la Pi) | **Funciona** (probado por Justo: "va perfecta"). Mismos parámetros que en Gazebo. [Vídeos](../videos/README.md#robot-real) |
 | HC-SR04 (`hc_sr04.launch.py`) | **Funciona**: `/front_distance` a 15.0 Hz; pared a 27.6 cm medida con 0.01 cm de desviación (50 lecturas), distancia confirmada por Justo |
-| Cámara v1.3 (`robot_sensors.launch.py ultrasonic:=false`) | **Funciona**: `/camera/image_raw` 640 × 480 `bgra8` en `camera_optical_frame`, imagen correcta. Necesita la libcamera compilada en la Pi ([abajo](#7-sensores)) |
+| Cámara v1.3 (`robot_sensors.launch.py ultrasonic:=false`) | **Funciona**: `/camera/image_raw` 640 × 480 `bgra8` en `camera_optical_frame`, imagen correcta y derecha con `camera_orientation` 180 (por defecto). Necesita la libcamera compilada en la Pi ([abajo](#7-sensores)) |
 | Pulsos de 500-2500 µs para 180° | `estimado`: falta comprobarlo con el servo real |
