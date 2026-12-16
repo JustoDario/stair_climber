@@ -77,4 +77,7 @@ Sin probar todavía:
 
 ## Robot real
 
-Sin ensayos todavía.
+| Fecha | Ensayo | Resultado | Detalle |
+|---|---|---|---|
+| 2026-12-16 | Cámara v1.3 (OV5647) en la Pi del robot, sin ROS: detección del sensor y fotogramas en bruto (640 × 480, `v4l2-ctl`) | La Pi no la detectaba porque el cable estaba suelto. Conectada (con `dtoverlay ov5647`, sin reiniciar): sensor en el I2C 10-0036 y 8 fotogramas correctos; tras reiniciar se detecta sola. La imagen sale **del revés** (cámara montada boca abajo). El `cam` de la libcamera de Ubuntu (0.2) ve la cámara pero aborta al capturar (`prepareIsp`). Avisos de baja tensión del kernel (50 en una sesión) | [README](../README.md#en-la-raspberry-pi-robot-real) |
+| 2026-12-16 | `camera_ros` 0.8.1 en la Pi: con `ros-jazzy-libcamera` 0.8.0 y con libcamera 0.8.0 compilada en la Pi (solo `rpi/vc4`) | Con `ros-jazzy-libcamera`: firma del IPA no válida, IPA aislado que se cae (`A list of V4L2 controls requires a ControlInfoMap`), sin imágenes. Con la compilada: firma válida, `/camera/image_raw` a 640 × 480 y 22 fps (BGR888, `sensor_mode` 1296:972), imagen derecha con `orientation` 180. Sin probar con `robot_sensors.launch.py` ni con la visión | [README](../README.md#en-la-raspberry-pi-robot-real) |
