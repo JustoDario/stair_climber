@@ -40,7 +40,13 @@ stairclimber_vision:
     climb_trigger_distance: 0.05
     approach_timeout_s: 120.0
     climb_emote: climb_178          # Lab III stairs (178-179 mm risers)
+    # climb_178 takes ~122 s. An emote that ends sooner did not climb (sent right after a gait stop it can end at once):
+    # the step is not counted and the robot approaches the riser again (up to 2 retries).
+    min_climb_duration_s: 30.0
     max_steps: 3
+    # After the first step: only crawl straight and climb again (no heading checks, no sweep on the tread). The climb
+    # emote squares the robot against the riser.
+    straight_after_first_step: true
     # estimado: measured in Gazebo (2026-12-13), including what the gait still moves after the stop command. Measure
     # them again on the real robot.
     forward_speed: 0.0105           # m/s

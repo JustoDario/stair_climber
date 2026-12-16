@@ -322,8 +322,13 @@ simulación; si no da, hay que cambiar el diseño (casters empotrados o piernas 
     cambiar (`floor_contrast`). Sin probar en Gazebo ni con imágenes reales (PR #6).
   - Resultado: 4 de 4 rodean el tubo (centrado, ±8 cm, girado 10°) sin tocarlo y suben el primer peldaño, 120-138 s hasta la
     subida; `stairclimber_simple` hoy: 325 s centrado, 261 s girado y con el tubo a +8 cm lo empuja y falla.
-  - Problema abierto (los dos comportamientos): sobre la huella del 2.º peldaño el robot a veces se desliza hacia atrás al
-    gatear y se atasca o cae (la base queda a ≈ 4 cm del borde tras `climb_178`).
+  - Huella del 2.º peldaño: medir y girar sobre ella hacía que el robot se deslizara y cayera. **Arreglado (2026-12-16,
+    idea de Justo):** `straight_after_first_step` (por defecto) solo avanza recto y manda `climb_178` tras el primer
+    peldaño (el emote cuadra el robot contra la contrahuella). Más `CLIMB_WAIT` (parar 1 s antes del emote) y
+    `min_climb_duration_s` (un emote de < 30 s no cuenta: evitaba un `DONE` falso). De uno en uno: 3 peldaños en 5 de 5
+    (centrado, ±8 cm, girado 10°), antes 4 de 5. Vídeo nuevo `docs/videos/calleja_autonomia_vision_x8.mp4`.
+  - **Lección:** varias simulaciones a la vez (load ≈ 9) hacen fallar la subida también con código que funciona:
+    ensayos de uno en uno.
 - **Robot real: hardware interface y calibración de servos (2026-12-14) [V en PC, dry run]:** xacro con
   `hardware:=gazebo|real`. En real se usa `lsrc_hardware/Pca9685SystemHardware` con `stair_climber_description/config/servos.yaml`
   (500-2500 µs, estimado; cableado y calibración reales del 2026-12-16, ver abajo). En bringup: `robot.launch.py` (robot real) y `servo_calibration.launch.py`
