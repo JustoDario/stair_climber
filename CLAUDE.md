@@ -306,6 +306,18 @@ simulación; si no da, hay que cambiar el diseño (casters empotrados o piernas 
     un barrido de ±20° corrige el rumbo contra la contrahuella.
   - Resultado: sube 3 peldaños en 3 de 3 sin tocar el tubo. Tarda ≈ 4.5 min en rodearlo (pide ≤ 1 min).
   - Vídeo con RViz: `docs/videos/calleja_autonomia_evasion_subida_x8.mp4`.
+- **Visión + autonomía con cámara (2026-12-16) [V en sim]:** `stair_climber_vision` (Erik Aymat, merge del PR #4) publica
+  `/vision/stairs/angle` y `/vision/obstacle/angle` (solo el nodo de detección; el driver de la cámara real es `camera_ros`).
+  Nuevo `stair_climber_manager/stairclimber_vision` (C++), alternativa a `stairclimber_simple`:
+  `autonomy_simulation.launch.py behavior:=vision` o `stairclimber_vision.launch.py`.
+  - En Gazebo el robot reposa morro 12.5° abajo u 11.3° arriba y los ángulos de la visión dependen de eso (15-50° de error
+    con la postura equivocada). Tras avanzar queda morro arriba (6 de 6, no morro abajo como decía el README de la visión).
+    Solución: dos instancias de la visión (`/vision/nose_up/*` con base.height 0.048 / pitch −0.197) y elegir.
+  - Falso obstáculo en la base de la contrahuella vista de frente: se filtra con la posición conocida del tubo.
+  - Resultado: 4 de 4 rodean el tubo (centrado, ±8 cm, girado 10°) sin tocarlo y suben el primer peldaño, 120-138 s hasta la
+    subida; `stairclimber_simple` hoy: 325 s centrado, 261 s girado y con el tubo a +8 cm lo empuja y falla.
+  - Problema abierto (los dos comportamientos): sobre la huella del 2.º peldaño el robot a veces se desliza hacia atrás al
+    gatear y se atasca o cae (la base queda a ≈ 4 cm del borde tras `climb_178`).
 - **Robot real: hardware interface y calibración de servos (2026-12-14) [V en PC, dry run]:** xacro con
   `hardware:=gazebo|real`. En real se usa `lsrc_hardware/Pca9685SystemHardware` con `stair_climber_description/config/servos.yaml`
   (canales 0-5 y 500-2500 µs, estimados). En bringup: `robot.launch.py` (robot real) y `servo_calibration.launch.py`
@@ -313,6 +325,10 @@ simulación; si no da, hay que cambiar el diseño (casters empotrados o piernas 
   `inverted`). Imágenes renderizadas del URDF (`tools/render_calibration_images.py`).
   - Arreglado en `lsrc_hardware`: con ros2_control 4.x sus interfaces de estado de estilo antiguo no se actualizaban
     (`/joint_states` fijo en el valor inicial); ahora usa `get_command`/`set_state`.
+  - La Pi lleva Ubuntu Server (sin escritorio, 1 GB): la GUI se ve con `ssh -X` (recomendado, YAML en la Pi) o se
+    separa con `gui:=false` (Pi) + `robot:=false` (portátil, YAML en el portátil).
+  - Sin la Pi (2026-12-15): `servo_calibration_arduino.launch.py` + sketch `stair_climber_bringup/arduino/calleja_pca9685_slave`
+    (Mega 2560 como esclavo serie de la PCA9685, mismas cuentas que `lsrc_hardware`). PDF: `docs/cableado/arduino_mega_calibracion.pdf`.
   - Pendiente: probar con los servos reales; confirmar los pulsos y el cableado; permisos de tiempo real en la Pi.
 - **Pendiente tras la cabeza nueva:** alineación desde la izquierda (o que la cuadre la autonomía), ≤ 1 min por
   peldaño, regenerar el PDF de contexto con el hardware nuevo.

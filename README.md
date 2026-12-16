@@ -20,7 +20,7 @@ no hay ensayos.
 | Subida (`climb_178`) | Sube los 3 primeros peldaños de la escalera del Lab III (179/178/178 mm) en 5 de 5 pruebas (arrancando recto, girado 5° a la izquierda o 10° a la derecha). Girado 10° a la izquierda no se cuadra contra la contrahuella y cae. **122 s por peldaño** (la prueba pide ≤ 1 min) |
 | Cubo de 25 cm | Plegado cabe (242 × 214 × 125 mm). En reposo de marcha y de pie no cabe (solo aplica en reposo). Falta un emote para plegar/desplegar |
 | Sensores | Cámara v1.3 (intrínsecos del datasheet) y HC-SR04 simulados con los mismos topics que en el robot real (`/camera/*`, `/front_distance`); el HC-SR04 ve la contrahuella y no el suelo. Launch de los sensores reales preparado (`robot_sensors.launch.py`) |
-| Autonomía (evasión y detección de la contrahuella) | `stairclimber_simple` (escenario fijo): rodea un tubo de Ø 10 cm sin tocarlo, encuentra la contrahuella y sube los 3 primeros peldaños en todos los ensayos completos en simulación. Tarda ≈ 4.5 min en rodear el tubo (la prueba pide ≤ 1 min) |
+| Autonomía (evasión y detección de la contrahuella) | Escenario fijo, dos alternativas. `stairclimber_vision` (sonar + cámara): rodea el tubo sin tocarlo y sube el primer peldaño en 4 de 4 ensayos (tubo centrado, desplazado ±8 cm, robot girado 10°), ≈ 2-2.3 min hasta la subida. `stairclimber_simple` (solo sonar): 4.5-5.5 min; con el tubo desplazado lo toca. Ninguno cumple aún el minuto de la prueba. En simulación |
 | Robot real | `robot.launch.py` con el hardware interface del PCA9685 (`lsrc_hardware`) y GUI de calibración de los servos (`servo_calibration.launch.py`), probados en un PC sin servos (`dry_run`). Sin ensayos con el robot montado |
 
 Registro de ensayos: [`docs/ensayos.md`](docs/ensayos.md).
@@ -65,7 +65,7 @@ Resultados y cómo regenerarlos: [`docs/envolvente/`](docs/envolvente/README.md)
 | [`stair_climber_locomotion/`](stair_climber_locomotion/README.md) | Paquete ROS 2: gateo con `legged_servo_robot_control` (configuración, emotes e IK de la pierna) | v0.1 |
 | [`stair_climber_sim_sensors/`](stair_climber_sim_sensors/README.md) | Paquete ROS 2: sensores simulados con los mismos topics que los drivers reales (HC-SR04 → `/front_distance`) | v0.1 |
 | [`stair_climber_sensors/`](stair_climber_sensors/README.md) | Paquete ROS 2: sensores en la Raspberry (HC-SR04 → `/front_distance`, `sensor_msgs/Range`) | v0.1 |
-| [`stair_climber_manager/`](stair_climber_manager/README.md) | Paquete ROS 2: comportamiento de alto nivel (`stairclimber_simple`: esquivar el obstáculo, encontrar la contrahuella y subir) | v0.1 |
+| [`stair_climber_manager/`](stair_climber_manager/README.md) | Paquete ROS 2: comportamiento de alto nivel (esquivar el obstáculo, encontrar la contrahuella y subir): `stairclimber_vision` (sonar + cámara) y `stairclimber_simple` (solo sonar) | v0.2 |
 | [`stair_climber_vision/`](stair_climber_vision/README.md) | Paquete ROS 2: visión con OpenCV (tarea 6). Publica el ángulo respecto a la perpendicular de la escalera (`/vision/stairs/angle`) y el rumbo del obstáculo (`/vision/obstacle/angle`) | v0.1 |
 | `thirdparty.repos` | Dependencias que se compilan desde el código fuente: `legged_servo_robot_control` (gateo y hardware interface de los servos) y `camera_ros` (driver de la cámara) | — |
 | `simulacion/` | Simulación inicial en PyBullet (no es un paquete ROS) | Legacy, se sustituirá por Gazebo |
@@ -118,6 +118,14 @@ MAKEFLAGS=-j1 colcon build --symlink-install --parallel-workers 1
 source install/setup.bash
 ```
 
+Si la compilación se corta con `Killed` o `c++: fatal error: Killed signal`, se ha quedado sin memoria. Añade 2 GB de
+swap una vez y vuelve a compilar:
+
+```bash
+sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+```
+
 **2. Permisos** (después, cerrar sesión y volver a entrar):
 
 - **I2C (PCA9685):** `sudo usermod -aG i2c $USER`. Comprueba que existe `/dev/i2c-1` (`ls /dev/i2c-1`). Si no existe,
@@ -164,8 +172,13 @@ La GUI pone todos los servos a 90° y va servo a servo:
 
 Al final guarda los offsets y sentidos en `servos.yaml`: súbelo al repo, porque es la calibración de **este** robot.
 
-- **Pantalla:** si la Raspberry no tiene pantalla, abre la GUI en el portátil por SSH con X11
-  (`ssh -X <usuario>@<ip-de-la-pi>` y el mismo `ros2 launch`) o por VNC.
+- **Pantalla:** la Raspberry lleva Ubuntu Server, sin escritorio. Conéctate desde el portátil con
+  `ssh -X <usuario>@<ip-de-la-pi>` y lanza ahí el mismo comando: la ventana se abre en el portátil y el YAML se guarda
+  en la Pi. En la Pi hace falta `sudo apt install xauth` una vez. Si X11 por SSH no funciona, se puede lanzar el robot
+  en la Pi (`gui:=false`) y la GUI en el portátil (`robot:=false`).
+- **Sin la Raspberry:** con una Arduino Mega 2560 conectada al portátil por USB, usando
+  `servo_calibration_arduino.launch.py`. Ver el
+  [PDF del montaje con la Mega](docs/cableado/arduino_mega_calibracion.pdf).
 - Pasos con detalle en [`stair_climber_bringup`](stair_climber_bringup/README.md#calibración-de-los-servos-robot-real).
 - Repite la calibración si desmontas un horn o cambias un servo.
 
@@ -249,18 +262,47 @@ Para la escalera de prueba de 150 mm: `x:=0.30 y:=2.0` en el launch y `climb_150
 
 ### 4. Autonomía: esquivar el obstáculo y subir
 
-```bash
-# Terminal 1: escalera del Lab III, robot a 20 cm de la contrahuella, tubo de 10 x 50 cm delante y stairclimber_simple
-ros2 launch stair_climber_bringup autonomy_simulation.launch.py
+Dos comportamientos: `stairclimber_vision` (sonar + cámara, recomendado) y `stairclimber_simple` (solo sonar).
 
-# Terminal 2 (opcional): estado del comportamiento y sensores en RViz
-ros2 topic echo /stairclimber_simple/state
+```bash
+# Terminal 1: escalera del Lab III, robot a 20 cm de la contrahuella, tubo de 10 x 50 cm delante y el comportamiento
+ros2 launch stair_climber_bringup autonomy_simulation.launch.py behavior:=vision   # o behavior:=simple (por defecto)
+
+# Terminal 2 (opcional): estado del comportamiento, lo que ve la cámara y sensores en RViz
+ros2 topic echo /stairclimber_vision/state          # /stairclimber_simple/state con behavior:=simple
+ros2 run rqt_image_view rqt_image_view /vision/debug_image
 rviz2 -d $(ros2 pkg prefix stair_climber_bringup)/share/stair_climber_bringup/rviz/sensors.rviz --ros-args -p use_sim_time:=true
 ```
 
-- Rodea el tubo por la derecha (`avoid_side:=left` para la izquierda) y sube hasta 3 peldaños.
-- Tamaño y posición del tubo: `obstacle_diameter:=` `obstacle_height:=` `obstacle_x:=` `obstacle_y:=`.
+- Lado del rodeo: `avoid_side:=right|left` (y `auto` con `vision`, por defecto: el lado contrario al que esté
+  desplazado el tubo).
+- Tamaño y posición del tubo: `obstacle_diameter:=` `obstacle_height:=` `obstacle_x:=` `obstacle_y:=`; pose del robot:
+  `x:=` `y:=` `yaw:=`.
 - Estados y parámetros en [`stair_climber_manager`](stair_climber_manager/README.md).
+
+#### Autonomía con cámara (`stairclimber_vision`)
+
+![stairclimber_vision: rodea el tubo y sube 3 peldaños](docs/gifs/autonomia_vision.gif)
+
+[Vídeo completo (x8)](docs/videos/calleja_autonomia_vision_x8.mp4): a la izquierda Gazebo, a la derecha lo que ve la
+cámara del robot con las detecciones y el estado del comportamiento. Rodea el tubo sin tocarlo, manda la primera subida
+a los 118 s y sube los 3 peldaños.
+
+Usa, además del HC-SR04, los ángulos que [`stair_climber_vision`](stair_climber_vision/README.md) saca de la cámara:
+el rumbo del tubo (para decidir por qué lado y cuánto rodearlo) y el ángulo de la escalera (para encararse con ella).
+Comparado con `stairclimber_simple` en Gazebo (2026-12-16):
+
+| Caso | `stairclimber_simple` | `stairclimber_vision` |
+|---|---|---|
+| Tubo centrado | 325 s hasta la subida | 127 s |
+| Tubo 8 cm a un lado | Lo toca y se para (probado con el tubo a la izquierda) | 120-137 s, sin tocarlo, por el lado libre (probado a los dos lados) |
+| Robot girado 10° | 261 s | 138 s |
+
+- **Mejora:** ≈ 2-2.5 veces más rápido, sabe dónde está el tubo y llega a la contrahuella con el rumbo corregido.
+- **No resuelve:** el minuto de la prueba (el gateo va a ≈ 1 cm/s) ni el tercer peldaño, donde a veces el robot se
+  desliza hacia atrás sobre la huella con los dos comportamientos.
+- En Gazebo el robot reposa en dos posturas (morro arriba/abajo) que cambian los ángulos de la cámara: por eso lanza
+  dos instancias del nodo de visión. Detalle en [`stair_climber_manager`](stair_climber_manager/README.md).
 
 ### 5. Robot real: calibrar los servos y lanzar
 
@@ -288,10 +330,11 @@ Con el robot en marcha, desde el portátil (misma red y `ROS_DOMAIN_ID`):
 ```bash
 ros2 run teleop_twist_keyboard teleop_twist_keyboard                            # gatear con el teclado
 ros2 action send_goal /stair_climber/execute_emote lsrc_interfaces/action/ExecuteEmote "{emote_name: climb_178}"
-ros2 launch stair_climber_manager stairclimber_simple.launch.py                 # autonomía (prueba 2 + prueba 1)
+ros2 launch stair_climber_manager stairclimber_vision.launch.py                 # autonomía con cámara (prueba 2 + 1)
+ros2 launch stair_climber_manager stairclimber_simple.launch.py                 # autonomía solo con el sonar
 ```
 
-Los parámetros de la autonomía (velocidades de giro y de avance) están medidos en simulación: hay que medirlos de nuevo
+Los parámetros de la autonomía (velocidades de giro y de avance, y las posturas de la cámara) están medidos en simulación: hay que medirlos de nuevo
 en el robot real (ver [`stair_climber_manager`](stair_climber_manager/README.md)).
 
 ### 6. Comprobar el cubo de 25 cm (al cambiar una malla o un límite)

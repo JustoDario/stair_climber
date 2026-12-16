@@ -1,0 +1,61 @@
+# stairclimber_vision (fixed scenario: obstacle in front of the robot, then the stairs). Distances in m.
+# Same values as stairclimber_simple.yaml where the meaning is the same.
+stairclimber_vision:
+  ros__parameters:
+    # auto: go round on the side away from the tube (from its bearing); centred tube: right, as stairclimber_simple
+    # (Justo, 2026-12-13). right / left force a side.
+    avoid_side: auto
+    obstacle_detect_distance: 0.30  # estimado: a sonar echo closer than this = the obstacle
+    # Turning in place needs the tube axis at least this far from base_link (the legs reach 0.185 m to each side).
+    # stairclimber_simple backs off to 0.22 m of sonar range = 0.036 + 0.22 + 0.05 from base_link (tested in Gazebo).
+    spin_clearance: 0.31
+    obstacle_radius: 0.05           # estimado: tube of 10 cm assumed for now (size not confirmed)
+    centred_tolerance: 0.04         # auto side: a tube closer than this to the robot axis counts as centred
+    # Distance to the tube axis when the sonar cannot measure it (tube off its cone): the tube is in the 20 cm gap
+    # between the casters (0.058 from base_link) and the riser: 0.058 + 0.10. Only used for an off-centre tube.
+    obstacle_default_distance: 0.16
+    robot_half_width: 0.185         # crawl pose with the coxa open: 370 mm wide (envelope check, 2026-12-08)
+    lateral_margin: 0.07            # estimado: free space between the obstacle and the legs
+    sensor_x: 0.036                 # HC-SR04 in front of base_link (sensors.urdf.xacro / Gazebo, 2026-12-16)
+    field_of_view_deg: 15.0         # HC-SR04 cone (datasheet)
+    # Vision measurement: the angles are only right with the robot still (stair_climber_vision README). Stop, wait,
+    # then take the median of each angle. The two rest postures are handled with two vision instances (see the README).
+    settle_wait_s: 1.0              # estimado: the gait still moves a little after the stop command
+    sample_s: 1.5
+    min_valid_fraction: 0.6         # fraction of non-NaN samples needed to trust a vision angle
+    heading_tolerance_deg: 3.0      # turn to correct the heading only above this (stairs angle error ~1-2 deg)
+    max_corrections: 3
+    recheck_distance: 0.10          # while going to the riser, stop and check the heading every 10 cm ...
+    recheck_min_range: 0.20         # ... while the riser is farther than this (sonar)
+    # After a climb the base ends ~4 cm from the edge of the tread; turning there got the robot stuck in Gazebo
+    # (2026-12-16). Crawl this much onto the tread first (or until the next riser is tread_stop_distance away).
+    tread_advance: 0.06
+    tread_stop_distance: 0.12
+    # Fallback when the camera does not see the stairs: sonar sweep as in stairclimber_simple.
+    align_sweep_deg: 20.0
+    align_tolerance: 0.005
+    riser_max_range: 0.6
+    # The casters touch the riser when the sensor reads ~1.8 cm. The emote squares the robot against the riser.
+    climb_trigger_distance: 0.05
+    approach_timeout_s: 120.0
+    climb_emote: climb_178          # Lab III stairs (178-179 mm risers)
+    max_steps: 3
+    # estimado: measured in Gazebo (2026-12-13), including what the gait still moves after the stop command. Measure
+    # them again on the real robot.
+    forward_speed: 0.0105           # m/s
+    backward_speed: 0.0123          # m/s (-222 mm / 18 s, new head, stair_climber_locomotion README)
+    spin_rate_dps: 5.0              # deg/s
+    sensor_timeout_s: 0.5           # > 0.5 s without /front_distance = sensor fault: stop
+    vision_timeout_s: 1.0
+    start_delay_s: 3.0
+    emote_action: /stair_climber/execute_emote
+    stairs_angle_topic: /vision/stairs/angle
+    stairs_angle_nose_up_topic: /vision/nose_up/stairs/angle   # second vision instance; empty = not used
+    obstacle_angle_topic: /vision/obstacle/angle
+    obstacle_angle_nose_up_topic: /vision/nose_up/obstacle/angle
+    # After the sidestep, a tube bearing farther than this from where the tube should be is ignored (the vision node
+    # can take the base of a riser seen square on for the obstacle when it does not detect the stairs).
+    tube_match_deg: 20.0
+    # The tube position seen after backing off must agree with one seen at the start within this, or it is ignored
+    # (in Gazebo the bad ones were 5-9 cm off: the base of the riser taken for the tube; good ones < 1 cm).
+    tube_match_distance: 0.04

@@ -1,17 +1,190 @@
 # stair_climber_manager
 
-Comportamiento de alto nivel de Calleja. Por ahora solo un nodo, `stairclimber_simple`, para la **prueba 2** (esquivar
-el obstáculo y detectar la contrahuella) seguida de la **prueba 1** (subir peldaños).
+Comportamiento de alto nivel de Calleja para la **prueba 2** (esquivar el obstáculo y detectar la contrahuella) seguida
+de la **prueba 1** (subir peldaños). Hay dos nodos alternativos:
 
-Supone un **escenario fijo**:
+| Nodo | Sensores | Cuándo usarlo |
+|---|---|---|
+| [`stairclimber_vision`](#stairclimber_vision-sonar--cámara) | HC-SR04 + ángulos de la cámara ([`stair_climber_vision`](../stair_climber_vision/README.md)) | Por defecto si la cámara funciona: rodea el tubo en ≈ 2 min en vez de ≈ 4.5-5.5 min y sabe por qué lado ir |
+| [`stairclimber_simple`](#stairclimber_simple-solo-sonar) | Solo el HC-SR04 | Si la cámara o la visión fallan |
+
+Los dos suponen un **escenario fijo**:
 
 - el robot arranca mirando a la escalera, con los casters a 20 cm de la primera contrahuella;
 - delante tiene un obstáculo (de momento, un tubo de Ø 10 cm y 50 cm de alto, tamaño sin confirmar).
 
-Usa solo el contrato de sensores del robot, así que el mismo nodo vale en simulación y en el robot real:
+Usan solo el contrato de sensores del robot, así que los mismos nodos valen en simulación y en el robot real:
 
-- **sensor:** el HC-SR04 (`/front_distance`);
+- **sensores:** el HC-SR04 (`/front_distance`) y, en `stairclimber_vision`, `/vision/*` (salen de `/camera/image_raw`);
 - **movimiento:** el gateo (`/cmd_vel`) y el emote de subida (`climb_178`).
+
+## stairclimber_vision (sonar + cámara)
+
+![stairclimber_vision: rodea el tubo y sube 3 peldaños](../docs/gifs/autonomia_vision.gif)
+
+[Vídeo completo (x8)](../docs/videos/calleja_autonomia_vision_x8.mp4): `autonomy_simulation.launch.py behavior:=vision` con
+los valores por defecto (tubo de Ø 10 cm centrado, dinámico). A la izquierda, Gazebo; a la derecha, la imagen de
+depuración de la visión (instancia morro abajo), los ángulos de las dos instancias, el estado del nodo y el HC-SR04.
+Rodea el tubo por la derecha sin tocarlo (holgura 0.29 m), manda la primera subida a los 118 s y sube los 3 peldaños
+(`DONE` a los 541 s de simulación).
+
+### Mejora respecto a `stairclimber_simple`
+
+Mismo escenario, Gazebo, 2026-12-16 (tubo dinámico de 0.5 kg para ver si el robot lo toca). Tiempo = tiempo simulado desde que el
+nodo arranca hasta que manda la subida del primer peldaño.
+
+| Caso | `stairclimber_simple` | `stairclimber_vision` |
+|---|---|---|
+| Tubo centrado | 325 s, holgura 0.245 m | 127 s, holgura 0.305 m; en las 3 ejecuciones completas grabadas, 118-126 s |
+| Tubo desplazado 8 cm a la izquierda (`obstacle_y:=0.08`) | **Falla**: el sonar no ve el tubo (ve la contrahuella a 0.23 m), no retrocede, al girar la pierna izquierda empuja el tubo 9.4 cm y se para (`FAILED`) | 120 s, holgura 0.351 m |
+| Tubo desplazado 8 cm a la derecha (`obstacle_y:=-0.08`) | Sin probar | 137 s, holgura 0.345 m (elige rodearlo por la izquierda) |
+| Robot girado 10° a la izquierda (`yaw:=0.1745`) | 261 s, holgura 0.318 m | 138 s, holgura 0.319 m |
+
+- Holgura = distancia lateral mínima de `base_link` al eje del tubo al pasar a su lado (el robot necesita
+  0.185 + 0.05 = 0.235 m para no tocarlo con las piernas).
+- En todos los ensayos de la versión final (4 de 4) el tubo no se movió y el robot subió el primer peldaño.
+- **Es ≈ 2-2.5 veces más rápido**, porque no gira 55-110° tras cada tramo para buscar el tubo con el sonar ni barre
+  ±20° delante de la contrahuella. Sigue lejos del minuto que pide la prueba: el gateo avanza a ≈ 1 cm/s y el
+  recorrido mínimo (retroceder 15 cm, girar 90°, 30 cm al lado, girar 90°, ≈ 40 cm hasta la contrahuella) son ≈ 110 s.
+- **Sabe dónde está el tubo**: elige el lado y la distancia del rodeo, y no lo toca aunque no esté centrado.
+- Llega a la contrahuella con el rumbo corregido por la cámara (error < 3° en la última medida).
+
+### Uso
+
+```bash
+# Simulación completa: Gazebo + escalera del Lab III + tubo + gateo + 2 nodos de visión + stairclimber_vision
+ros2 launch stair_climber_bringup autonomy_simulation.launch.py behavior:=vision
+# Variantes: obstacle_y:=0.08 (tubo desplazado), yaw:=0.17 (robot girado), avoid_side:=right|left|auto
+
+# Solo el comportamiento (+ los nodos de visión), con la simulación ya lanzada (manager:=false)
+ros2 launch stair_climber_manager stairclimber_vision.launch.py use_sim_time:=true
+
+# En el robot real: robot.launch.py (servos + HC-SR04 + camera_ros) en marcha y luego
+ros2 launch stair_climber_manager stairclimber_vision.launch.py
+
+# Ver qué hace y qué ve
+ros2 topic echo /stairclimber_vision/state
+ros2 run rqt_image_view rqt_image_view /vision/debug_image
+```
+
+`stairclimber_vision.launch.py` lanza el nodo y **dos instancias** de `stair_vision_node` (ver abajo). Argumentos:
+`use_sim_time`, `avoid_side` (`auto` por defecto), `vision` (`false` si los nodos de visión ya están lanzados) y
+`nose_up_height` / `nose_up_pitch` (postura morro arriba, estimada en Gazebo).
+
+### El problema de la postura (y por qué hay dos nodos de visión)
+
+Los ángulos de `stair_climber_vision` dependen de la altura y la inclinación de la cámara sobre el suelo, que el nodo
+toma de dos parámetros fijos (`base.height`, `base.pitch`). En Gazebo, con los mismos ángulos de articulación, el
+robot reposa en una de dos posturas: **morro 12.5° abajo** (casters en el suelo) o **11.3° arriba** (casters en el
+aire), y no hay IMU para saber en cuál está.
+
+Hechos medidos en Gazebo (2026-12-16, robot colocado con `set_pose`, gateo, parada y mediana de 1.5 s):
+
+- Con la postura equivocada, el ángulo de la escalera sale **15-50° mal**, a veces con el signo cambiado.
+- Tras avanzar 1.5-5 s, el robot quedó **morro arriba en 6 de 6** pruebas (el README de la visión dice que tras
+  avanzar queda morro abajo). Tras retroceder, unas veces una y otras otra. Un emote corto que hunde y retrasa los pies
+  lo dejó morro abajo en 4 de 8: no hay ninguna maniobra fiable para fijar la postura.
+- Una segunda instancia del nodo de visión configurada para la postura morro arriba (`base.height` 0.048,
+  `base.pitch` −0.197) da el ángulo de la escalera con **< 1.5° de error cuando el robot está morro arriba**, y
+  casi nunca detecta la escalera cuando está morro abajo (y viceversa con la instancia normal).
+
+Por eso `stairclimber_vision` usa las dos instancias (`/vision/...` y `/vision/nose_up/...`):
+
+- **escalera:** si solo una da un valor válido, esa; si las dos, la más cercana al rumbo estimado (cerca de 0° las dos
+  coinciden y lejos de 0° difieren en decenas de grados);
+- **tubo:** cada instancia da una posición candidata. Al arrancar se usa la más cercana al eje del robot (la que pide
+  más desplazamiento lateral). Tras retroceder se vuelve a medir y solo se acepta una candidata que esté a < 4 cm de
+  una de las del principio.
+
+Esto no hace falta si el robot real tiene una sola postura de reposo: entonces basta una instancia con su postura
+medida (`vision:=false` y lanzar `stair_climber_vision` a mano, o `stairs_angle_nose_up_topic: ""`).
+
+### Qué hace
+
+No hay odometría: la pose (x hacia la escalera, y a la izquierda, rumbo) se integra a partir de los comandos con las
+velocidades medidas en Gazebo, y el ángulo de la escalera reinicia el rumbo. Los ángulos de la visión solo se leen
+**parado** (estado `MEASURE`: parar, esperar 1 s y tomar la mediana de 1.5 s).
+
+1. **Mirar** (`MEASURE`): rumbo del tubo (las dos instancias) y distancia del sonar si el tubo está en su cono →
+   posición del tubo. Si no hay tubo, va directo a la escalera.
+2. **Lado y distancia:** con `avoid_side: auto` rodea el tubo por el lado contrario al que está desplazado (centrado,
+   a menos de 4 cm: por la derecha). Desplazamiento = 0.305 m (semiancho 0.185 + margen 0.07 + radio 0.05) menos lo
+   que el tubo ya esté apartado hacia el otro lado. Si ya está apartado lo suficiente, no lo rodea.
+3. **Retroceder** (`BACKOFF`) hasta tener el tubo a 0.31 m de `base_link` (para girar sin que una pierna lo golpee) y
+   volver a mirar.
+4. **Girar 90°, desplazarse y volver a encararse** (`TURN_AWAY`, `SIDESTEP`, `FACE_STAIRS`).
+5. **Comprobar el rumbo** con la escalera (`MEASURE` + `CORRECT`, hasta 3 correcciones si el error supera 3°). Si la
+   cámara ve todavía el tubo donde debería estar, el desplazamiento no bastó: otro desplazamiento lateral. Un rumbo de
+   tubo a más de 20° de donde debería estar se ignora (ver "Limitaciones").
+6. **Ir a la contrahuella** (`APPROACH`) parando cada 10 cm a comprobar el rumbo, hasta que el sonar lee < 5 cm, y
+   mandar `climb_178` (`CLIMB`).
+7. **En cada huella** (`ON_TREAD`): avanzar 6 cm (o hasta tener la contrahuella a 12 cm), mirar la escalera, corregir
+   el rumbo una vez como mucho e ir a la contrahuella sin paradas. Si la cámara no ve la escalera (pasa a menudo sobre
+   la huella), hace el barrido de ±20° con el sonar de `stairclimber_simple` (`ALIGN_*`).
+
+| Estado | Qué hace | Sale cuando |
+|---|---|---|
+| `WAIT_START` | Espera a `/front_distance`, al servidor de emotes y `start_delay_s` | Todo listo (sin visión avisa y sigue solo con el sonar) |
+| `MEASURE` | Parado: muestrea la visión y el sonar | Muestras tomadas: decide según para qué medía (salida, tubo o rumbo) |
+| `BACKOFF` | Retrocede lo calculado | Distancia recorrida |
+| `TURN_AWAY` | Gira 90° hacia el lado elegido | Giro completado. Falla si hay algo a ese lado |
+| `SIDESTEP` | Avanza el desplazamiento lateral calculado | Distancia recorrida |
+| `FACE_STAIRS` | Vuelve a mirar a la escalera | Giro completado |
+| `CORRECT` | Gira lo que dice el ángulo de la escalera | Giro completado: vuelve a medir |
+| `APPROACH` | Avanza hacia la contrahuella | Eco < 5 cm: `CLIMB`. En el suelo, cada 10 cm: `MEASURE` |
+| `ALIGN_START` / `ALIGN_SWEEP` / `ALIGN_RETURN` | Respaldo sin cámara: barrido de ±20° con el sonar | Encarado |
+| `CLIMB` | Emote `climb_178` | Fin del emote: `ON_TREAD`, o `DONE` tras `max_steps` |
+| `ON_TREAD` | Avanza sobre la huella | 6 cm o contrahuella a 12 cm |
+| `DONE` / `FAILED` | Robot parado. El motivo se publica en `~/state` | — |
+
+### Topics y parámetros
+
+| Topic | Tipo | Dirección |
+|---|---|---|
+| `/front_distance` | `sensor_msgs/Range` | Entrada: HC-SR04 |
+| `/vision/stairs/angle`, `/vision/obstacle/angle` | `std_msgs/Float64` | Entrada: `stair_vision_node` (postura morro abajo) |
+| `/vision/nose_up/stairs/angle`, `/vision/nose_up/obstacle/angle` | `std_msgs/Float64` | Entrada: `stair_vision_node_nose_up` |
+| `/cmd_vel` | `geometry_msgs/Twist` | Salida: el gateo |
+| `/stair_climber/execute_emote` | `lsrc_interfaces/action/ExecuteEmote` | Cliente: `climb_178` |
+| `/stairclimber_vision/state` | `std_msgs/String` (transient local) | Salida: `ESTADO: motivo` |
+
+Parámetros en [`config/stairclimber_vision.yaml`](config/stairclimber_vision.yaml), cada uno con su origen. Los que
+comparte con `stairclimber_simple` tienen el mismo valor. Los propios:
+
+| Parámetro | Valor | Notas |
+|---|---|---|
+| `avoid_side` | `auto` | `auto`, `right` o `left` |
+| `spin_clearance` | 0.31 m | Distancia del tubo a `base_link` para girar sin tocarlo (la de `stairclimber_simple`) |
+| `obstacle_default_distance` | 0.16 m | Distancia al tubo si el sonar no lo ve (en medio de los 20 cm libres) |
+| `settle_wait_s`, `sample_s` | 1.0 s, 1.5 s | Espera tras parar y duración de cada medida |
+| `heading_tolerance_deg`, `max_corrections` | 3°, 3 | Corrección del rumbo |
+| `recheck_distance`, `recheck_min_range` | 0.10 m, 0.20 m | Paradas a comprobar el rumbo (solo en el suelo) |
+| `tread_advance`, `tread_stop_distance` | 0.06 m, 0.12 m | Avance sobre la huella tras cada subida |
+| `tube_match_deg`, `tube_match_distance` | 20°, 0.04 m | Filtros contra falsos tubos |
+| `backward_speed` | 0.0123 m/s | Medida en Gazebo (README de `stair_climber_locomotion`). **Medir en el robot real** |
+
+### Limitaciones y ensayos fallidos
+
+- **Tercer peldaño (también con `stairclimber_simple`).** Sobre la huella del segundo peldaño, en 2 de 3 ensayos con
+  visión (versiones anteriores, que paraban a girar sobre la huella) y en el único de hoy con `stairclimber_simple`, el
+  robot gateaba hacia delante pero se deslizaba hacia atrás hasta el borde: se quedó atascado o cayó al suelo. Tras
+  cada subida la base queda a solo ≈ 4 cm del borde de la huella. Con la versión final (sin paradas sobre la huella)
+con el robot subiendo 3 peldaños: 4 ejecuciones completas, en 3 sube los 3 peldaños (la del vídeo, otra grabada y
+  una sin grabar con la versión anterior del filtro del tubo). En la cuarta sube 2 y en la tercera subida cae hacia atrás hasta la primera huella. El nodo acaba
+  igualmente en `DONE` (el emote termina sin error y, sin IMU, no sabe que ha caído).
+- **Falsos tubos.** Cuando el nodo de visión no detecta la escalera y ve la contrahuella de frente, a veces toma su
+  base por el obstáculo (rumbos de −7° a +17°). Se filtran comparando con la posición conocida del tubo (`tube_match_*`).
+  Conviene comentarlo con el autor de `stair_climber_vision`.
+- **Sobre la huella** la cámara casi nunca ve la escalera (la siguiente contrahuella está a 8-20 cm): ahí se usa el
+  barrido del sonar.
+- Correcciones pequeñas del rumbo (3-4°) a veces casi no giran el robot (el gait tarda en arrancar); por eso se repite
+  la medida hasta 3 veces.
+- **Robot real (sin probar):** hay que medir sus posturas de reposo (¿también dos?), las velocidades de gateo y giro,
+  y comprobar que la Pi 3B mueve los dos nodos de visión (o bajar `processing.every_n`).
+
+
+
+## stairclimber_simple (solo sonar)
 
 ![Evasión del tubo y subida de 3 peldaños](../docs/gifs/autonomia_evasion_subida.gif)
 
@@ -21,11 +194,11 @@ Usa solo el contrato de sensores del robot, así que el mismo nodo vale en simul
 - **Izquierda:** la cámara en RViz.
 - **Derecha:** el modelo y el cono del HC-SR04 en RViz (`base_link` fijo).
 
-## Uso
+### Uso
 
 ```bash
 # Simulación completa: Gazebo + escalera del Lab III + tubo + gateo + stairclimber_simple
-ros2 launch stair_climber_bringup autonomy_simulation.launch.py
+ros2 launch stair_climber_bringup autonomy_simulation.launch.py   # behavior:=simple por defecto
 
 # Solo el comportamiento, con la simulación ya lanzada
 ros2 launch stair_climber_manager stairclimber_simple.launch.py use_sim_time:=true avoid_side:=right
@@ -46,12 +219,13 @@ Argumentos de `autonomy_simulation.launch.py`:
 | `obstacle_x` | `0.40` | Posición del tubo: centrado en los 20 cm libres |
 | `obstacle_y` | `0.0` | Posición lateral del tubo |
 | `obstacle_static` | `true` | Con `false`, el tubo pesa 0.5 kg y se mueve si el robot lo toca (sirve para comprobar la holgura) |
-| `avoid_side` | `right` | Lado por el que rodea el tubo: `right` o `left` |
+| `behavior` | `simple` | `simple` (`stairclimber_simple`) o `vision` (`stairclimber_vision` + los dos nodos de visión) |
+| `avoid_side` | vacío | Lado por el que rodea el tubo: `right`, `left` o (solo `vision`) `auto`. Vacío: el de cada nodo (`right` / `auto`) |
 | `manager` | `true` | Con `false` no lanza el comportamiento |
 | `gui` | `true` | Ventana de Gazebo |
 | `x`, `y`, `yaw` | `0.242`, `0`, `0` | Pose inicial del robot |
 
-## Qué hace
+### Qué hace
 
 No hay odometría. El rumbo se estima integrando los giros mandados a la velocidad medida (`spin_rate_dps`) y las
 distancias a partir de la velocidad de gateo (`forward_speed`). El HC-SR04 corrige las dos estimaciones:
@@ -82,12 +256,12 @@ distancias a partir de la velocidad de gateo (`forward_speed`). El HC-SR04 corri
 | `CLIMB` | Manda el emote `climb_178`. El emote hace la aproximación final, se cuadra contra la pared y sube | Fin del emote: vuelve a `ALIGN_START` para el siguiente peldaño |
 | `DONE` / `FAILED` | Robot parado. El motivo se publica en `~/state` | — |
 
-### Por qué empieza la subida a 5 cm y no a 2 cm
+#### Por qué empieza la subida a 5 cm y no a 2 cm
 
 - El HC-SR04 no mide por debajo de 2 cm (`-inf`). Los casters tocan la contrahuella cuando el sensor lee ≈ 1.8 cm.
 - El emote ya hace la aproximación final y se cuadra contra la pared, así que basta con lanzarlo a unos centímetros.
 
-## Topics y parámetros
+### Topics y parámetros
 
 | Topic | Tipo | Dirección |
 |---|---|---|
@@ -101,7 +275,7 @@ distancias a partir de la velocidad de gateo (`forward_speed`). El HC-SR04 corri
 - `forward_speed` (0.0105 m/s) y `spin_rate_dps` (5.0°/s) se midieron en Gazebo, incluido lo que el gait sigue
   moviéndose después de parar. **Hay que medirlos otra vez en el robot real.**
 
-## Resultados en simulación (2026-12-13)
+### Resultados en simulación (2026-12-13)
 
 **Hechos verificados en Gazebo:**
 
@@ -133,7 +307,7 @@ distancias a partir de la velocidad de gateo (`forward_speed`). El HC-SR04 corri
    - necesitó 3 desplazamientos laterales;
    - llegó a la escalera girado ≈ 20° (aun así subió 2 peldaños).
 
-## Pendiente
+### Pendiente
 
 - Medir en el robot real `forward_speed`, `spin_rate_dps` y el ángulo máximo de incidencia al que el HC-SR04 ve la
   pared (`look_min_yaw_deg`).

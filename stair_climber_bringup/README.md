@@ -19,10 +19,11 @@ ros2 launch stair_climber_bringup simulation.launch.py
 # locomotion:=false (only Gazebo and the controllers, e.g. to send trajectories by hand)
 # sensors:=false (do not start the simulated HC-SR04 node, stair_climber_sim_sensors)
 
-# Test 2 + test 1 (autonomy): Lab III stairs + tube of 10 x 50 cm in front of the robot + stairclimber_simple
-# (stair_climber_manager). Args: obstacle_diameter:= obstacle_height:= obstacle_x:= obstacle_y:=
-# obstacle_static:=false (0.5 kg tube that moves if touched) avoid_side:=right|left manager:=false gui:=false
-ros2 launch stair_climber_bringup autonomy_simulation.launch.py
+# Test 2 + test 1 (autonomy): Lab III stairs + tube of 10 x 50 cm in front of the robot + the behaviour of
+# stair_climber_manager: behavior:=simple (stairclimber_simple, sonar only, default) or behavior:=vision
+# (stairclimber_vision + 2 stair_vision_node). Args: obstacle_diameter:= obstacle_height:= obstacle_x:= obstacle_y:=
+# obstacle_static:=false (0.5 kg tube that moves if touched) avoid_side:=right|left|auto manager:=false gui:=false
+ros2 launch stair_climber_bringup autonomy_simulation.launch.py behavior:=vision
 
 # Real robot (Raspberry Pi): ros2_control with the PCA9685 servos + controllers + crawl + sensors.
 # dry_run:=true (no I2C, to test on a PC)  locomotion:=false  sensors:=false  servo_config:=<yaml>
@@ -55,13 +56,15 @@ ros2 action send_goal /legs_controller/follow_joint_trajectory control_msgs/acti
 | Archivo | Descripción |
 |---------|-------------|
 | `launch/simulation.launch.py` | Incluye `robot_gazebo`, `robot_controllers` y (si `locomotion:=true`, por defecto) el gateo de `stair_climber_locomotion`. Los spawners esperan (hasta 60 s) al `controller_manager` |
-| `launch/autonomy_simulation.launch.py` | Escenario de la prueba 2: incluye `simulation.launch.py` con el robot a 20 cm de la primera contrahuella, crea el obstáculo (tubo de `obstacle_diameter` × `obstacle_height`, por defecto 0.10 × 0.50 m, tamaño sin confirmar, centrado en x = 0.40) y lanza `stairclimber_simple` de [`stair_climber_manager`](../stair_climber_manager/README.md) |
+| `launch/autonomy_simulation.launch.py` | Escenario de la prueba 2: incluye `simulation.launch.py` con el robot a 20 cm de la primera contrahuella, crea el obstáculo (tubo de `obstacle_diameter` × `obstacle_height`, por defecto 0.10 × 0.50 m, tamaño sin confirmar, centrado en x = 0.40) y lanza el comportamiento de [`stair_climber_manager`](../stair_climber_manager/README.md): `behavior:=simple` (`stairclimber_simple`, por defecto) o `behavior:=vision` (`stairclimber_vision` con los nodos de visión) |
 | `rviz/sensors.rviz` | RViz con el modelo, el cono del HC-SR04 (`/front_distance`) y la imagen de la cámara: `rviz2 -d $(ros2 pkg prefix stair_climber_bringup)/share/stair_climber_bringup/rviz/sensors.rviz --ros-args -p use_sim_time:=true` |
 | `launch/robot_gazebo.launch.py` | Gazebo (servidor y GUI opcional), `robot_state_publisher`, spawn del robot, bridge y RViz opcional |
 | `launch/robot_controllers.launch.py` | Spawners de `joint_state_broadcaster` y `legs_controller` |
 | `config/stair_climber_bridge.yaml` | Bridge Gazebo → ROS: `/clock`, la cámara (`/camera/image_raw`, `/camera/camera_info`) y la rejilla de rayos del HC-SR04 (`/ultrasonic/sim_points`, interna: la usa `hc_sr04_sim`). Los sensores son *lazy*: Gazebo solo renderiza la cámara si alguien se suscribe |
 | `launch/robot.launch.py` | **Robot real:** `robot_state_publisher` con `hardware:=real`, `ros2_control_node` con `lsrc_hardware/Pca9685SystemHardware`, `joint_state_broadcaster` + `legs_controller` (o `controller:=legs_position_controller`), el gateo (`locomotion:=`) y los sensores (`sensors:=`). Argumentos: `dry_run:=` `servo_config:=` `calibration_mode:=` |
-| `launch/servo_calibration.launch.py` | **Robot real:** `robot.launch.py` en modo calibración (sin offsets, todos los servos a 90°, `legs_position_controller`) + la GUI `servo_calibration`. Argumentos: `dry_run:=` `servo_config:=` |
+| `launch/servo_calibration.launch.py` | **Robot real:** `robot.launch.py` en modo calibración (sin offsets, todos los servos a 90°, `legs_position_controller`) + la GUI `servo_calibration`. Argumentos: `dry_run:=` `servo_config:=`, y `robot:=false` / `gui:=false` para lanzar la GUI y el robot en ordenadores distintos |
+| `launch/servo_calibration_arduino.launch.py` | **Sin la Raspberry:** solo la GUI, que manda los pulsos por USB serie a una Arduino Mega con `calleja_pca9685_slave`. Argumentos: `port:=` (por defecto `/dev/ttyUSB0`) y `servo_config:=` |
+| `arduino/calleja_pca9685_slave/` | Sketch para la Arduino Mega 2560: esclavo serie que maneja la PCA9685 por I2C igual que `lsrc_hardware` |
 | `src/servo_calibration.cpp` | GUI de calibración (C++, Qt5): montaje, sentido de giro, offset y recorrido de cada servo; escribe `offset_rad` e `inverted` en `servo_config` |
 | `calibration/images/` | Imágenes de la GUI (renders del URDF) y `poses.yaml` (ángulos de cada imagen, los que manda la GUI). Se regeneran con `tools/render_calibration_images.py` al cambiar una malla, un origen o un límite |
 | `launch/robot_sensors.launch.py` | **Robot real:** driver de la cámara (`camera_ros`, 640 × 480, modo del sensor `1296:972` para el campo de visión completo, `frame_id` `camera_optical_frame`) y del HC-SR04 (`stair_climber_sensors`). Mismos topics que la simulación. Argumentos: `camera:=` `ultrasonic:=` `camera_info_url:=`. Necesita `camera_ros` y `stair_climber_sensors` en la Raspberry |
@@ -72,19 +75,94 @@ ros2 action send_goal /legs_controller/follow_joint_trajectory control_msgs/acti
 ## Calibración de los servos (robot real)
 
 Sirve para montar los horns y para que el bajo nivel sepa el sentido y el offset de cada servo. Así, el ángulo de cada
-joint en el robot real es el mismo que en el URDF y en la simulación. Corre en la Raspberry, con pantalla o VNC:
+joint en el robot real es el mismo que en el URDF y en la simulación.
+
+La Raspberry lleva **Ubuntu Server, sin escritorio** (con 1 GB de RAM no da para el de escritorio). La GUI no necesita
+un escritorio en la Pi: basta con que su ventana se vea en otro ordenador. Hay dos formas.
+
+**A) Recomendada: todo en la Pi, la ventana en el portátil por SSH (X11 forwarding).** Solo necesita SSH, el YAML se
+guarda directamente en la Pi y no depende de que ROS 2 se descubra por la red:
 
 ```bash
+# En el portátil (Ubuntu; en Windows, MobaXterm hace lo mismo)
+ssh -X <usuario>@<ip-de-la-pi>
+# Ya dentro de la Pi
+source ~/calleja_ws/install/setup.bash
 ros2 launch stair_climber_bringup servo_calibration.launch.py
-# En un PC, sin servos (solo para probar la GUI): dry_run:=true servo_config:=/tmp/servos.yaml
 ```
+
+Requisitos en la Pi, una sola vez: `sudo apt install xauth`, y `X11Forwarding yes` en `/etc/ssh/sshd_config`. En
+Ubuntu viene así por defecto; si se cambia, hay que reiniciar con `sudo systemctl restart ssh`. Las librerías de Qt
+las instala `rosdep`; no hace falta instalar ningún escritorio. Para comprobarlo: con `ssh -X`, `echo $DISPLAY` tiene
+que mostrar algo como `localhost:10.0`.
+
+**B) Alternativa: el robot en la Pi y la GUI en el portátil, por ROS 2.** Para cuando X11 por SSH no funcione o vaya
+lento. El portátil tiene que tener el workspace compilado (la GUI es del mismo paquete):
+
+```bash
+# En la Pi (por SSH normal)
+ros2 launch stair_climber_bringup servo_calibration.launch.py gui:=false
+# En el portátil
+ros2 launch stair_climber_bringup servo_calibration.launch.py robot:=false
+```
+
+- Los dos tienen que estar en la misma red, con el mismo `ROS_DOMAIN_ID` y sin `ROS_LOCALHOST_ONLY=1`.
+- Las redes de la universidad (eduroam) suelen bloquear el descubrimiento de ROS 2: en ese caso, usad el hotspot de
+  un móvil.
+- Arriba de la GUI se ve **● Conectado al robot** en verde o **● SIN CONEXIÓN** en rojo.
+- **El YAML se guarda en el portátil.** Para que la Pi lo use, haz commit y push en el portátil y `git pull` en la
+  Pi, o cópialo con `scp`.
+
+Si se lanza la GUI sin pantalla (por ejemplo, por SSH sin `-X`), se cierra con un mensaje que explica estas dos
+opciones. El hardware sigue en marcha.
+
+Para probar la GUI en un PC sin servos: `dry_run:=true servo_config:=/tmp/servos.yaml`.
+
+**C) Sin la Raspberry: con una Arduino Mega 2560 conectada al portátil por USB.** Sirve para montar y calibrar los
+servos aunque la Pi no esté a mano. No usa ROS en el lado del robot:
+
+```
+portátil (GUI) --USB serie--> Arduino Mega (calleja_pca9685_slave) --I2C--> PCA9685 --> servos
+```
+
+1. **Flashear la Mega, una vez.** Abre `arduino/calleja_pca9685_slave/calleja_pca9685_slave.ino` con el Arduino IDE
+   (`./arduino-ide_<versión>.AppImage --no-sandbox`), elige la placa "Arduino Mega or Mega 2560" y el puerto
+   (`/dev/ttyUSB0` en los clones con CH340, `/dev/ttyACM0` en las originales), y pulsa Upload. No necesita librerías:
+   solo `Wire.h`.
+2. **Cablear:** 5V→VCC, GND→GND, pin 20→SDA y pin 21→SCL de la PCA9685. Los servos, en los canales 0-5, y su
+   potencia por el bornero V+/GND desde el UBEC o una fuente de 5-6 V, nunca desde la Mega. PDF con el esquema, los
+   canales y el paso a paso: [`docs/cableado/arduino_mega_calibracion.pdf`](../docs/cableado/arduino_mega_calibracion.pdf).
+3. **Lanzar la GUI** (cierra antes el monitor serie del IDE):
+
+   ```bash
+   ros2 launch stair_climber_bringup servo_calibration_arduino.launch.py port:=/dev/ttyUSB0
+   ```
+
+   Arriba aparece en verde **Arduino ... y PCA9685 conectadas**. Si sale en rojo, el mensaje dice qué revisar: el
+   puerto, el sketch o el I2C. Al abrir el puerto la Mega se reinicia; unos 2 s después, todos los servos van a 90°.
+
+**Protocolo serie** (115200 baudios, una orden por línea):
+
+- `P` → `OK <1|0>` (1 = la PCA9685 responde);
+- `S <canal> <µs>` fija el pulso de un canal (0 = salida apagada);
+- `X` apaga todas las salidas.
+
+Al arrancar, la Mega escribe `READY calleja_pca9685_slave 1 <1|0>` y deja todas las salidas apagadas: ningún servo se
+mueve hasta que la GUI manda algo.
+
+**La calibración sirve después en la Raspberry:**
+
+- el sketch configura la PCA9685 y convierte µs en cuentas exactamente igual que `lsrc_hardware`;
+- la GUI convierte ángulos en µs con los `min/max_pulse_us` y `range_rad` del YAML, como `lsrc_hardware` en modo
+  calibración.
+
+Con la misma placa PCA9685 y los mismos servos, los pulsos son idénticos. **El YAML se guarda en el portátil:** súbelo
+al repo.
 
 **Antes de empezar:**
 
 - Prepara la Raspberry (permisos de I2C, cableado): ver "Instalación → En la Raspberry Pi" en el README raíz.
 - Pon el robot sobre un soporte, con las piernas en el aire. Los servos se mueven solos.
-- Si la Raspberry no tiene pantalla, abre la GUI en el portátil con `ssh -X <usuario>@<ip-de-la-pi>` (el launch corre
-  en la Raspberry y la ventana sale en el portátil) o por VNC.
 
 Al arrancar, todos los servos van a 90°. La GUI recorre los 6 servos en orden (cadera, fémur y tibia, izquierda y
 luego derecha) y muestra el canal del PCA9685 de cada uno. Cada servo pasa por 4 pasos:
@@ -95,7 +173,8 @@ luego derecha) y muestra el canal del PCA9685 de cada uno. Cada servo pasa por 4
    marcado como `inverted`.
 3. **Ajuste fino.** Con los botones ±0.5° / ±2°, deja la pieza exactamente a 90°. La corrección es el `offset_rad`.
    Si pasa de 10°, mejor recolocar el horn un diente.
-4. **Recorrido.** Ya con la calibración aplicada, el joint va despacio entre sus límites del URDF (5° por dentro) y
+4. **Recorrido.** Ya con la calibración aplicada, el joint va despacio hasta sus límites del URDF, exactamente (sin margen; con
+   `--limit-margin-deg` al regenerar las imágenes se puede dejar un margen), y
    vuelve a 90°. Comprueba que llega a las dos posiciones de la imagen sin chocar.
 
 Detalles de la GUI:
@@ -129,6 +208,17 @@ python3 src/stair_climber/stair_climber_bringup/tools/render_calibration_images.
   - las caderas ya calibradas se quedan en su 90°;
   - PARAR congela la posición;
   - el YAML se escribe con los valores correctos.
+- Modo separado (`gui:=false` y `robot:=false`, en dos launch distintos del mismo PC): la GUI muestra SIN CONEXIÓN
+  hasta que arranca el robot, luego Conectado, y el barrido llega al hardware (cadera 1.571 → 2.003 rad). Sin
+  `DISPLAY`, la GUI sale con el mensaje de ayuda. **Sin probar:** `ssh -X` hasta una Raspberry real y el modo
+  separado entre dos ordenadores.
+- Modo Arduino (2026-12-15, con una Arduino simulada en un pseudo-terminal que contesta como el sketch):
+  - no se manda nada hasta el `READY` de la Mega; después, los 6 canales a 1500 µs (90°);
+  - el barrido de la cadera izquierda va de 1500 a 1775 µs (90° → 114.8°) por el canal 0;
+  - el indicador pasa a verde con `OK 1`; al desconectar la Arduino sale en rojo "NO SE PUEDE ABRIR".
+- El sketch compila para la Mega 2560 con `arduino-cli` 1.2.0 y `arduino:avr` 1.8.7: 8366 bytes de flash (3 %) y 456
+  bytes de RAM (5 %).
+- **Sin probar** con la Mega y la PCA9685 reales.
 - `robot.launch.py dry_run:=true`: los controladores se activan y `/cmd_vel` mueve las articulaciones con el gateo.
 
 **Pendiente:**

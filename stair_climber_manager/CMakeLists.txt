@@ -19,7 +19,13 @@ target_compile_features(stairclimber_simple PUBLIC cxx_std_17)
 target_link_libraries(stairclimber_simple rclcpp::rclcpp rclcpp_action::rclcpp_action
   ${geometry_msgs_TARGETS} ${lsrc_interfaces_TARGETS} ${sensor_msgs_TARGETS} ${std_msgs_TARGETS})
 
-install(TARGETS stairclimber_simple RUNTIME DESTINATION lib/${PROJECT_NAME})
+# Alternative with the camera angles of stair_climber_vision (std_msgs/Float64 topics, no build dependency).
+add_executable(stairclimber_vision src/stairclimber_vision.cpp)
+target_compile_features(stairclimber_vision PUBLIC cxx_std_17)
+target_link_libraries(stairclimber_vision rclcpp::rclcpp rclcpp_action::rclcpp_action
+  ${geometry_msgs_TARGETS} ${lsrc_interfaces_TARGETS} ${sensor_msgs_TARGETS} ${std_msgs_TARGETS})
+
+install(TARGETS stairclimber_simple stairclimber_vision RUNTIME DESTINATION lib/${PROJECT_NAME})
 install(DIRECTORY config launch DESTINATION share/${PROJECT_NAME})
 
 ament_package()
