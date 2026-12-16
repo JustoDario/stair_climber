@@ -33,9 +33,10 @@ Pasos para reproducirlo: [`docs/robot_real/`](docs/robot_real/README.md).
 
 <img src="docs/gifs/robot_real_gateo.gif" alt="Calleja gateando con teleop en el robot real" width="216">
 
-GIF a x4 con los 4 vídeos seguidos; los vídeos a velocidad real están en [`docs/videos/`](docs/videos/README.md#robot-real)
-([1](docs/videos/calleja_real_gateo_1.mp4), [2](docs/videos/calleja_real_gateo_2.mp4),
-[3](docs/videos/calleja_real_gateo_3.mp4), [4](docs/videos/calleja_real_gateo_4.mp4)).
+GIF a x4 con los 4 vídeos seguidos: retroceder, avanzar, girar a la derecha y girar a la izquierda. Vídeos a velocidad
+real ([`docs/videos/`](docs/videos/README.md#robot-real)): [retroceder](docs/videos/calleja_real_gateo_1.mp4),
+[avanzar](docs/videos/calleja_real_gateo_2.mp4), [girar a la derecha](docs/videos/calleja_real_gateo_3.mp4) y
+[girar a la izquierda](docs/videos/calleja_real_gateo_4.mp4).
 
 ### Subida de la escalera del Lab III y showcase de movimientos
 

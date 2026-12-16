@@ -2,7 +2,7 @@
 
 <img src="../gifs/robot_real_gateo.gif" alt="Calleja gateando con teleop en el robot real" width="216">
 
-Primer gateo del robot montado (2026-12-16, GIF a x4; vídeos en [`docs/videos/`](../videos/README.md#robot-real)).
+Primer gateo del robot montado (2026-12-16, GIF a x4: retroceder, avanzar, girar a la derecha y a la izquierda; vídeos en [`docs/videos/`](../videos/README.md#robot-real)).
 
 Guía paso a paso para poner en marcha Calleja con los servos reales. Los pasos van **en orden**: hasta que los
 servos no están calibrados, el robot no debe arrancar con la locomoción.
