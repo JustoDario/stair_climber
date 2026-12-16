@@ -131,7 +131,11 @@ Lanza `robot_state_publisher`, `ros2_control` con la PCA9685 (`lsrc_hardware`), 
 `legs_controller` y la locomoción (`lsrc_mov_control` con la configuración de `stair_climber_locomotion`).
 
 - `sensors:=false` no arranca la cámara ni el HC-SR04: así el gateo se prueba aunque los sensores aún no estén
-  listos. Con los sensores, sin ese argumento.
+  listos. Con los sensores, sin ese argumento, y antes del `ros2 launch`: `source ~/libcamera_ws/setup.bash` (la
+  libcamera compilada en la Pi con
+  [`build_libcamera_pi.sh`](../../stair_climber_bringup/tools/build_libcamera_pi.sh), paso 1b del
+  [README principal](../../README.md#en-la-raspberry-pi-robot-real); con la de ROS la cámara no da imágenes). La
+  imagen se gira 180° en el sensor (`camera_orientation`), porque la cámara va boca abajo.
 - Para comprobar el launch en un PC sin servos: `dry_run:=true`.
 - Al activarse el driver, el log dice `Activated: 6 servos on 1 board(s)` y los dos spawners terminan con
   `Configured and activated`.
@@ -182,5 +186,6 @@ stamp 0, así que el controlador las ejecuta al recibirlas y una diferencia de r
 | Calibración de los 6 servos | **Hecha** con el robot montado (ver [`docs/ensayos.md`](../ensayos.md)) |
 | Descubrimiento ROS 2 portátil ↔ Pi | Multicast **falla** en el taller; `ROS_STATIC_PEERS` por Tailscale **funciona** |
 | Gateo con los servos reales | **Pendiente de probar.** Los parámetros del gait están medidos en Gazebo |
-| Cámara y HC-SR04 en el robot | Pendiente (`robot_sensors.launch.py`) |
+| Cámara en la Pi | **Verificado** con `camera_ros` y la libcamera compilada en la Pi: `/camera/image_raw` 640 × 480 a ≈ 30 Hz, imagen derecha con `orientation` 180. Falta con `robot_sensors.launch.py` y la visión |
+| HC-SR04 en el robot | Pendiente (`robot_sensors.launch.py`) |
 | Pulsos de 500-2500 µs para 180° | `estimado`: falta comprobarlo con el servo real |
