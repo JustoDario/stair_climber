@@ -19,7 +19,7 @@ ros2 launch stair_climber_bringup simulation.launch.py
 # locomotion:=false (only Gazebo and the controllers, e.g. to send trajectories by hand)
 # sensors:=false (do not start the simulated HC-SR04 node, stair_climber_sim_sensors)
 
-# Test 2 + test 1 (autonomy): Lab III stairs + tube of 10 x 50 cm in front of the robot + the behaviour of
+# Test 2 + test 1 (autonomy): Lab III stairs + grey tube of 11 x 50 cm in front of the robot + the behaviour of
 # stair_climber_manager: behavior:=simple (stairclimber_simple, sonar only, default) or behavior:=vision
 # (stairclimber_vision + 2 stair_vision_node). Args: obstacle_diameter:= obstacle_height:= obstacle_x:= obstacle_y:=
 # obstacle_static:=false (0.5 kg tube that moves if touched) avoid_side:=right|left|auto manager:=false gui:=false
@@ -56,7 +56,7 @@ ros2 action send_goal /legs_controller/follow_joint_trajectory control_msgs/acti
 | Archivo | Descripción |
 |---------|-------------|
 | `launch/simulation.launch.py` | Incluye `robot_gazebo`, `robot_controllers` y (si `locomotion:=true`, por defecto) el gateo de `stair_climber_locomotion`. Los spawners esperan (hasta 60 s) al `controller_manager` |
-| `launch/autonomy_simulation.launch.py` | Escenario de la prueba 2: incluye `simulation.launch.py` con el robot a 20 cm de la primera contrahuella, crea el obstáculo (tubo de `obstacle_diameter` × `obstacle_height`, por defecto 0.10 × 0.50 m, tamaño sin confirmar, centrado en x = 0.40) y lanza el comportamiento de [`stair_climber_manager`](../stair_climber_manager/README.md): `behavior:=simple` (`stairclimber_simple`, por defecto) o `behavior:=vision` (`stairclimber_vision` con los nodos de visión) |
+| `launch/autonomy_simulation.launch.py` | Escenario de la prueba 2: incluye `simulation.launch.py` con el robot a 20 cm de la primera contrahuella, crea el obstáculo (tubo gris de `obstacle_diameter` × `obstacle_height`, por defecto 0.11 × 0.50 m: diámetro del equipo (2026-12-16), altura estimada; centrado en x = 0.40) y lanza el comportamiento de [`stair_climber_manager`](../stair_climber_manager/README.md): `behavior:=simple` (`stairclimber_simple`, por defecto) o `behavior:=vision` (`stairclimber_vision` con los nodos de visión) |
 | `rviz/sensors.rviz` | RViz con el modelo, el cono del HC-SR04 (`/front_distance`) y la imagen de la cámara: `rviz2 -d $(ros2 pkg prefix stair_climber_bringup)/share/stair_climber_bringup/rviz/sensors.rviz --ros-args -p use_sim_time:=true` |
 | `launch/robot_gazebo.launch.py` | Gazebo (servidor y GUI opcional), `robot_state_publisher`, spawn del robot, bridge y RViz opcional |
 | `launch/robot_controllers.launch.py` | Spawners de `joint_state_broadcaster` y `legs_controller` |
@@ -265,7 +265,8 @@ Prueba anterior (headless, 2026-12-07, con la convención de ángulos de servo):
 - **Escalera (medida por el equipo, Lab III, tramo 1):** 11 peldaños; contrahuella 179 mm la primera y 178 mm el
   resto (media medida; rango medido 177-181 mm); huella 298.2 mm de contrahuella a contrahuella (media), con un
   chaflán de 10 mm a 45° en la arista, así que la parte plana mide ≈ 288 mm; ancho 1.95 m. Profundidad del
-  rellano final: 1 m (estimado, sin medir).
+  rellano final: 1 m (estimado, sin medir). Color beige claro (dato del equipo, 2026-12-16; el tono del modelo es
+  estimado).
 - **Obstáculo de la prueba 2:** sin definir, no está en el mundo.
 - **Ultrasonidos:** no está simulado todavía (M3).
 - **Pose inicial:** cara frontal de la cabeza a unos 20 cm de la contrahuella (x = 0.262 m, calculado con el

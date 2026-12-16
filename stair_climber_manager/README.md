@@ -11,7 +11,8 @@ de la **prueba 1** (subir peldaños). Hay dos nodos alternativos:
 Los dos suponen un **escenario fijo**:
 
 - el robot arranca mirando a la escalera, con los casters a 20 cm de la primera contrahuella;
-- delante tiene un obstáculo (de momento, un tubo de Ø 10 cm y 50 cm de alto, tamaño sin confirmar).
+- delante tiene un obstáculo: un tubo de PVC gris de Ø 11 cm (dato del equipo, 2026-12-16), de 50 cm de alto en la
+  simulación (altura estimada).
 
 Usan solo el contrato de sensores del robot, así que los mismos nodos valen en simulación y en el robot real:
 
@@ -214,7 +215,7 @@ Argumentos de `autonomy_simulation.launch.py`:
 
 | Argumento | Por defecto | Qué hace |
 |---|---|---|
-| `obstacle_diameter` | `0.10` | Diámetro del tubo, en m (estimado) |
+| `obstacle_diameter` | `0.11` | Diámetro del tubo, en m (tubo de PVC gris, dato del equipo, 2026-12-16) |
 | `obstacle_height` | `0.50` | Altura del tubo, en m (estimado) |
 | `obstacle_x` | `0.40` | Posición del tubo: centrado en los 20 cm libres |
 | `obstacle_y` | `0.0` | Posición lateral del tubo |

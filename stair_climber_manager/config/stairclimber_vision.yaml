@@ -7,9 +7,10 @@ stairclimber_vision:
     avoid_side: auto
     obstacle_detect_distance: 0.30  # estimado: a sonar echo closer than this = the obstacle
     # Turning in place needs the tube axis at least this far from base_link (the legs reach 0.185 m to each side).
-    # stairclimber_simple backs off to 0.22 m of sonar range = 0.036 + 0.22 + 0.05 from base_link (tested in Gazebo).
+    # stairclimber_simple backs off to 0.22 m of sonar range = 0.036 + 0.22 + 0.055 = 0.311 from base_link (tested in
+    # Gazebo with the 10 cm tube: 0.306).
     spin_clearance: 0.31
-    obstacle_radius: 0.05           # estimado: tube of 10 cm assumed for now (size not confirmed)
+    obstacle_radius: 0.055          # grey PVC tube of 11 cm (team, 2026-12-16)
     centred_tolerance: 0.04         # auto side: a tube closer than this to the robot axis counts as centred
     # Distance to the tube axis when the sonar cannot measure it (tube off its cone): the tube is in the 20 cm gap
     # between the casters (0.058 from base_link) and the riser: 0.058 + 0.10. Only used for an off-centre tube.
