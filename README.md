@@ -48,11 +48,16 @@ GIFs a x8; los vídeos enlazados van a x4 y con mejor calidad ([`docs/videos/`](
 
 ### Autonomía: esquivar el obstáculo y subir (prueba 2 + prueba 1)
 
-Gazebo en el centro y, a los lados, los sensores en RViz: la cámara a la izquierda, y el modelo con el cono del
-HC-SR04 a la derecha ([vídeo x8](docs/videos/calleja_autonomia_evasion_subida_x8.mp4)). Detalle en
+Comportamiento actual, `stairclimber_vision` (HC-SR04 + cámara), 2026-12-16: rodea el tubo gris de Ø 11 cm sin
+tocarlo, se encara con la escalera y sube los 3 peldaños yendo recto tras el primero (3 peldaños en 5 de 5 ensayos en
+Gazebo). A la izquierda Gazebo; a la derecha la imagen de depuración de la cámara, el estado y el HC-SR04
+([vídeo x8](docs/videos/calleja_autonomia_vision_x8.mp4)). Detalle en
 [`stair_climber_manager`](stair_climber_manager/README.md).
 
-![Evasión del tubo y subida de 3 peldaños](docs/gifs/autonomia_evasion_subida.gif)
+![stairclimber_vision: rodea el tubo y sube 3 peldaños](docs/gifs/autonomia_vision.gif)
+
+Versión anterior, solo con el HC-SR04 (`stairclimber_simple`, 2026-12-13), con los sensores en RViz:
+[vídeo x8](docs/videos/calleja_autonomia_evasion_subida_x8.mp4) y [GIF](docs/gifs/autonomia_evasion_subida.gif).
 
 ### Cubo de 25 cm ("Vitruvio")
 
