@@ -1,5 +1,9 @@
 # Robot real: de la Raspberry encendida a gatear con el teclado
 
+<img src="../gifs/robot_real_gateo.gif" alt="Calleja gateando con teleop en el robot real" width="216">
+
+Primer gateo del robot montado (2026-12-16, GIF a x4; vídeos en [`docs/videos/`](../videos/README.md#robot-real)).
+
 Guía paso a paso para poner en marcha Calleja con los servos reales. Los pasos van **en orden**: hasta que los
 servos no están calibrados, el robot no debe arrancar con la locomoción.
 
@@ -12,6 +16,7 @@ servos no están calibrados, el robot no debe arrancar con la locomoción.
 | 4 | **Calibrar los servos** (una vez, y cada vez que se desmonte un horn) | [Abajo](#4-calibrar-los-servos) |
 | 5 | Arrancar el robot | [Abajo](#5-arrancar-el-robot) |
 | 6 | Teleoperar con el teclado | [Abajo](#6-teleoperar-con-el-teclado) |
+| 7 | Sensores: HC-SR04 y cámara | [Abajo](#7-sensores) |
 
 > **Seguridad.** Al arrancar, el driver manda **de golpe** todos los servos a su postura inicial (90° en la
 > calibración, la postura de gateo con el robot completo), sin rampa. Antes de lanzar nada: robot sobre un soporte
@@ -173,6 +178,31 @@ Con esa red, la locomoción también puede correr en el portátil (si la Pi no l
 `ros2 launch stair_climber_locomotion stair_climber_locomotion.launch.py` en el portátil. Las trayectorias van con
 stamp 0, así que el controlador las ejecuta al recibirlas y una diferencia de reloj no afecta.
 
+## 7. Sensores
+
+Con el robot en marcha (`robot.launch.py` sin `sensors:=false`) arrancan los dos. Para probarlos por separado, en la Pi:
+
+```bash
+# HC-SR04: en crudo (sin ROS) y con el nodo
+ros2 run stair_climber_sensors hc_sr04_probe
+ros2 launch stair_climber_sensors hc_sr04.launch.py
+ros2 run stair_climber_sensors range_stats.py 50      # media y desviación de 50 lecturas
+
+# Cámara: camera_ros (apt) con la libcamera v0.8 compilada en la Pi (rpi/vc4, IPA firmados)
+source /root/libcamera_ws/setup.bash                  # después de /opt/ros/jazzy/setup.bash
+cam -l                                                # debe listar 'ov5647'
+ros2 launch stair_climber_bringup robot_sensors.launch.py ultrasonic:=false
+ros2 topic hz /camera/image_raw
+```
+
+- La libcamera de la Pi la compiló un compañero en `/root/libcamera_ws` (v0.8.0). Su `setup.bash` solo añade su
+  `lib` a `LD_LIBRARY_PATH`; hay que cargarlo **también antes de `robot.launch.py`** si se lanza con la cámara.
+- `camera_ros` avisa de que no hay `format` y elige `XRGB8888` (publica `bgra8`); `cv_bridge` lo convierte a `bgr8`
+  en `stair_climber_vision`, así que no hace falta cambiarlo.
+- Aviso sin resolver: el nombre de la cámara (`ov5647__base_soc_...`) no coincide con `camera_name: rpi_camera_v13`
+  del fichero de calibración. Falta comprobar que `/camera/camera_info` lleva los intrínsecos del fichero.
+- En la prueba del 2026-12-16 había un cable de servo delante del objetivo: hay que apartarlo para la visión.
+
 ## Estado (2026-12-16)
 
 | | Estado |
@@ -181,6 +211,7 @@ stamp 0, así que el controlador las ejecuta al recibirlas y una diferencia de r
 | Driver + controladores en la Pi | **Verificado**: 6 servos activados, `legs_position_controller` activo |
 | Calibración de los 6 servos | **Hecha** con el robot montado (ver [`docs/ensayos.md`](../ensayos.md)) |
 | Descubrimiento ROS 2 portátil ↔ Pi | Multicast **falla** en el taller; `ROS_STATIC_PEERS` por Tailscale **funciona** |
-| Gateo con los servos reales | **Pendiente de probar.** Los parámetros del gait están medidos en Gazebo |
-| Cámara y HC-SR04 en el robot | Pendiente (`robot_sensors.launch.py`) |
+| Gateo con los servos reales (teleop por teclado en la Pi) | **Funciona** (probado por Justo: "va perfecta"). Mismos parámetros que en Gazebo. [Vídeos](../videos/README.md#robot-real) |
+| HC-SR04 (`hc_sr04.launch.py`) | **Funciona**: `/front_distance` a 15.0 Hz; pared a 27.6 cm medida con 0.01 cm de desviación (50 lecturas), distancia confirmada por Justo |
+| Cámara v1.3 (`robot_sensors.launch.py ultrasonic:=false`) | **Funciona**: `/camera/image_raw` 640 × 480 `bgra8` en `camera_optical_frame`, imagen correcta. Necesita la libcamera compilada en la Pi ([abajo](#7-sensores)) |
 | Pulsos de 500-2500 µs para 180° | `estimado`: falta comprobarlo con el servo real |

@@ -1,4 +1,6 @@
-# Vídeos de la simulación
+# Vídeos de la simulación y del robot real
+
+## Simulación
 
 Grabados en Gazebo Harmonic el 2026-12-13, con la cámara de un mundo de grabación (copia de `stairs.sdf` con una cámara
 fija) y la locomoción del repo: parámetros de `stair_climber_locomotion.yaml` y emotes de
@@ -20,3 +22,18 @@ Los vídeos de la autonomía se grabaron en el mundo `stairs.sdf` normal, con un
 
 Para verlo en vivo, ver "Uso" en el [README raíz](../../README.md). Los vídeos del cubo de 25 cm están en
 [`docs/envolvente/`](../envolvente/README.md).
+
+## Robot real
+
+Grabados con el móvil el 2026-12-16 en el taller: primer gateo del robot montado, con teleop por teclado
+(`robot.launch.py sensors:=false` y `teleop_twist_keyboard` en la Raspberry por SSH, ver
+[`docs/robot_real/`](../robot_real/README.md)). Servos calibrados ese día; parámetros de marcha los de
+`stair_climber_locomotion.yaml`, sin cambios respecto a la simulación. Velocidad real, sin audio, 406 × 720.
+El GIF de la README raíz (`docs/gifs/robot_real_gateo.gif`) junta los 4 a x4.
+
+| Vídeo | Duración |
+|---|---|
+| [`calleja_real_gateo_1.mp4`](calleja_real_gateo_1.mp4) | 23 s |
+| [`calleja_real_gateo_2.mp4`](calleja_real_gateo_2.mp4) | 21 s |
+| [`calleja_real_gateo_3.mp4`](calleja_real_gateo_3.mp4) | 15 s |
+| [`calleja_real_gateo_4.mp4`](calleja_real_gateo_4.mp4) | 25 s |

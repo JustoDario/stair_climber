@@ -347,7 +347,9 @@ simulación; si no da, hay que cambiar el diseño (casters empotrados o piernas 
   (ninguno invertido; offsets en `servos.yaml`). La Pi no tiene `rosdep` y compila muy despacio (`lsrc_mov_control`
   > 20 min con swap). El multicast de DDS no pasa entre `Robotech` (2.4 GHz, la Pi) y `Robotech_5G`: hace falta
   `ROS_STATIC_PEERS` (IP de Tailscale). Teleop recomendado dentro de la Pi por SSH. Guía: `docs/robot_real/`.
-  Pendiente: probar el gateo real.
+  **Funcionan en el robot real:** gateo con teleop (Justo: "va perfecta"), HC-SR04 (27.6 cm, correcto) y cámara
+  (`camera_ros` de apt + libcamera v0.8 compilada en `/root/libcamera_ws`, `source` de su `setup.bash`). Pendiente:
+  vídeos, comprobar `camera_info` (aviso de nombre), subtensión de la Pi.
 - **Pendiente tras la cabeza nueva:** alineación desde la izquierda (o que la cuadre la autonomía), ≤ 1 min por
   peldaño, regenerar el PDF de contexto con el hardware nuevo.
 
