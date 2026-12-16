@@ -330,6 +330,12 @@ simulación; si no da, hay que cambiar el diseño (casters empotrados o piernas 
   - Sin la Pi (2026-12-15): `servo_calibration_arduino.launch.py` + sketch `stair_climber_bringup/arduino/calleja_pca9685_slave`
     (Mega 2560 como esclavo serie de la PCA9685, mismas cuentas que `lsrc_hardware`). PDF: `docs/cableado/arduino_mega_calibracion.pdf`.
   - Pendiente: probar con los servos reales; confirmar los pulsos y el cableado; permisos de tiempo real en la Pi.
+- **Red de la Pi (2026-12-16) [V con la Pi real]:** Pi 3 Model B (Wi-Fi solo 2.4 GHz), hostname `calleja`, root solo con
+  llave. NetworkManager con `robotech` (SSID `Robotech` 2.4 GHz, prioridad 30), `hotspot` (20) y `eduroam` (10, PEAP/MSCHAPv2,
+  contraseña en claro: el hash NT no funciona con NetworkManager). Tailscale (`ssh root@calleja` desde cualquier red, probado con
+  la Pi en eduroam y el portátil en el taller), avahi (`calleja.local`) y vigilante `calleja-netwatch`. Vuelve sola tras un
+  reinicio en 96 s. Hotspot probado (Tailscale por relevo). Red de rescate `Calleja-AP` desactivada: los clientes no se asocian (brcmfmac).
+  Detalle y scripts en `docs/red_pi/` (claves fuera del repo).
 - **Pendiente tras la cabeza nueva:** alineación desde la izquierda (o que la cuadre la autonomía), ≤ 1 min por
   peldaño, regenerar el PDF de contexto con el hardware nuevo.
 

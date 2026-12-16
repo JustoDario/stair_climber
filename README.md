@@ -21,7 +21,7 @@ no hay ensayos.
 | Cubo de 25 cm | Plegado cabe (242 × 214 × 125 mm). En reposo de marcha y de pie no cabe (solo aplica en reposo). Falta un emote para plegar/desplegar |
 | Sensores | Cámara v1.3 (intrínsecos del datasheet) y HC-SR04 simulados con los mismos topics que en el robot real (`/camera/*`, `/front_distance`); el HC-SR04 ve la contrahuella y no el suelo. Launch de los sensores reales preparado (`robot_sensors.launch.py`) |
 | Autonomía (evasión y detección de la contrahuella) | Escenario fijo, dos alternativas. `stairclimber_vision` (sonar + cámara): rodea el tubo sin tocarlo y sube el primer peldaño en 4 de 4 ensayos (tubo centrado, desplazado ±8 cm, robot girado 10°), ≈ 2-2.3 min hasta la subida. `stairclimber_simple` (solo sonar): 4.5-5.5 min; con el tubo desplazado lo toca. Ninguno cumple aún el minuto de la prueba. En simulación |
-| Robot real | `robot.launch.py` con el hardware interface del PCA9685 (`lsrc_hardware`) y GUI de calibración de los servos (`servo_calibration.launch.py`), probados en un PC sin servos (`dry_run`). Sin ensayos con el robot montado |
+| Robot real | `robot.launch.py` con el hardware interface del PCA9685 (`lsrc_hardware`) y GUI de calibración de los servos (`servo_calibration.launch.py`), probados en un PC sin servos (`dry_run`). Sin ensayos con el robot montado. Red de la Pi configurada y probada (2026-12-16): Wi-Fi con prioridades y `ssh root@calleja` desde cualquier red ([`docs/red_pi`](docs/red_pi/README.md)) |
 
 Registro de ensayos: [`docs/ensayos.md`](docs/ensayos.md).
 
@@ -72,6 +72,7 @@ Resultados y cómo regenerarlos: [`docs/envolvente/`](docs/envolvente/README.md)
 | `docs/` | Registro de contribuciones, ensayos y material del informe | — |
 | [`docs/envolvente/`](docs/envolvente/README.md) | Vídeos de la comprobación del cubo de 25 cm y cómo regenerarlos | — |
 | [`docs/cableado/`](docs/cableado/README.md) | Montaje eléctrico: esquemas de potencia y señales, pines de la Raspberry Pi 3B y canales de la PCA9685 | — |
+| [`docs/red_pi/`](docs/red_pi/README.md) | Red de la Raspberry: Wi-Fi con prioridades (taller, hotspot, eduroam), acceso por SSH desde cualquier red con Tailscale (`ssh root@calleja`) y scripts de configuración | — |
 | [`docs/videos/`](docs/videos/README.md) | Vídeos de la simulación: subida de la escalera y showcase de movimientos (GIFs en `docs/gifs/`) | — |
 | `docs/contexto/` | PDF de contexto del proyecto (locomoción y subida con figuras) y su generador | v1.3 |
 | [`tareas.pdf`](tareas.pdf) | Hoja de tareas pendientes del grupo (su generador está en `docs/tareas/`) | v1.0 |
@@ -102,6 +103,10 @@ sin él, `camera_ros` también funciona con la libcamera de Ubuntu: `sudo apt in
 ### En la Raspberry Pi (robot real)
 
 La Raspberry Pi 3B lleva Ubuntu 24.04 y ROS 2 Jazzy, igual que el PC. Los pasos, en orden:
+
+**0. Red y SSH.** La Pi se conecta sola por Wi-Fi (taller RoboTech, hotspot o eduroam) y se entra desde el portátil
+con `ssh root@calleja` aunque estéis en redes distintas (Tailscale). Cómo entrar, cómo dar acceso a otro portátil,
+mantenimiento y ensayos: **[`docs/red_pi/`](docs/red_pi/README.md)**.
 
 **1. Workspace.** Es el mismo que en el PC, pero sin Gazebo ni RViz, que la Raspberry no necesita:
 
@@ -173,7 +178,7 @@ La GUI pone todos los servos a 90° y va servo a servo:
 Al final guarda los offsets y sentidos en `servos.yaml`: súbelo al repo, porque es la calibración de **este** robot.
 
 - **Pantalla:** la Raspberry lleva Ubuntu Server, sin escritorio. Conéctate desde el portátil con
-  `ssh -X <usuario>@<ip-de-la-pi>` y lanza ahí el mismo comando: la ventana se abre en el portátil y el YAML se guarda
+  `ssh -X root@calleja` ([red de la Pi](docs/red_pi/README.md)) y lanza ahí el mismo comando: la ventana se abre en el portátil y el YAML se guarda
   en la Pi. En la Pi hace falta `sudo apt install xauth` una vez. Si X11 por SSH no funciona, se puede lanzar el robot
   en la Pi (`gui:=false`) y la GUI en el portátil (`robot:=false`).
 - **Sin la Raspberry:** con una Arduino Mega 2560 conectada al portátil por USB, usando
