@@ -326,7 +326,7 @@ simulación; si no da, hay que cambiar el diseño (casters empotrados o piernas 
     gatear y se atasca o cae (la base queda a ≈ 4 cm del borde tras `climb_178`).
 - **Robot real: hardware interface y calibración de servos (2026-12-14) [V en PC, dry run]:** xacro con
   `hardware:=gazebo|real`. En real se usa `lsrc_hardware/Pca9685SystemHardware` con `stair_climber_description/config/servos.yaml`
-  (canales 0-5 y 500-2500 µs, estimados). En bringup: `robot.launch.py` (robot real) y `servo_calibration.launch.py`
+  (500-2500 µs, estimado; cableado y calibración reales del 2026-12-16, ver abajo). En bringup: `robot.launch.py` (robot real) y `servo_calibration.launch.py`
   (GUI C++/Qt en la Pi: montar a 90°, sentido, offset fino y recorrido entre límites del URDF; escribe `offset_rad` e
   `inverted`). Imágenes renderizadas del URDF (`tools/render_calibration_images.py`).
   - Arreglado en `lsrc_hardware`: con ros2_control 4.x sus interfaces de estado de estilo antiguo no se actualizaban
@@ -342,6 +342,12 @@ simulación; si no da, hay que cambiar el diseño (casters empotrados o piernas 
   la Pi en eduroam y el portátil en el taller), avahi (`calleja.local`) y vigilante `calleja-netwatch`. Vuelve sola tras un
   reinicio en 96 s. Hotspot probado (Tailscale por relevo). Red de rescate `Calleja-AP` desactivada: los clientes no se asocian (brcmfmac).
   Detalle y scripts en `docs/red_pi/` (claves fuera del repo).
+- **Robot real montado (2026-12-16) [V con la Pi y los servos]:** PCA9685 en `/dev/i2c-1` 0x40; cableado del equipo
+  canales 0-2 pierna derecha (cadera, fémur, tibia) y 3-5 izquierda; los 6 servos calibrados con la GUI por `ssh -X`
+  (ninguno invertido; offsets en `servos.yaml`). La Pi no tiene `rosdep` y compila muy despacio (`lsrc_mov_control`
+  > 20 min con swap). El multicast de DDS no pasa entre `Robotech` (2.4 GHz, la Pi) y `Robotech_5G`: hace falta
+  `ROS_STATIC_PEERS` (IP de Tailscale). Teleop recomendado dentro de la Pi por SSH. Guía: `docs/robot_real/`.
+  Pendiente: probar el gateo real.
 - **Pendiente tras la cabeza nueva:** alineación desde la izquierda (o que la cuadre la autonomía), ≤ 1 min por
   peldaño, regenerar el PDF de contexto con el hardware nuevo.
 

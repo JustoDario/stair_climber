@@ -5,16 +5,16 @@
 # Mapping (lsrc_hardware): servo = joint + offset_rad (or range_rad - (joint + offset_rad) if inverted),
 # then pulse = min_pulse_us + servo / range_rad * (max_pulse_us - min_pulse_us).
 #
-# estimado: wiring not decided yet (channels 0-5 in joint order, board 0x40 with no address jumpers).
+# medido (montaje del equipo, 2026-12-16): channels 0-2 right hip, femur, tibia; 3-5 left hip, femur, tibia. Board 0x40.
 # estimado: 500-2500 us for 180 deg, typical range of the 180 deg DS3225; check it with the real servo.
 i2c_device: /dev/i2c-1
 pwm_frequency_hz: 50
-calibrated: false
-calibration_date: '2026-12-15 17:45'
+calibrated: true
+calibration_date: '2026-12-16 17:36'
 servos:
-  left_hip_joint: {channel: 0, board_address: '0x40', min_pulse_us: 500, max_pulse_us: 2500, range_rad: 3.14159, offset_rad: 0.0000, inverted: false}
-  left_femur_joint: {channel: 1, board_address: '0x40', min_pulse_us: 500, max_pulse_us: 2500, range_rad: 3.14159, offset_rad: 0.0000, inverted: false}
-  left_tibia_joint: {channel: 2, board_address: '0x40', min_pulse_us: 500, max_pulse_us: 2500, range_rad: 3.14159, offset_rad: 0.2793, inverted: false}
-  right_hip_joint: {channel: 3, board_address: '0x40', min_pulse_us: 500, max_pulse_us: 2500, range_rad: 3.14159, offset_rad: 0.1047, inverted: false}
-  right_femur_joint: {channel: 4, board_address: '0x40', min_pulse_us: 500, max_pulse_us: 2500, range_rad: 3.14159, offset_rad: 0.0000, inverted: false}
-  right_tibia_joint: {channel: 5, board_address: '0x40', min_pulse_us: 500, max_pulse_us: 2500, range_rad: 3.14159, offset_rad: 0.0000, inverted: false}
+  left_hip_joint: {channel: 3, board_address: '0x40', min_pulse_us: 500, max_pulse_us: 2500, range_rad: 3.14159, offset_rad: -0.1047, inverted: false}
+  left_femur_joint: {channel: 4, board_address: '0x40', min_pulse_us: 500, max_pulse_us: 2500, range_rad: 3.14159, offset_rad: -0.0873, inverted: false}
+  left_tibia_joint: {channel: 5, board_address: '0x40', min_pulse_us: 500, max_pulse_us: 2500, range_rad: 3.14159, offset_rad: 0.0000, inverted: false}
+  right_hip_joint: {channel: 0, board_address: '0x40', min_pulse_us: 500, max_pulse_us: 2500, range_rad: 3.14159, offset_rad: -0.0349, inverted: false}
+  right_femur_joint: {channel: 1, board_address: '0x40', min_pulse_us: 500, max_pulse_us: 2500, range_rad: 3.14159, offset_rad: 0.0000, inverted: false}
+  right_tibia_joint: {channel: 2, board_address: '0x40', min_pulse_us: 500, max_pulse_us: 2500, range_rad: 3.14159, offset_rad: 0.0000, inverted: false}

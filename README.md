@@ -10,8 +10,8 @@ detects the first stair riser and climbs it.
 
 Todo lo de esta sección está **verificado en simulación** (Gazebo Harmonic) con el modelo actual: cabeza nueva con 2
 ball casters en la cara frontal, cámara y HC-SR04, servos DS3225 a su par de 5 V (2.40 N·m), lastre frontal de 100 g y
-fricción μ = 1. La marcha y la subida van en lazo abierto; el HC-SR04 solo lo usa la autonomía. En el robot real todavía
-no hay ensayos.
+fricción μ = 1. La marcha y la subida van en lazo abierto; el HC-SR04 solo lo usa la autonomía. Robot real: ver la
+última fila.
 
 | Parte | Estado |
 |---|---|
@@ -21,7 +21,7 @@ no hay ensayos.
 | Cubo de 25 cm | Plegado cabe (242 × 214 × 125 mm). En reposo de marcha y de pie no cabe (solo aplica en reposo). Falta un emote para plegar/desplegar |
 | Sensores | Cámara v1.3 (intrínsecos del datasheet) y HC-SR04 simulados con los mismos topics que en el robot real (`/camera/*`, `/front_distance`); el HC-SR04 ve la contrahuella y no el suelo. Launch de los sensores reales preparado (`robot_sensors.launch.py`) |
 | Autonomía (evasión y detección de la contrahuella) | Escenario fijo, dos alternativas. `stairclimber_vision` (sonar + cámara): rodea el tubo sin tocarlo y sube el primer peldaño en 4 de 4 ensayos (tubo centrado, desplazado ±8 cm, robot girado 10°), ≈ 2-2.3 min hasta la subida. `stairclimber_simple` (solo sonar): 4.5-5.5 min; con el tubo desplazado lo toca. Ninguno cumple aún el minuto de la prueba. En simulación |
-| Robot real | `robot.launch.py` con el hardware interface del PCA9685 (`lsrc_hardware`) y GUI de calibración de los servos (`servo_calibration.launch.py`), probados en un PC sin servos (`dry_run`). Sin ensayos con el robot montado. Red de la Pi configurada y probada (2026-12-16): Wi-Fi con prioridades y `ssh root@calleja` desde cualquier red ([`docs/red_pi`](docs/red_pi/README.md)) |
+| Robot real | `robot.launch.py` con el hardware interface del PCA9685 (`lsrc_hardware`) y GUI de calibración de los servos (`servo_calibration.launch.py`), probados en un PC sin servos (`dry_run`). **Con el robot montado (2026-12-16):** PCA9685 detectada, driver y controladores activos en la Pi y los 6 servos calibrados. Gateo real pendiente de probar ([`docs/robot_real`](docs/robot_real/README.md)). Red de la Pi configurada y probada (2026-12-16): Wi-Fi con prioridades y `ssh root@calleja` desde cualquier red ([`docs/red_pi`](docs/red_pi/README.md)) |
 
 Registro de ensayos: [`docs/ensayos.md`](docs/ensayos.md).
 
@@ -71,6 +71,7 @@ Resultados y cómo regenerarlos: [`docs/envolvente/`](docs/envolvente/README.md)
 | `simulacion/` | Simulación inicial en PyBullet (no es un paquete ROS) | Legacy, se sustituirá por Gazebo |
 | `docs/` | Registro de contribuciones, ensayos y material del informe | — |
 | [`docs/envolvente/`](docs/envolvente/README.md) | Vídeos de la comprobación del cubo de 25 cm y cómo regenerarlos | — |
+| [`docs/robot_real/`](docs/robot_real/README.md) | **Robot real paso a paso:** compilar en la Pi, calibrar los servos (con capturas de la GUI), arrancar y teleoperar | — |
 | [`docs/cableado/`](docs/cableado/README.md) | Montaje eléctrico: esquemas de potencia y señales, pines de la Raspberry Pi 3B y canales de la PCA9685 | — |
 | [`docs/red_pi/`](docs/red_pi/README.md) | Red de la Raspberry: Wi-Fi con prioridades (taller, hotspot, eduroam), acceso por SSH desde cualquier red con Tailscale (`ssh root@calleja`) y scripts de configuración | — |
 | [`docs/videos/`](docs/videos/README.md) | Vídeos de la simulación: subida de la escalera y showcase de movimientos (GIFs en `docs/gifs/`) | — |
@@ -171,17 +172,19 @@ Resumen:
 
 - **Servos:** al PCA9685, en los canales de
   [`stair_climber_description/config/servos.yaml`](stair_climber_description/config/servos.yaml):
-  - canales 0-2: cadera, fémur y tibia izquierdos;
-  - canales 3-5: los derechos.
+  - canales 0-2: cadera, fémur y tibia derechos;
+  - canales 3-5: los izquierdos (montaje del equipo, 2026-12-16).
 
-  El cableado y el rango de pulso son provisionales: si cambiáis algo, actualizad el YAML. Los DS3225 se alimentan del
+  El rango de pulso es provisional. Si enchufáis los servos en otro orden, cambiad el `channel` en el YAML antes de
+  calibrar. Los DS3225 se alimentan del
   UBEC, nunca directamente de la batería 2S.
 - **HC-SR04:** ver "Cableado" en [`stair_climber_sensors`](stair_climber_sensors/README.md). El Echo va con divisor
   de tensión.
 - **Cámara:** cable plano al conector CSI.
 
-**4. Calibrar y montar los servos (último paso, antes del primer arranque).** Pon el robot sobre un soporte con las
-piernas en el aire:
+**4. Calibrar y montar los servos (después del cableado, antes del primer arranque).** Guía con capturas de cada
+pantalla: **[`docs/robot_real/`](docs/robot_real/README.md#4-calibrar-los-servos)**. Pon el robot sobre un soporte
+con las piernas en el aire:
 
 ```bash
 ros2 launch stair_climber_bringup servo_calibration.launch.py
@@ -193,6 +196,8 @@ La GUI pone todos los servos a 90° y va servo a servo:
 2. comprobar el sentido de giro;
 3. ajustar el offset;
 4. comprobar el recorrido.
+
+[![Paso 1 de la calibración: montar el horn](docs/robot_real/img/calibracion_01_montaje.png)](docs/robot_real/README.md#4-calibrar-los-servos)
 
 Al final guarda los offsets y sentidos en `servos.yaml`: súbelo al repo, porque es la calibración de **este** robot.
 
@@ -206,14 +211,8 @@ Al final guarda los offsets y sentidos en `servos.yaml`: súbelo al repo, porque
 - Pasos con detalle en [`stair_climber_bringup`](stair_climber_bringup/README.md#calibración-de-los-servos-robot-real).
 - Repite la calibración si desmontas un horn o cambias un servo.
 
-**5. Arrancar el robot:**
-
-```bash
-ros2 launch stair_climber_bringup robot.launch.py     # servos + controladores + gateo + sensores
-```
-
-Desde el portátil, en la misma red y con el mismo `ROS_DOMAIN_ID`, funcionan el teleop y la autonomía, igual que en
-la simulación (ver "Uso"). Para comprobar todo esto en el PC sin hardware, usa `dry_run:=true` en los dos launch.
+**5. Arrancar el robot y teleoperar:** ver "Uso → 5. Robot real" y [`docs/robot_real/`](docs/robot_real/README.md).
+Para comprobar todo esto en el PC sin hardware, usa `dry_run:=true` en los dos launch.
 
 ## Uso
 
@@ -328,28 +327,33 @@ Comparado con `stairclimber_simple` en Gazebo (2026-12-16):
 - En Gazebo el robot reposa en dos posturas (morro arriba/abajo) que cambian los ángulos de la cámara: por eso lanza
   dos instancias del nodo de visión. Detalle en [`stair_climber_manager`](stair_climber_manager/README.md).
 
-### 5. Robot real: calibrar los servos y lanzar
+### 5. Robot real: calibrar los servos, arrancar y teleoperar
 
-Preparación de la Raspberry (permisos, cableado): ver "Instalación → En la Raspberry Pi".
+Guía completa, con capturas de la calibración: **[`docs/robot_real/`](docs/robot_real/README.md)**. Antes: Pi
+preparada y cableada (ver "Instalación → En la Raspberry Pi").
 
 ```bash
-# En la Raspberry (con pantalla o VNC), con el robot sobre un soporte y las piernas en el aire
+# 1. Calibrar (una vez, robot sobre un soporte con las piernas en el aire). La ventana se abre en el portátil.
+ssh -X root@calleja
+source ~/calleja_ws/install/setup.bash
 ros2 launch stair_climber_bringup servo_calibration.launch.py
-# Después, el robot completo: servos (PCA9685) + controladores + gateo + sensores
-ros2 launch stair_climber_bringup robot.launch.py
+
+# 2. Arrancar el robot (terminal SSH 1 en la Pi): servos + controladores + gateo, sin cámara ni sonar
+ssh root@calleja
+source ~/calleja_ws/install/setup.bash
+ros2 launch stair_climber_bringup robot.launch.py sensors:=false
+
+# 3. Teleoperar (terminal SSH 2 en la Pi): i avanzar, , retroceder, j/l girar, k parar
+ssh root@calleja
+source ~/calleja_ws/install/setup.bash
+ros2 run teleop_twist_keyboard teleop_twist_keyboard
 ```
 
-La calibración va servo a servo:
+Al arrancar, los servos van **de golpe** a la postura de gateo: robot en el suelo y sujeto. Si el teleop deja de
+mandar comandos 0.6 s (por ejemplo, se cae el SSH), el robot se para.
 
-1. montar el horn a 90°;
-2. comprobar el sentido de giro;
-3. ajustar el offset;
-4. comprobar el recorrido.
-
-Al final guarda los offsets y los sentidos en `stair_climber_description/config/servos.yaml`. Detalle en el README de
-[`stair_climber_bringup`](stair_climber_bringup/README.md#calibración-de-los-servos-robot-real).
-
-Con el robot en marcha, desde el portátil (misma red y `ROS_DOMAIN_ID`):
+Desde el portátil, por ROS 2 (mismo `ROS_DOMAIN_ID`; en la red del taller hace falta `ROS_STATIC_PEERS`, ver
+[`docs/robot_real`](docs/robot_real/README.md#6-teleoperar-con-el-teclado)):
 
 ```bash
 ros2 run teleop_twist_keyboard teleop_twist_keyboard                            # gatear con el teclado
