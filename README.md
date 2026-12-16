@@ -135,22 +135,16 @@ echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
 su módulo IPA `ipa_rpi_vc4.so` no es válida (probablemente porque el paquete se recorta, `strip`, después de firmarlo), libcamera lo ejecuta aislado
 en otro proceso y ese proceso se cae al empezar a capturar (`A list of V4L2 controls requires a ControlInfoMap`,
 `Call timeout!`): `camera_ros` arranca pero no publica imágenes. Se compila libcamera 0.8.0 en la Pi, solo con lo de la
-Pi 3, en un workspace aparte (≈ 50 min con `-j2` en la Pi 3B, medido el 2026-12-16):
+Pi 3, en un workspace aparte, con
+[`stair_climber_bringup/tools/build_libcamera_pi.sh`](stair_climber_bringup/tools/build_libcamera_pi.sh) (instala las
+dependencias de compilación, descarga, compila e instala en `~/libcamera_ws`; ≈ 50 min con `-j2` en la Pi 3B, medido
+el 2026-12-16; se puede repetir sin rehacer lo ya compilado):
 
 ```bash
-sudo apt install meson ninja-build pkg-config python3-yaml python3-ply python3-jinja2 libyaml-dev libssl-dev openssl
-mkdir -p ~/libcamera_ws && cd ~/libcamera_ws
-git clone --depth 1 -b v0.8.0 https://git.libcamera.org/libcamera/libcamera.git
-cd libcamera
-meson setup build --buildtype=release --prefix=$HOME/libcamera_ws/install -Dpipelines=rpi/vc4 -Dipas=rpi/vc4 \
-  -Dcam=disabled -Dqcam=disabled -Dgstreamer=disabled -Dpycamera=disabled -Dv4l2=disabled -Ddocumentation=disabled \
-  -Dtest=false -Dlc-compliance=disabled -Dtracing=disabled -Dudev=disabled -Drpi-awb-nn=disabled \
-  -Dsoftisp-gpu=disabled -Dlibdw=disabled -Dlibunwind=disabled -Dapps-output-dng=disabled
-ninja -C build -j2 && ninja -C build install
-echo 'export LD_LIBRARY_PATH=$HOME/libcamera_ws/install/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}' > ~/libcamera_ws/setup.bash
+~/calleja_ws/src/stair_climber/stair_climber_bringup/tools/build_libcamera_pi.sh
 ```
 
-`meson setup` debe decir `IPA modules signed with : libcrypto`. Antes de lanzar el robot, después de
+El script comprueba que los IPA se firman (`IPA modules signed with` en la configuración de meson). Antes de lanzar el robot, después de
 `/opt/ros/jazzy/setup.bash` y del workspace: `source ~/libcamera_ws/setup.bash`. Es la misma versión, así que
 `camera_ros` (de `thirdparty.repos` o el paquete `ros-jazzy-camera-ros`) no hay que recompilarlo. Comprobación:
 `LIBCAMERA_LOG_LEVELS=IPAManager:0 ros2 run camera_ros camera_node` dice `signature is valid`. La cámara se detecta
