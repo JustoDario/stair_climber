@@ -68,12 +68,12 @@ Esquema completo de las señales:
 - Cada servo se enchufa en su columna: **marrón → GND**, **rojo → V+**, **naranja → señal (PWM)**. Si un cable no
   llega, usa un alargador de servo.
 - Los canales tienen que coincidir con [`servos.yaml`](../../stair_climber_description/config/servos.yaml): 0-2
-  pierna izquierda (cadera, fémur, tibia) y 3-5 pierna derecha. Si se enchufa otro orden, cambia el `channel` del
-  YAML.
+  pierna derecha (cadera, fémur, tibia) y 3-5 pierna izquierda (montaje del equipo, 2026-12-16). Si se enchufa otro
+  orden, cambia el `channel` del YAML.
 - La PCA9685 lleva la lógica a **3.3 V** de la Pi (pin VCC) y la potencia de los servos por el bornero (5 V del
   UBEC). Son dos alimentaciones distintas: no las unas.
-- Cuando todo esté conectado, el último paso es calibrar los servos con la GUI (ver
-  [README raíz](../../README.md#en-la-raspberry-pi-robot-real), paso 4).
+- Cuando todo esté conectado, el siguiente paso es calibrar los servos con la GUI: guía con capturas en
+  [`docs/robot_real/`](../robot_real/README.md#4-calibrar-los-servos).
 
 ## Paso 4 · HC-SR04, botón y LEDs
 

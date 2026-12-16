@@ -90,7 +90,7 @@ def pca9685():
         ax.text(10.5, y, t, ha='right', va='center', fontsize=10, weight='bold', color=COL[c])
     ax.text(3, 49, 'a la Raspberry\n(pines 1, 3, 5, 6)', ha='center', fontsize=9.5)
     # 16 channels: rows PWM (orange), V+ (red), GND (brown) from top to bottom
-    servos = ['Cadera\nizquierda', 'Fémur\nizquierdo', 'Tibia\nizquierda', 'Cadera\nderecha', 'Fémur\nderecho', 'Tibia\nderecha']
+    servos = ['Cadera\nderecha', 'Fémur\nderecho', 'Tibia\nderecha', 'Cadera\nizquierda', 'Fémur\nizquierdo', 'Tibia\nizquierda']
     wires = [('PWM', '#f39c12'), ('V+', '#e74c3c'), ('GND', '#6e3b1f')]
     for ch in range(16):
         x = 24.5 + ch * 4.4 + (ch // 4) * 1.0

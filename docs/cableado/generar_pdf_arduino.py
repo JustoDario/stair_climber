@@ -122,9 +122,9 @@ def page_servos(pdf):
     ax.imshow(mpimg.imread(OUT / 'pca9685_servos.png'))
     fig.text(0.04, 0.60, 'Con la Mega, estos 4 pines van a\n5V, GND, 20 (SDA) y 21 (SCL)\nde la Mega (página 1),\nno a la Raspberry.',
              fontsize=9, color='#b00020', weight='bold')
-    rows = [('0', 'left_hip_joint', 'Cadera (coxa) izquierda'), ('1', 'left_femur_joint', 'Fémur izquierdo'),
-            ('2', 'left_tibia_joint', 'Tibia izquierda'), ('3', 'right_hip_joint', 'Cadera (coxa) derecha'),
-            ('4', 'right_femur_joint', 'Fémur derecho'), ('5', 'right_tibia_joint', 'Tibia derecha')]
+    rows = [('0', 'right_hip_joint', 'Cadera (coxa) derecha'), ('1', 'right_femur_joint', 'Fémur derecho'),
+            ('2', 'right_tibia_joint', 'Tibia derecha'), ('3', 'left_hip_joint', 'Cadera (coxa) izquierda'),
+            ('4', 'left_femur_joint', 'Fémur izquierdo'), ('5', 'left_tibia_joint', 'Tibia izquierda')]
     ax2 = fig.add_axes([0.04, 0.05, 0.55, 0.3]); ax2.axis('off')
     t = ax2.table(cellText=[list(r) for r in rows], colLabels=['Canal', 'Joint (servos.yaml)', 'Servo'],
                   loc='upper left', cellLoc='left', colWidths=[0.12, 0.4, 0.48])
