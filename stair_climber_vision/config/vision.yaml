@@ -72,7 +72,10 @@ stair_vision_node:
 
     # --- Obstacle (tube): bearing of its axis ---
     obstacle.enabled: true
-    obstacle.method: floor_contrast # or "color" once the tube colour is known
+    # floor_contrast | color | vertical_edges (see README). The real tube is grey PVC and the
+    # stairs light beige (team, 2026-12-16): with a grey floor, floor_contrast sees nothing in the
+    # synthetic tests and vertical_edges does. Not yet tried in Gazebo or with real images.
+    obstacle.method: floor_contrast
     obstacle.floor_sample_height: 0.15
     obstacle.floor_sample_width: 1.0
     obstacle.floor_lab: [0.0]           # [L, a, b] fixed floor colour; anything else = learn it
@@ -88,6 +91,12 @@ stair_vision_node:
     obstacle.min_area: 0.004            # fraction of the image
     obstacle.max_distance: 0.8          # [m]
     obstacle.stair_margin: 0.03         # [m]
-    obstacle.tube_radius: 0.05          # [m] ESTIMADO; only used if one tube edge is out of view
-    obstacle.max_base_length: 0.15      # [m] ESTIMADO; straight base longer than this: a riser,
+    obstacle.tube_radius: 0.055         # [m] grey PVC tube, 11 cm diameter (team data, 2026-12-16)
+    obstacle.max_base_length: 0.165     # [m] 1.5 x diameter (ESTIMADO); straight base longer: a riser,
     obstacle.straight_base_tolerance: 0.005  # not a tube (fraction of the width; 0 length = off)
+    # vertical_edges: sides of the tube = edges vertical in 3D that rise above the horizon
+    obstacle.edge_canny_low: 20.0       # Canny on each Lab channel
+    obstacle.edge_canny_high: 60.0
+    obstacle.edge_min_length: 0.10      # fraction of the image height
+    obstacle.edge_max_gap: 0.03         # fraction of the image width
+    obstacle.edge_vertical_tolerance: 0.10  # [rad] plane through camera and edge vs vertical

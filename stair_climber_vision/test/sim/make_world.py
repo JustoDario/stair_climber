@@ -122,7 +122,7 @@ def main():
     ap.add_argument('--stair-angle', type=float, default=0.0, help='[deg]')
     ap.add_argument('--stair-dist', type=float, default=0.40, help='[m]')
     ap.add_argument('--tube', type=float, nargs=2, metavar=('X', 'Y'), help='[m]')
-    ap.add_argument('--tube-radius', type=float, default=0.05, help='estimado: tube of 10 cm')
+    ap.add_argument('--tube-radius', type=float, default=0.055, help='tube of 11 cm (team data, 2026-12-16)')
     ap.add_argument('--tube-height', type=float, default=0.50, help='estimado')
     ap.add_argument('--tube-color', type=float, nargs=3, default=[0.9, 0.5, 0.1])
     # Camera pose over the floor of Calleja crawling (URDF + base_link 0.041 m high and

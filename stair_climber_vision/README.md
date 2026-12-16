@@ -134,10 +134,52 @@ ros2 launch stair_climber_vision vision.launch.py use_sim_time:=true
 6. **No es una contrahuella:** si la escalera no se ha detectado, la franja de la contrahuella también es alta y
    distinta del suelo. Un tubo apoya en el suelo en un **arco** y una contrahuella o una pared en una **recta**: se
    descarta la mancha cuyo borde inferior es una recta en la imagen (una recta en el suelo lo es también en la imagen)
-   y que mide en el suelo más de `obstacle.max_base_length` (0.15 m), o más que el radio del tubo cuando está tan
-   cerca que la base de un tubo se vería curva. Lejos, la base de un tubo también parece recta, pero es corta.
+   y que mide en el suelo más de `obstacle.max_base_length` (0.165 m), o más que el radio del tubo y mucho más recta
+   de lo que se vería la base de un tubo a esa distancia. Lejos, la base de un tubo también parece recta, pero es
+   corta.
 
 Cuando se sepa el color del tubo, `obstacle.method: color` con un rango HSV es más robusto.
+
+### Obstáculo (`vertical_edges`)
+
+No usa el color del suelo ni el del tubo, solo su forma: los lados del tubo son **aristas verticales en 3D**. Es el
+mismo truco que la escalera, pero con aristas verticales en lugar de horizontales.
+
+1. **Aristas:** Canny sobre los tres canales Lab (cambios de brillo y de color) y Hough de segmentos casi verticales.
+   No depende de la postura: se calcula una vez por imagen.
+2. **¿Vertical en 3D?** El plano que pasa por la cámara y una arista vertical es vertical
+   (`obstacle.edge_vertical_tolerance`). El acimut de ese plano es el rumbo de la arista, y todos los trozos de una
+   misma arista lo comparten aunque cambie el contraste (suelo detrás abajo, escalera detrás arriba): se agrupan por
+   acimut.
+3. **Más alto que la cámara:** la arista tiene que subir por encima del horizonte. Una línea del suelo que se aleja
+   del robot (juntas, cinta) se ve igual que una vertical, pero nunca pasa del horizonte. Cerca de los lados de la
+   imagen una arista puede salirse por el lado antes del horizonte: esas solo valen emparejadas.
+4. **Pareja de lados:** con el radio del tubo conocido, la distancia sale de la anchura angular:
+   D = R / sin(semianchura), y el eje queda en medio. El pie de cada lado, si se ve, tiene que estar donde apoyaría
+   un tubo de ese tamaño. Eso descarta objetos más anchos, como los dos extremos de una escalera estrecha. Solo cuenta
+   como pie si justo dentro del tubo cambia el color (tubo → suelo) y justo fuera no.
+5. **Un solo lado a la vista** (tubo cerca y descentrado): el tubo está en el lado en el que un objeto cubre la
+   imagen desde encima del horizonte hasta más abajo del final de la arista, hasta el borde de la imagen. En el lado
+   de una escalera o una pared, el objeto acaba donde acaba la arista, sobre una recta.
+6. **Tubo llenando la imagen** (posición de salida, tubo centrado): sin aristas y con un objeto vertical en toda la
+   anchura, el tubo está de frente. El error es lo que el tubo sobresale del campo de visión (≈ 1°).
+
+| Caso | Error en las pruebas sintéticas |
+|---|---|
+| Los dos lados a la vista | ≤ 0.1° |
+| Un lado y su pie a la vista, o el tubo llega al borde inferior | ≤ 3° |
+| Un lado y el pie **no** se ve (tubo del color del suelo) | 3-7°, siempre del lado correcto |
+
+En el último caso la distancia no se puede observar: se acota (el otro lado está fuera de la imagen; si el tubo llega
+abajo, su frente está más cerca que la fila inferior) y el rumbo queda dentro de un margen de varios grados.
+
+Por imagen, en un núcleo del i7-14700K: 0.66 ms, frente a 2.08 ms de `floor_contrast`. La segunda postura no cuesta
+casi nada.
+
+**Aspecto del laboratorio** (tubo de PVC gris de Ø 11 cm, escalera beige claro, suelo gris; pruebas sintéticas,
+7 posiciones): `vertical_edges` da el rumbo en las 7. `floor_contrast` no detecta el tubo en 6 y en la otra se
+equivoca en 17°, porque el gris del tubo y del suelo apenas se distinguen. La sombra dura de Gazebo no le afecta: una
+sombra en el suelo no tiene aristas verticales que pasen del horizonte.
 
 ## Parámetros
 
@@ -154,14 +196,15 @@ Todos están en [`config/vision.yaml`](config/vision.yaml), comentados. Los prin
 | `stairs.max_angle` | 1.0 rad | Mayor \|ángulo\| plausible: el robot está de cara a la escalera |
 | `stairs.min_support` | 0.1 | Súbelo si ve "escaleras" en juntas del suelo |
 | `stairs.max_spread` | 0 (desactivado) | `NaN` si la dispersión de las aristas es mayor. Fijarlo con imágenes reales |
-| `obstacle.method` | `floor_contrast` | `color` + `obstacle.hsv_low/high` cuando se sepa el color |
+| `obstacle.method` | `floor_contrast` | `color` + `obstacle.hsv_low/high`, o `vertical_edges` (recomendado con el tubo gris; falta probarlo en Gazebo y con imágenes reales) |
 | `obstacle.chroma/bright/dark_threshold` | 12 / 90 / 90 | Diferencia Lab con el suelo |
 | `obstacle.vertical_step/drift_threshold` | 10 / 25 | Detección de columnas tapadas por un objeto vertical (0 = desactivada) |
 | `obstacle.floor_lab` | auto | Color del suelo fijo `[L, a, b]`, si hace falta |
 | `obstacle.max_distance` | 0.8 m | Zona de búsqueda en el suelo |
 | `obstacle.require_vertical` | `true` | Solo obstáculos que suben por encima del horizonte (nunca marcas del suelo) |
-| `obstacle.tube_radius` | 0.05 m | **Estimado**. Si un borde del tubo sale de la imagen, y para el test de la contrahuella |
-| `obstacle.max_base_length` / `straight_base_tolerance` | 0.15 m / 0.005 | Base recta más larga que esto = contrahuella, no tubo (**estimado**: 1.5 × Ø 10 cm; 0 = desactivado) |
+| `obstacle.tube_radius` | 0.055 m | Tubo de PVC gris de Ø 11 cm (dato del equipo, 2026-12-16) |
+| `obstacle.max_base_length` / `straight_base_tolerance` | 0.165 m / 0.005 | Base recta más larga que esto = contrahuella, no tubo (1.5 × Ø; el factor es **estimado**; 0 = desactivado) |
+| `obstacle.edge_*` | Canny 20/60, 0.10, 0.03, 0.10 rad | Solo `vertical_edges` |
 
 ## Pruebas
 
@@ -183,7 +226,7 @@ colcon test --packages-select stair_climber_vision && colcon test-result --verbo
 ### Gazebo, solo la cámara
 
 `test/sim/`: un mundo con la cámara fija a la altura y la inclinación del robot gateando, la escalera del Lab III
-(contrahuella 179 mm, huella 298 mm) y un tubo de Ø 10 cm. Para probar la robustez se puede elegir:
+(contrahuella 179 mm, huella 298 mm) y un tubo (Ø 11 cm por defecto). Para probar la robustez se puede elegir:
 
 - `--floor`: suelo liso, baldosas de 30 cm alineadas con la escalera o con el mundo, granito o madera;
 - `--stairs`: escalera lisa, de granito, con banda antideslizante oscura en el borde, o del mismo material que el
@@ -306,16 +349,17 @@ valor le corresponde al nodo que lo use.
 - **Distancia mínima:** sobre la huella, con la contrahuella siguiente a menos de 0.10 m, la escalera no se ve (la
   arista superior sale del campo vertical de 41.4° y la base se confunde con la huella). A 0.15 m la detecta. Por
   debajo de eso hay que usar el sonar.
-- **Sombras:** en Gazebo la sombra dura de la luz direccional, pegada al tubo, puede desviar su rumbo hasta 13°
-  (revisión de Justo). No se ha corregido: en el laboratorio la luz es difusa y las sombras serán mucho más suaves.
-  Comprobarlo con imágenes reales.
+- **Sombras:** con `floor_contrast`, la sombra dura de la luz direccional de Gazebo, pegada al tubo, puede desviar
+  su rumbo hasta 13° (revisión de Justo). No se ha corregido: en el laboratorio la luz es difusa. `vertical_edges` no
+  se ve afectado.
 - **CPU:** por imagen, en un núcleo del PC de pruebas (i7-14700K): 1.35 ms con una postura y 1.79 ms con las dos;
   dos nodos serían 2.70 ms. El reparto: aristas 0.26 ms, obstáculo 1.0 ms. Un núcleo Cortex-A53 de la Pi 3B
   es mucho más lento y comparte la CPU con `camera_ros`, `ros2_control` y la locomoción: **medirlo en la Pi**
   (`top`). Como los ángulos solo se leen con el robot parado, 5-10 fps sobran: bajar los fps de `camera_ros` o
   subir `processing.every_n`. No bajar `processing.width` de 320 sin probar con imágenes reales.
-- **Tubo:** tamaño y color sin confirmar (en la simulación, Ø 10 cm × 50 cm, naranja). Si se sabe el color, mejor
-  el método `color`.
+- **Tubo y escalera:** el tubo es de PVC gris, de Ø 11 cm, y la escalera beige claro (dato del equipo,
+  2026-12-16). La altura del tubo no está confirmada. La simulación de `stair_climber_bringup` aún usa un tubo naranja
+  de Ø 10 cm. Con un tubo gris, `floor_contrast` y `color` dependen de que el suelo no sea gris: `vertical_edges` no.
 - **Intrínsecos:** son los nominales del datasheet; falta calibrar la cámara montada (`camera_calibration` con un
   tablero impreso). El rumbo del tubo y el ángulo de la escalera dependen de fx y cx.
 - **Enfoque:** la v1.3 viene enfocada de 1 m a infinito y la escalera está a 20-60 cm. Comprobarlo y girar la lente

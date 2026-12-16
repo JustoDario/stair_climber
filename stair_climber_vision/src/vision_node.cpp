@@ -149,7 +149,13 @@ public:
     op.max_base_length = declare_parameter("obstacle.max_base_length", op.max_base_length);
     op.straight_base_tolerance =
       declare_parameter("obstacle.straight_base_tolerance", op.straight_base_tolerance);
-    if (op.method != "floor_contrast" && op.method != "color") {
+    op.edge_canny_low = declare_parameter("obstacle.edge_canny_low", op.edge_canny_low);
+    op.edge_canny_high = declare_parameter("obstacle.edge_canny_high", op.edge_canny_high);
+    op.edge_min_length = declare_parameter("obstacle.edge_min_length", op.edge_min_length);
+    op.edge_max_gap = declare_parameter("obstacle.edge_max_gap", op.edge_max_gap);
+    op.edge_vertical_tolerance =
+      declare_parameter("obstacle.edge_vertical_tolerance", op.edge_vertical_tolerance);
+    if (op.method != "floor_contrast" && op.method != "color" && op.method != "vertical_edges") {
       RCLCPP_WARN(get_logger(), "Unknown obstacle.method '%s', using floor_contrast",
         op.method.c_str());
       op.method = "floor_contrast";
