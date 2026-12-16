@@ -35,6 +35,7 @@
 //   -> MEASURE(heading) [-> CORRECT -> MEASURE(heading)] -> APPROACH (on the floor, stops every recheck_distance to
 //   MEASURE) -> CLIMB -> ON_TREAD -> MEASURE(heading) [-> CORRECT once | ALIGN_* sonar sweep if the stairs are not
 //   seen] -> APPROACH -> CLIMB ... -> DONE
+// With straight_after_first_step: CLIMB -> ON_TREAD -> APPROACH (straight) -> CLIMB ... -> DONE.
 // Any unexpected situation stops the robot in FAILED (the reason is logged and published on ~/state).
 
 #include <algorithm>
@@ -77,7 +78,7 @@ public:
   enum class State
   {
     WAIT_START, MEASURE, BACKOFF, ON_TREAD, TURN_AWAY, SIDESTEP, FACE_STAIRS, CORRECT, APPROACH, ALIGN_START, ALIGN_SWEEP,
-    ALIGN_RETURN, CLIMB, DONE, FAILED
+    ALIGN_RETURN, CLIMB_WAIT, CLIMB, DONE, FAILED
   };
   // Why the robot is measuring (what to do with the result).
   enum class Purpose {START, TUBE, HEADING};
@@ -112,6 +113,8 @@ public:
     approach_timeout_ = declare_parameter<double>("approach_timeout_s", 120.0);
     climb_emote_ = declare_parameter<std::string>("climb_emote", "climb_178");
     max_steps_ = declare_parameter<int>("max_steps", 3);
+    straight_after_first_ = declare_parameter<bool>("straight_after_first_step", true);
+    min_climb_s_ = declare_parameter<double>("min_climb_duration_s", 30.0);
     forward_speed_ = declare_parameter<double>("forward_speed", 0.0105);
     backward_speed_ = declare_parameter<double>("backward_speed", 0.0123);
     spin_rate_ = declare_parameter<double>("spin_rate_dps", 5.0);
@@ -183,6 +186,7 @@ private:
       case State::ALIGN_START: return "ALIGN_START";
       case State::ALIGN_SWEEP: return "ALIGN_SWEEP";
       case State::ALIGN_RETURN: return "ALIGN_RETURN";
+      case State::CLIMB_WAIT: return "CLIMB_WAIT";
       case State::CLIMB: return "CLIMB";
       case State::DONE: return "DONE";
       case State::FAILED: return "FAILED";
@@ -316,7 +320,16 @@ private:
       // After a climb the base is only ~4 cm from the edge of the tread. Turning there got the robot stuck in Gazebo
       // (hypothesis: a foot at the edge), so first crawl onto the tread.
       case State::ON_TREAD:
-        if (travelled_ >= tread_advance_ || closer_than(tread_stop_)) {
+        if ((travelled_ >= tread_advance_ || closer_than(tread_stop_)) && straight_after_first_) {
+          // The climb emote squares the robot against the riser, so after the first step only go straight:
+          // turning on the tread is what made the robot fall in Gazebo (2026-12-16).
+          stop();
+          if (closer_than(riser_max_range_)) {
+            start_approach("straight after the first step (riser " + fmt(range_) + " m)");
+          } else {
+            set_state(State::DONE, "no riser in front after " + std::to_string(steps_) + " steps: top reached");
+          }
+        } else if (travelled_ >= tread_advance_ || closer_than(tread_stop_)) {
           stop();
           corrections_ = 0;
           measure(Purpose::HEADING, "on the tread (riser " + fmt(range_) + " m): find the next riser");
@@ -366,7 +379,7 @@ private:
       case State::APPROACH:
         if (closer_than(climb_trigger_)) {
           stop();
-          send_climb();
+          set_state(State::CLIMB_WAIT, "riser at " + fmt(range_) + " m: stop the gait before the climb");
         } else if (elapsed() > approach_timeout_) {
           fail("riser not reached");
         } else if (steps_ == 0 && travelled_ >= recheck_distance_ && range_ > recheck_min_range_) {
@@ -422,6 +435,11 @@ private:
           yaw_ = 0.0;
           start_approach("facing the riser (sonar sweep)");
         }
+        break;
+
+      // An emote sent right after a gait stop sometimes ends at once without moving (Gazebo, 2026-12-16): wait first.
+      case State::CLIMB_WAIT:
+        if (elapsed() > settle_wait_s_) {send_climb();}
         break;
 
       case State::CLIMB:
@@ -671,6 +689,17 @@ private:
           fail("emote " + climb_emote_ + " failed: " + result.result->message);
           return;
         }
+        const double took = elapsed();
+        if (took < min_climb_s_) {
+          // The emote ended without climbing: do not count the step, approach the riser again.
+          if (++climb_retries_ > 2) {
+            fail("emote " + climb_emote_ + " ended after " + fmt(took) + " s three times without climbing");
+          } else {
+            start_approach("emote " + climb_emote_ + " ended after " + fmt(took) + " s without climbing, retry");
+          }
+          return;
+        }
+        climb_retries_ = 0;
         ++steps_;
         yaw_ = 0.0;  // the emote squares the robot against the riser before climbing
         tube_known_ = false;  // the tube is below, behind the robot
@@ -700,6 +729,9 @@ private:
   double forward_speed_, backward_speed_, spin_rate_, sensor_timeout_, vision_timeout_, start_delay_;
   double lateral_needed_;
   int max_corrections_, max_steps_;
+  bool straight_after_first_;
+  double min_climb_s_;
+  int climb_retries_{0};
 
   // State
   State state_{State::WAIT_START};
