@@ -22,13 +22,14 @@ stair_vision_node:
     # Fallback when there is no TF: camera_link in base_link, from sensors.urdf.xacro (CAD).
     camera.xyz: [0.0393, 0.0001, 0.0185]  # camera position in base_link [m]
     camera.rpy: [0.0, 0.0, 0.0]           # roll, pitch (> 0 looks down), yaw [rad]
-    # base_link over the floor. ESTIMADO, measured in Gazebo (2026-12-15/16). The robot rests in
+    # base_link over the floor (simulation). ESTIMADO, measured in Gazebo (2026-12-15/16). The robot rests in
     # one of two postures with the same joint angles, and which one is not predictable (it varies
     # after crawling forward, backward or turning): 0.041 m / +0.219 rad (12.6 deg nose down,
     # casters on the floor) or 0.048 m / -0.197 rad (11.3 deg nose up). The angles are only right
     # when these values match the real posture and the robot is still. Measure both on the real
     # robot. base.* and alt_posture.height/pitch/roll can be changed while the node runs
-    # (ros2 param set).
+    # (ros2 param set). Real robot: measured on 2026-12-16, in vision_robot_real.yaml (real_robot:=true in the
+    # launch files): one posture only, body flat on the floor, 0.034 m / 0.052 rad.
     base.height: 0.041              # [m]
     base.pitch: 0.219               # [rad] > 0 = nose down
     base.roll: 0.0                  # [rad]

@@ -291,9 +291,9 @@ simulación; si no da, hay que cambiar el diseño (casters empotrados o piernas 
     base). Ve la contrahuella (±2 mm) y no el suelo, ni parado ni gateando.
   - Real: `stair_climber_bringup/robot_sensors.launch.py`.
   - Cámara: datasheet v1 (focal 3.60 mm, FoV 53.50° × 41.41°, foco fijo 1 m-∞). A 640 × 480 con el modo binned
-    `1296:972`: fx = fy = 634.8, cx = 320, cy = 240, igual en Gazebo y en la calibración nominal.
-  - Pendiente: validar con el sensor real el suelo, el ángulo máximo y el ruido; calibrar la cámara; ¿reenfocar la
-    lente para 20 cm?
+    `1296:972`: fx = fy = 634.8, cx = 320, cy = 240 en Gazebo. Robot real calibrado (2026-12-16, RMS 0.17 px):
+    fx 621.3, cx 330.2, cy 249.4, con distorsión (`stair_climber_bringup/tools/calibracion_camara`).
+  - Pendiente: validar con el sensor real el suelo, el ángulo máximo y el ruido; ¿reenfocar la lente para 20 cm?
 - **Autonomía, prueba 2 + prueba 1 (2026-12-13) [V en sim]:** `stair_climber_manager/stairclimber_simple` (C++),
   escenario fijo de Justo: robot a 20 cm de la contrahuella y tubo delante (PVC gris de Ø 11 cm, dato del equipo
   2026-12-16; 50 cm de alto supuesto). Escalera beige claro. Lado de rodeo: parámetro, derecha por defecto. Lanzar con
@@ -314,6 +314,9 @@ simulación; si no da, hay que cambiar el diseño (casters empotrados o piernas 
     con la postura equivocada). Tras avanzar queda morro arriba (6 de 6, no morro abajo como decía el README de la visión).
     Solución: la visión mide cada imagen con las dos posturas (`alt_posture.*`, publica `/vision/nose_up/*` con
     height 0.048 / pitch −0.197; antes eran dos instancias) y `stairclimber_vision` elige.
+  - Robot real (2026-12-16): una sola postura, cuerpo plano en el suelo; `base_link` 0.034 m (CAD) y cámara 3.0° hacia
+    abajo (medido con un tablero; las medidas de 1.6-2.3° eran la tablet inclinada). `real_robot:=true` en `vision.launch.py` y
+    `stairclimber_vision.launch.py` carga `stair_climber_vision/config/vision_robot_real.yaml`.
   - Falso obstáculo en la base de la contrahuella vista de frente: se filtra con la posición conocida del tubo. Desde
     2026-12-16 la visión también lo descarta (base recta y larga = contrahuella, no tubo).
   - 2026-12-16, dato del equipo: tubo de PVC gris de Ø 11 cm; escalera y suelo beige claro. La visión añade

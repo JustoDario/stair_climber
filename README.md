@@ -381,12 +381,14 @@ Desde el portátil, por ROS 2 (mismo `ROS_DOMAIN_ID`; en la red del taller hace 
 ```bash
 ros2 run teleop_twist_keyboard teleop_twist_keyboard                            # gatear con el teclado
 ros2 action send_goal /stair_climber/execute_emote lsrc_interfaces/action/ExecuteEmote "{emote_name: climb_178}"
-ros2 launch stair_climber_manager stairclimber_vision.launch.py                 # autonomía con cámara (prueba 2 + 1)
+ros2 launch stair_climber_manager stairclimber_vision.launch.py real_robot:=true # autonomía con cámara (prueba 2 + 1)
 ros2 launch stair_climber_manager stairclimber_simple.launch.py                 # autonomía solo con el sonar
 ```
 
-Los parámetros de la autonomía (velocidades de giro y de avance, y las posturas de la cámara) están medidos en simulación: hay que medirlos de nuevo
-en el robot real (ver [`stair_climber_manager`](stair_climber_manager/README.md)).
+`real_robot:=true` usa la postura de reposo del robot real (cuerpo plano en el suelo, cámara 3° hacia abajo; ver
+[la calibración de la cámara](stair_climber_bringup/tools/calibracion_camara/README.md)). Las velocidades de giro y de
+avance de la autonomía siguen medidas en simulación: hay que medirlas de nuevo en el robot real (ver
+[`stair_climber_manager`](stair_climber_manager/README.md)).
 
 ### 6. Comprobar el cubo de 25 cm (al cambiar una malla o un límite)
 
