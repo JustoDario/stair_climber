@@ -17,6 +17,8 @@ struct ObstacleParams
 {
   /// "floor_contrast": anything whose colour differs from the floor in front of the robot.
   /// "color": pixels inside an HSV range (use it once the tube's colour is known).
+  /// "vertical_edges": a pair of edges that are vertical in 3D and rise above the horizon (the
+  /// sides of the tube). Does not use the colour of the floor or of the tube.
   std::string method = "floor_contrast";
   double floor_sample_height = 0.15;   ///< bottom strip used to learn the floor colour (fraction)
   double floor_sample_width = 1.0;     ///< centred width of that strip (fraction)
@@ -36,6 +38,9 @@ struct ObstacleParams
   double dark_threshold = 90.0;        ///< L below the floor by more than this: "not floor"
   cv::Scalar hsv_low{5, 100, 80};      ///< "color" method, OpenCV HSV (H in 0-179)
   cv::Scalar hsv_high{25, 255, 255};   ///< if hsv_low H > hsv_high H the hue range wraps
+  /// "color" method: the HSV range is the background (floor and stairs), not the tube: the tube is
+  /// what is outside it. For a tube with little colour (grey) on a coloured floor (beige).
+  bool hsv_background = false;
   int morph_kernel = 5;                ///< open/close kernel size [px]
   /// Only accept obstacles that rise above the horizon (taller than the camera height), so
   /// marks on the floor are never obstacles. Turn it off for an obstacle lower than the camera.
@@ -43,15 +48,24 @@ struct ObstacleParams
   double min_area = 0.004;             ///< minimum blob area, fraction of the image
   double max_distance = 0.8;           ///< [m] only look at floor closer than this
   double stair_margin = 0.03;          ///< [m] ignore floor beyond (stair edge - margin)
-  /// [m] Tube radius, only used when one of its edges is out of the image. ESTIMADO (10 cm tube).
-  double tube_radius = 0.05;
+  /// [m] Tube radius: grey PVC tube of 11 cm diameter (team data, 2026-12-16).
+  double tube_radius = 0.055;
   /// A tube stands on the floor along an arc; a riser or a wall, along a straight line. A blob
   /// whose bottom edge is a straight line (within `straight_base_tolerance`, fraction of the
   /// image width) is not an obstacle if that line is longer than `max_base_length` on the
   /// floor, or longer than `tube_radius` where a tube's base would look curved (close to the
-  /// camera). ESTIMADO: 1.5 x the diameter of a 10 cm tube. 0 disables the test.
-  double max_base_length = 0.15;
+  /// camera). 1.5 x the 11 cm tube diameter (the factor is ESTIMADO). 0 disables the test.
+  double max_base_length = 0.165;
   double straight_base_tolerance = 0.005;
+
+  // --- "vertical_edges" ---
+  double edge_canny_low = 20.0;        ///< Canny on each Lab channel (blurred 5x5)
+  double edge_canny_high = 60.0;
+  double edge_min_length = 0.10;       ///< shortest segment, fraction of the image height
+  double edge_max_gap = 0.03;          ///< largest gap inside a segment, fraction of the width
+  /// [rad] An edge is vertical in 3D if the plane through the camera and the edge is vertical
+  /// within this. A wrong posture tilts the planes of the edges near the image sides.
+  double edge_vertical_tolerance = 0.10;
 };
 
 struct ObstacleResult
@@ -74,6 +88,8 @@ struct ObstacleCache
   cv::Size size;
   cv::Mat lab, smooth;               ///< floor_contrast: Lab image and its 5x5 blur
   std::vector<cv::Mat> lab_f;        ///< float Lab channels
+  bool has_segments = false;
+  std::vector<cv::Vec4f> vertical_segments;   ///< "vertical_edges": near-vertical image segments
   bool has_cand = false;
   cv::Vec3d ref{0, 0, 0};            ///< floor colour the mask was made with
   cv::Mat cand;                      ///< candidate mask after morphology
@@ -100,6 +116,10 @@ public:
     ObstacleCache * cache = nullptr) const;
 
 private:
+  ObstacleResult detectVertical(
+    const cv::Mat & bgr, const CameraModel & cam, const StairResult * stairs,
+    ObstacleCache & cache) const;
+
   ObstacleParams p_;
 };
 
