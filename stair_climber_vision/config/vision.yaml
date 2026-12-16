@@ -72,9 +72,10 @@ stair_vision_node:
 
     # --- Obstacle (tube): bearing of its axis ---
     obstacle.enabled: true
-    # floor_contrast | color | vertical_edges (see README). The real tube is grey PVC and the
-    # stairs light beige (team, 2026-12-16): with a grey floor, floor_contrast sees nothing in the
-    # synthetic tests and vertical_edges does. Not yet tried in Gazebo or with real images.
+    # floor_contrast | color | vertical_edges (see README). The real tube is grey PVC; the stairs
+    # and the floor are light beige (team, 2026-12-16). In the synthetic lab look vertical_edges
+    # finds the tube in 7 of 7 positions and floor_contrast in 5 (not with the tube at 16 cm).
+    # Not yet tried in Gazebo or with real images.
     obstacle.method: floor_contrast
     obstacle.floor_sample_height: 0.15
     obstacle.floor_sample_width: 1.0

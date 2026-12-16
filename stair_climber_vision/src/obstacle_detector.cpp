@@ -825,14 +825,83 @@ ObstacleResult ObstacleDetector::detectVertical(
           return !straightBase(base, cam, W, H, 2.0 * p_.tube_radius,
                    std::numeric_limits<double>::infinity(), p_.straight_base_tolerance * W);
         };
-      const bool on_left = tubeSide(+1), on_right = tubeSide(-1);
-      if (on_left == on_right) {
-        continue;   // neither, or cannot tell
+      // If the bottom of the edge is where the tube stands on the floor, the base of the tube is
+      // in view on its side: a circle of the known radius, tangent to the edge at that point.
+      // Where the floor has the colour of the stairs, the test above cannot tell the tube from
+      // the floor and the riser behind it (both look like one object), but this one can.
+      // The bottom of an edge is only known to a few pixels, which close to the camera is a few
+      // centimetres: the distance of the tangent point is searched around it. Returns the best
+      // distance of the tangent point, or a negative value if no circle fits.
+      auto circleFits = [&](int sd) {
+          if (!edges[i].has_contact) {
+            return -1.0;
+          }
+          const auto base = sideBase(sd);
+          const double R = p_.tube_radius;
+          const cv::Vec3d c = cam.center();
+          const double tol = std::max(4, H / 40);
+          double best_dt = -1.0, best_frac = 0.0;
+          for (int step = 0; step <= 16; ++step) {
+            const double dt = edges[i].contact * (0.8 + 0.03 * step);
+            const double D = std::hypot(dt, R);
+            const double az = edges[i].az + sd * std::asin(std::min(1.0, R / D));
+            std::vector<double> pred(W, -1.0);   // lowest image row of the base, per column
+            for (int k = 0; k < 1440; ++k) {
+              const double t = k * CV_PI / 720.0;
+              cv::Point2d px;
+              if (cam.project({c[0] + D * std::cos(az) + R * std::cos(t),
+                  c[1] + D * std::sin(az) + R * std::sin(t), 0.0}, px))
+              {
+                const int u = static_cast<int>(std::lround(px.x));
+                if (u >= 0 && u < W) {
+                  pred[u] = std::max(pred[u], px.y);
+                }
+              }
+            }
+            // Only columns where the circle is above the bottom of the image say something (below
+            // it, the floor on the wrong side would agree too), and only if it is visibly curved:
+            // far away the base of a tube looks as straight as the base of a riser.
+            int n = 0, ok = 0;
+            double lo = H, hi = 0.0;
+            for (const auto & b : base) {
+              if (pred[b.x] < 0.0 || pred[b.x] > H - 1.0 - tol) {
+                continue;
+              }
+              ++n;
+              ok += std::abs(b.y - pred[b.x]) <= tol ? 1 : 0;
+              lo = std::min(lo, pred[b.x]);
+              hi = std::max(hi, pred[b.x]);
+            }
+            const double frac = n > 0 ? static_cast<double>(ok) / n : 0.0;
+            if (n >= std::max(5, W / 40) && hi - lo >= 2.0 * tol && frac >= 0.7 &&
+              frac > best_frac)
+            {
+              best_frac = frac;
+              best_dt = dt;
+            }
+          }
+          return best_dt;
+        };
+      const double fit_left = circleFits(+1), fit_right = circleFits(-1);
+      int side;
+      bool base_in_view = false;
+      double dt_fit = 0.0;
+      if ((fit_left > 0.0) != (fit_right > 0.0)) {
+        side = fit_left > 0.0 ? +1 : -1;
+        dt_fit = std::max(fit_left, fit_right);
+        base_in_view = true;
+      } else {
+        const bool on_left = tubeSide(+1), on_right = tubeSide(-1);
+        if (on_left == on_right) {
+          continue;   // neither, or cannot tell
+        }
+        side = on_left ? +1 : -1;
       }
-      const int side = on_left ? +1 : -1;
       const double R = p_.tube_radius;
       double D;
-      if (realContact(edges[i], -side)) {
+      if (base_in_view) {
+        D = std::hypot(dt_fit, R);   // tangent point from the base that fits
+      } else if (realContact(edges[i], -side)) {
         D = std::hypot(edges[i].contact, R);   // the bottom of the side is a tangent point
       } else {
         // No contact in view (floor of the tube's colour, or below the image). The other side is

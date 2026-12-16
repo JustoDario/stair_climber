@@ -158,28 +158,41 @@ mismo truco que la escalera, pero con aristas verticales en lugar de horizontale
    D = R / sin(semianchura), y el eje queda en medio. El pie de cada lado, si se ve, tiene que estar donde apoyaría
    un tubo de ese tamaño. Eso descarta objetos más anchos, como los dos extremos de una escalera estrecha. Solo cuenta
    como pie si justo dentro del tubo cambia el color (tubo → suelo) y justo fuera no.
-5. **Un solo lado a la vista** (tubo cerca y descentrado): el tubo está en el lado en el que un objeto cubre la
-   imagen desde encima del horizonte hasta más abajo del final de la arista, hasta el borde de la imagen. En el lado
-   de una escalera o una pared, el objeto acaba donde acaba la arista, sobre una recta.
+5. **Un solo lado a la vista** (tubo cerca y descentrado). Si el pie del tubo se ve, su base es un círculo del radio
+   conocido, tangente a la arista: se busca en qué lado (y a qué distancia) la base que se ve encaja con ese círculo.
+   Eso da el lado y la distancia, aunque el suelo y la escalera sean del mismo color. Si no encaja en ninguno (el pie
+   no se ve, o está tan lejos que la base parece recta), el tubo está en el lado en el que un objeto cubre la imagen
+   desde encima del horizonte hasta más abajo del final de la arista. En el lado de una escalera o una pared, el
+   objeto acaba donde acaba la arista, sobre una recta.
 6. **Tubo llenando la imagen** (posición de salida, tubo centrado): sin aristas y con un objeto vertical en toda la
    anchura, el tubo está de frente. El error es lo que el tubo sobresale del campo de visión (≈ 1°).
 
 | Caso | Error en las pruebas sintéticas |
 |---|---|
 | Los dos lados a la vista | ≤ 0.1° |
-| Un lado y su pie a la vista, o el tubo llega al borde inferior | ≤ 3° |
+| Un lado y su pie a la vista (suelo de otro color que el tubo) | ≤ 0.3° |
+| Un lado, el tubo llega al borde inferior | ≤ 3° |
 | Un lado y el pie **no** se ve (tubo del color del suelo) | 3-7°, siempre del lado correcto |
 
 En el último caso la distancia no se puede observar: se acota (el otro lado está fuera de la imagen; si el tubo llega
 abajo, su frente está más cerca que la fila inferior) y el rumbo queda dentro de un margen de varios grados.
 
-Por imagen, en un núcleo del i7-14700K: 0.66 ms, frente a 2.08 ms de `floor_contrast`. La segunda postura no cuesta
-casi nada.
+Por imagen, en un núcleo del i7-14700K: 0.45 ms con los dos lados a la vista y 1.24 ms con uno (el ajuste del
+círculo), frente a 1.55 ms de `floor_contrast`. La segunda postura no cuesta casi nada.
 
-**Aspecto del laboratorio** (tubo de PVC gris de Ø 11 cm, escalera beige claro, suelo gris; pruebas sintéticas,
-7 posiciones): `vertical_edges` da el rumbo en las 7. `floor_contrast` no detecta el tubo en 6 y en la otra se
-equivoca en 17°, porque el gris del tubo y del suelo apenas se distinguen. La sombra dura de Gazebo no le afecta: una
-sombra en el suelo no tiene aristas verticales que pasen del horizonte.
+**Aspecto del laboratorio** (dato del equipo, 2026-12-16: tubo de PVC gris de Ø 11 cm; escalera beige claro y suelo
+del mismo color. Pruebas sintéticas, 7 posiciones):
+
+- `vertical_edges` da el rumbo en las 7, con un error ≤ 0.3°.
+- `floor_contrast` lo da en 5, con un error ≤ 0.3°. No lo detecta en las dos más cercanas (tubo a 16 cm): el tubo
+  tapa la parte de abajo de la imagen, que es donde mide el color del suelo.
+- La sombra dura de Gazebo no afecta a `vertical_edges`: una sombra en el suelo no tiene aristas verticales que pasen
+  del horizonte.
+- **Escalera del color del suelo:** sus aristas solo se ven por la diferencia de luz entre la contrahuella (vertical)
+  y el suelo y las huellas (horizontales). Con la contrahuella un 10 % más oscura se detecta igual que antes. Con un
+  6 % hace falta bajar `stairs.canny_high` a 30 (y `stairs.canny_low` a 10), y con un 3 % a 25. En las pruebas
+  sintéticas eso no dio falsas escaleras en un suelo vacío, pero hay que comprobarlo con imágenes reales antes de
+  cambiar los valores por defecto.
 
 ## Parámetros
 

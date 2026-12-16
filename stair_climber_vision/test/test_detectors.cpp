@@ -513,13 +513,13 @@ TEST(VerticalEdges, GreyTubeOnGreyFloor)
             << (f.angle - std::atan2(s.tube->y, s.tube->x)) / kDeg << " deg" << std::endl;
 }
 
-// The lab as described by the team (2026-12-16): grey PVC tube of 11 cm, light beige stairs, grey
-// floor. Positions of the test: start (tube between the robot and the riser), off-centre, and
-// after going round it.
+// The lab as described by the team (2026-12-16): grey PVC tube of 11 cm; light beige stairs and a
+// floor of the same colour. Positions of the test: start (tube between the robot and the riser),
+// off-centre, and after going round it.
 struct LabCase
 {
   double tube_x, tube_y, stair_yaw_deg;
-  double tolerance_deg;   // 2: both sides in view; 8: one side and the base not visible
+  double tolerance_deg;
 };
 
 class LabLook : public ::testing::TestWithParam<LabCase> {};
@@ -529,7 +529,7 @@ Scene labScene(const LabCase & c)
   Scene s;
   s.stair_angle = c.stair_yaw_deg * kDeg;
   s.stair_dist = 0.40;
-  s.floor_color = {120, 120, 120};       // grey carpet
+  s.floor_color = {185, 212, 226};       // the floor is the colour of the stairs (team, 2026-12-16)
   s.riser_color = {175, 205, 220};       // light beige (BGR)
   s.tread_color = {185, 212, 226};
   s.tube_color = {128, 128, 128};        // grey PVC
@@ -563,12 +563,33 @@ INSTANTIATE_TEST_SUITE_P(
   Positions, LabLook,
   ::testing::Values(
     // Start: the tube fills the view / one side in view.
-    LabCase{0.16, 0.0, 0.0, 2.0}, LabCase{0.16, 0.03, 0.0, 3.0},
-    // One side in view, base not visible (grey on grey).
-    LabCase{0.20, -0.06, 8.0, 8.0}, LabCase{0.26, 0.08, -10.0, 8.0},
-    LabCase{0.30, -0.12, 5.0, 8.0},
+    LabCase{0.16, 0.0, 0.0, 2.0}, LabCase{0.16, 0.03, 0.0, 1.0},
+    // One side in view; its base, a circle of the known radius, gives the distance.
+    LabCase{0.20, -0.06, 8.0, 1.0}, LabCase{0.26, 0.08, -10.0, 1.0},
+    LabCase{0.30, -0.12, 5.0, 1.0},
     // Both sides in view.
     LabCase{0.30, 0.0, 0.0, 2.0}, LabCase{0.34, 0.05, 6.0, 2.0}));
+
+
+// Floor and stairs of the same colour: the edges of the stairs are only in the shading of the
+// faces. Riser 10 % darker than the floor and the treads (ESTIMADO: depends on the lights).
+class LabStairs : public ::testing::TestWithParam<double> {};
+
+TEST_P(LabStairs, SameColourAsTheFloor)
+{
+  const auto cam = robotCamera();
+  Scene s = labScene({0.0, 0.0, GetParam(), 2.0});
+  s.tube.reset();
+  s.stair_dist = 0.30;
+  for (int c = 0; c < 3; ++c) {
+    s.riser_color[c] = cv::saturate_cast<uchar>(0.9 * s.floor_color[c]);
+  }
+  const auto r = StairDetector().detect(gray(render(s, cam)), cam);
+  ASSERT_TRUE(r.detected);
+  EXPECT_NEAR(r.angle, s.stair_angle, 2.0 * kDeg);
+}
+
+INSTANTIATE_TEST_SUITE_P(Angles, LabStairs, ::testing::Values(-10.0, 0.0, 8.0));
 
 // Justo's shadow case (review 2026-12-16): tube centred, hard shadow towards the robot's left.
 Scene shadowScene()
