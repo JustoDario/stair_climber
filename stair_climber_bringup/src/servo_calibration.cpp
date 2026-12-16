@@ -6,8 +6,14 @@
 //   2. DIRECTION  the servo turns slowly from 90 deg towards a larger angle and comes back fast, in a loop; the user
 //                 says if it turns like the arrow of the image (otherwise: inverted).
 //   3. FINE       small corrections until the leg is exactly at 90 deg as in the image: that correction is offset_rad.
-//   4. TRAVEL     with the calibration applied, the joint goes slowly between its URDF limits (5 deg inside).
+//   4. TRAVEL     with the calibration applied, the joint goes slowly between its URDF limits (poses.yaml).
 // At the end it writes offset_rad and inverted of every joint in servo_config (the YAML of the real hardware).
+//
+// Two outputs:
+//   - ROS 2 (default): Float64MultiArray to legs_position_controller (ros2_control + lsrc_hardware on the Raspberry).
+//   - Serial (parameter serial_port, servo_calibration_arduino.launch.py): an Arduino Mega running
+//     arduino/calleja_pca9685_slave drives the PCA9685. The GUI converts each raw servo angle to a pulse with the
+//     min/max_pulse_us and range_rad of servo_config, exactly as lsrc_hardware does in calibration mode.
 //
 // Mapping of lsrc_hardware: servo = q + offset (or pi - (q + offset) if inverted). Commanding joint angle pi/2 + c with
 // a zero offset puts the joint at pi/2 when the user is happy, so offset = c in both directions.
@@ -27,6 +33,8 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstdio>
+#include <cstdlib>
 #include <ctime>
 #include <filesystem>
 #include <functional>
@@ -34,6 +42,10 @@
 #include <sstream>
 #include <string>
 #include <vector>
+
+#include <fcntl.h>
+#include <termios.h>
+#include <unistd.h>
 
 #include <yaml-cpp/yaml.h>
 
@@ -48,6 +60,7 @@ struct Joint
   int channel{0};
   std::string board;
   double dir_test{0.4}, lower{0.0}, upper{M_PI};  // from poses.yaml (the poses of the images)
+  double min_us{500}, max_us{2500}, range{M_PI};   // pulse mapping (servo_config), used by the serial output
   bool done{false}, inverted{false};
   double offset{0.0};
 };
@@ -73,7 +86,12 @@ public:
     speed_ = rad(node_->declare_parameter<double>("sweep_speed_deg_s", 15.0));
     // legs_position_controller (JointGroupPositionController): joint order of config/stair_climber_controllers_real.yaml
     const auto topic = node_->declare_parameter<std::string>("command_topic", "/legs_position_controller/commands");
-    pub_ = node_->create_publisher<std_msgs::msg::Float64MultiArray>(topic, 10);
+    port_ = node_->declare_parameter<std::string>("serial_port", "");
+    if (port_.empty()) {
+      pub_ = node_->create_publisher<std_msgs::msg::Float64MultiArray>(topic, 10);
+    } else {
+      open_serial();
+    }
 
     const YAML::Node cfg = YAML::LoadFile(config_);
     const YAML::Node poses = YAML::LoadFile(images_ + "/poses.yaml");
@@ -83,6 +101,9 @@ public:
       const auto s = cfg["servos"][j.name];
       j.channel = s["channel"].as<int>();
       j.board = s["board_address"].as<std::string>();
+      j.min_us = s["min_pulse_us"].as<double>();
+      j.max_us = s["max_pulse_us"].as<double>();
+      j.range = s["range_rad"].as<double>();
       const auto p = poses["joints"][j.name];
       j.dir_test = p["direction_test_rad"].as<double>();
       j.lower = p["travel_lower_rad"].as<double>();
@@ -90,6 +111,7 @@ public:
       joints_.push_back(j);
     }
     raw_.assign(6, M_PI / 2);
+    sent_us_.assign(6, -1.0);
     build_ui();
     show_step(Step::WELCOME);
   }
@@ -100,13 +122,131 @@ public:
   void tick()
   {
     rclcpp::spin_some(node_);
+    if (++ticks_ % 20 == 1) {update_link();}  // every second
     if (!paused_) {motion(0.05);}
-    std_msgs::msg::Float64MultiArray m;
-    m.data = raw_;
-    pub_->publish(m);
+    if (pub_) {
+      std_msgs::msg::Float64MultiArray m;
+      m.data = raw_;
+      pub_->publish(m);
+    } else {
+      serial_tick();
+    }
   }
 
+  ~Calibration() {if (fd_ >= 0) {::close(fd_);}}
+
 private:
+  // Is legs_position_controller listening? With the GUI on the laptop (servo_calibration.launch.py robot:=false) it
+  // depends on the network between the laptop and the Raspberry.
+  // ---- Serial output (Arduino Mega + calleja_pca9685_slave) ----
+  void open_serial()
+  {
+    fd_ = ::open(port_.c_str(), O_RDWR | O_NOCTTY | O_NONBLOCK);
+    if (fd_ < 0) {return;}  // retried every second; the GUI shows "no Arduino"
+    termios t{};
+    tcgetattr(fd_, &t);
+    cfmakeraw(&t);
+    cfsetispeed(&t, B115200);
+    cfsetospeed(&t, B115200);
+    t.c_cflag |= CLOCAL | CREAD;
+    tcsetattr(fd_, TCSANOW, &t);
+    tcflush(fd_, TCIOFLUSH);
+    opened_at_ = std::chrono::steady_clock::now();
+    rx_.clear();
+    arduino_ok_ = false;
+    sent_us_.assign(6, -1.0);  // opening the port resets the Mega: send everything again
+  }
+
+  void serial_send(const std::string & s)
+  {
+    if (fd_ < 0) {return;}
+    if (::write(fd_, s.data(), s.size()) < 0) {  // unplugged
+      RCLCPP_WARN(node_->get_logger(), "Serial write failed on %s: Arduino disconnected?", port_.c_str());
+      ::close(fd_);
+      fd_ = -1;
+      arduino_ok_ = false;
+    }
+  }
+
+  void serial_tick()
+  {
+    if (fd_ < 0) {
+      if (ticks_ % 20 == 1) {open_serial();}
+      return;
+    }
+    char buf[128];
+    ssize_t n;
+    while ((n = ::read(fd_, buf, sizeof(buf))) > 0) {rx_.append(buf, n);}
+    for (size_t p; (p = rx_.find('\n')) != std::string::npos; ) {
+      std::string l = rx_.substr(0, p);
+      rx_.erase(0, p + 1);
+      if (!l.empty() && l.back() == '\r') {l.pop_back();}
+      const bool ready = l.rfind("READY", 0) == 0;
+      if (ready || l.rfind("OK", 0) == 0) {
+        if (ready) {
+          RCLCPP_INFO(node_->get_logger(), "Arduino: %s", l.c_str());
+          sent_us_.assign(6, -1.0);  // the Mega has just booted: every output is off
+        }
+        arduino_ok_ = true;
+        pca_ok_ = l.back() == '1';
+        last_reply_ = std::chrono::steady_clock::now();
+      } else if (l.rfind("BOOT", 0) == 0) {
+        RCLCPP_INFO(node_->get_logger(), "Arduino: %s", l.c_str());
+      } else if (!l.empty()) {
+        RCLCPP_WARN(node_->get_logger(), "Arduino: %s", l.c_str());
+        if (l.rfind("ERR", 0) == 0 && l != last_err_) {last_err_ = l; link_ok_ = -1;}  // show it in the GUI
+      }
+    }
+    // Opening the port resets the Mega. Its bootloader runs for about 1 s and, if it receives any byte, stays in
+    // programming mode and never starts the sketch: send nothing until READY (or 3 s, for boards that do not reset).
+    const bool booting = !arduino_ok_ &&
+      std::chrono::steady_clock::now() - opened_at_ < std::chrono::seconds(3);
+    if (booting) {return;}
+    if (ticks_ % 20 == 1) {serial_send("P\n");}
+    if (!arduino_ok_ || fd_ < 0) {return;}
+    for (size_t i = 0; i < joints_.size(); ++i) {
+      const auto & j = joints_[i];
+      const double us = j.min_us + std::clamp(raw_[i], 0.0, j.range) / j.range * (j.max_us - j.min_us);
+      if (std::fabs(us - sent_us_[i]) < 0.5) {continue;}
+      char cmd[32];
+      std::snprintf(cmd, sizeof(cmd), "S %d %.1f\n", j.channel, us);
+      serial_send(cmd);
+      sent_us_[i] = us;
+    }
+  }
+
+  void update_link()
+  {
+    if (!pub_) {
+      const bool alive = arduino_ok_ &&
+        std::chrono::steady_clock::now() - last_reply_ < std::chrono::milliseconds(2500);
+      const int st = fd_ < 0 ? 0 : !alive ? 1 : !pca_ok_ ? 2 : 3;
+      if (st == link_ok_) {return;}
+      link_ok_ = st;
+      const QString port = QString::fromStdString(port_);
+      const char * txt[] = {
+        "● NO SE PUEDE ABRIR %1: ¿Arduino enchufada? ¿Puerto correcto (ls /dev/ttyUSB* /dev/ttyACM*)? ¿Está abierto "
+        "el monitor serie del Arduino IDE? (ciérralo)",
+        "● Arduino en %1 sin respuesta (al abrir el puerto se reinicia: espera ≈ 3 s). Si sigue así: ¿tiene flasheado "
+        "calleja_pca9685_slave? (en el Serial Monitor, a 115200, debe salir READY)",
+        "● Arduino en %1 conectada, pero la PCA9685 NO responde por I2C: revisa 5V→VCC, GND→GND, pin 20→SDA, "
+        "pin 21→SCL",
+        "● Arduino en %1 y PCA9685 conectadas"};
+      QString msg = QString::fromUtf8(txt[st]).arg(port);
+      if (st != 3 && !last_err_.empty()) {msg += "\nÚltimo mensaje de la Arduino: " + QString::fromStdString(last_err_);}
+      link_->setText(msg);
+      link_->setStyleSheet(st == 3 ? "color: #1e8a5a; font-weight: bold;" : "color: #b00020; font-weight: bold;");
+      return;
+    }
+    const int ok = pub_->get_subscription_count() > 0;
+    if (ok == link_ok_) {return;}  // repaint only on change (the window may be drawn over ssh -X)
+    link_ok_ = ok;
+    link_->setText(ok ? "● Conectado al robot (legs_position_controller)" :
+      "● SIN CONEXIÓN con el robot: nadie escucha los comandos. ¿Está lanzado el robot? Si la GUI corre en otro "
+      "ordenador: misma red y mismo ROS_DOMAIN_ID (ver el README).");
+    link_->setStyleSheet(ok ? "color: #1e8a5a; font-weight: bold;" : "color: #b00020; font-weight: bold;");
+  }
+
   // Raw servo angle for joint angle q of joint i with its calibration (or none yet).
   double raw_for(size_t i, double q, bool use_offset = true) const
   {
@@ -187,6 +327,8 @@ private:
     image_ = new QLabel; image_->setAlignment(Qt::AlignCenter); image_->setMinimumSize(320, 160);
     image_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
     status_ = new QLabel; status_->setStyleSheet("color: #555;");
+    link_ = new QLabel; link_->setWordWrap(true);
+    v->addWidget(link_);
     v->addWidget(title_);
     v->addWidget(text_);
     v->addWidget(image_, 1);
@@ -370,6 +512,8 @@ private:
     out.close();
     RCLCPP_INFO(node_->get_logger(), "Calibration saved in %s (previous file: %s.bak)", path.c_str(), path.c_str());
     QMessageBox::information(&win_, "Guardado", QString("Calibración guardada en\n%1\n\n(copia anterior: .bak)\n\n"
+      "Este archivo está en el ordenador donde corre la GUI. Si no es la Raspberry, súbelo al repo (git commit + "
+      "push) y haz git pull en la Raspberry, o cópialo con scp.\n\n"
       "Relanza el robot (robot.launch.py) para usarla.").arg(QString::fromStdString(path.string())));
   }
 
@@ -387,12 +531,29 @@ private:
   bool paused_{false};
 
   QWidget win_;
-  QLabel * title_, * text_, * image_, * status_;
+  QLabel * title_, * text_, * image_, * status_, * link_;
+  unsigned ticks_{0};
+  std::string port_, rx_, last_err_;
+  int fd_{-1};
+  bool arduino_ok_{false}, pca_ok_{false};
+  std::chrono::steady_clock::time_point last_reply_, opened_at_;
+  std::vector<double> sent_us_;
+  int link_ok_{-1};
   QHBoxLayout * buttons_;
 };
 
 int main(int argc, char ** argv)
 {
+  // The Raspberry runs Ubuntu Server (headless): without a display Qt would abort with a cryptic message.
+  if (!std::getenv("DISPLAY") && !std::getenv("WAYLAND_DISPLAY") && !std::getenv("QT_QPA_PLATFORM")) {
+    std::fprintf(stderr,
+      "\n[servo_calibration] No hay pantalla (DISPLAY vacío). En la Raspberry sin escritorio:\n"
+      "  a) Conéctate desde el portátil con  ssh -X <usuario>@<ip-de-la-pi>  y lanza ahí el mismo launch, o\n"
+      "  b) en la Pi:     ros2 launch stair_climber_bringup servo_calibration.launch.py gui:=false\n"
+      "     en el portátil: ros2 launch stair_climber_bringup servo_calibration.launch.py robot:=false\n"
+      "     (misma red y mismo ROS_DOMAIN_ID).\n\n");
+    return 1;
+  }
   rclcpp::init(argc, argv);
   QApplication app(argc, argv);
   auto node = std::make_shared<rclcpp::Node>("servo_calibration");

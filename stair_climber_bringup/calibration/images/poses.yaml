@@ -2,44 +2,44 @@
 reference_rad: 1.5707963267948966
 joints:
   left_hip_joint:
-    direction_test_rad: 0.4327
-    travel_lower_rad: 0.0873
-    travel_upper_rad: 2.0035
+    direction_test_rad: 0.4363
+    travel_lower_rad: 0.0
+    travel_upper_rad: 2.0908
     urdf_limits_rad:
     - 0.0
     - 2.0908
   left_femur_joint:
     direction_test_rad: 0.4363
-    travel_lower_rad: 0.0873
-    travel_upper_rad: 3.0543
+    travel_lower_rad: 0.0
+    travel_upper_rad: 3.1416
     urdf_limits_rad:
     - 0.0
     - 3.14159
   left_tibia_joint:
     direction_test_rad: 0.4363
-    travel_lower_rad: 0.0873
-    travel_upper_rad: 2.2175
+    travel_lower_rad: 0.0
+    travel_upper_rad: 2.3047
     urdf_limits_rad:
     - 0.0
     - 2.30472
   right_hip_joint:
-    direction_test_rad: 0.4327
-    travel_lower_rad: 1.1381
-    travel_upper_rad: 3.0543
+    direction_test_rad: 0.4363
+    travel_lower_rad: 1.0508
+    travel_upper_rad: 3.1416
     urdf_limits_rad:
     - 1.0508
     - 3.14159
   right_femur_joint:
     direction_test_rad: 0.4363
-    travel_lower_rad: 0.0873
-    travel_upper_rad: 3.0543
+    travel_lower_rad: 0.0
+    travel_upper_rad: 3.1416
     urdf_limits_rad:
     - 0.0
     - 3.14159
   right_tibia_joint:
     direction_test_rad: 0.4363
-    travel_lower_rad: 0.9241
-    travel_upper_rad: 3.0543
+    travel_lower_rad: 0.8369
+    travel_upper_rad: 3.1416
     urdf_limits_rad:
     - 0.83687
     - 3.14159

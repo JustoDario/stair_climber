@@ -10,11 +10,11 @@
 i2c_device: /dev/i2c-1
 pwm_frequency_hz: 50
 calibrated: false
-calibration_date: ''
+calibration_date: '2026-12-15 17:45'
 servos:
-  left_hip_joint: {channel: 0, board_address: '0x40', min_pulse_us: 500, max_pulse_us: 2500, range_rad: 3.14159, offset_rad: 0.0, inverted: false}
-  left_femur_joint: {channel: 1, board_address: '0x40', min_pulse_us: 500, max_pulse_us: 2500, range_rad: 3.14159, offset_rad: 0.0, inverted: false}
-  left_tibia_joint: {channel: 2, board_address: '0x40', min_pulse_us: 500, max_pulse_us: 2500, range_rad: 3.14159, offset_rad: 0.0, inverted: false}
-  right_hip_joint: {channel: 3, board_address: '0x40', min_pulse_us: 500, max_pulse_us: 2500, range_rad: 3.14159, offset_rad: 0.0, inverted: false}
-  right_femur_joint: {channel: 4, board_address: '0x40', min_pulse_us: 500, max_pulse_us: 2500, range_rad: 3.14159, offset_rad: 0.0, inverted: false}
-  right_tibia_joint: {channel: 5, board_address: '0x40', min_pulse_us: 500, max_pulse_us: 2500, range_rad: 3.14159, offset_rad: 0.0, inverted: false}
+  left_hip_joint: {channel: 0, board_address: '0x40', min_pulse_us: 500, max_pulse_us: 2500, range_rad: 3.14159, offset_rad: 0.0000, inverted: false}
+  left_femur_joint: {channel: 1, board_address: '0x40', min_pulse_us: 500, max_pulse_us: 2500, range_rad: 3.14159, offset_rad: 0.0000, inverted: false}
+  left_tibia_joint: {channel: 2, board_address: '0x40', min_pulse_us: 500, max_pulse_us: 2500, range_rad: 3.14159, offset_rad: 0.2793, inverted: false}
+  right_hip_joint: {channel: 3, board_address: '0x40', min_pulse_us: 500, max_pulse_us: 2500, range_rad: 3.14159, offset_rad: 0.1047, inverted: false}
+  right_femur_joint: {channel: 4, board_address: '0x40', min_pulse_us: 500, max_pulse_us: 2500, range_rad: 3.14159, offset_rad: 0.0000, inverted: false}
+  right_tibia_joint: {channel: 5, board_address: '0x40', min_pulse_us: 500, max_pulse_us: 2500, range_rad: 3.14159, offset_rad: 0.0000, inverted: false}

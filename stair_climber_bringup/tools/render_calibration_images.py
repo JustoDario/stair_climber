@@ -4,7 +4,7 @@
 For each of the 6 leg joints, with every other joint at 90 deg (pi/2, the mounting pose):
   <joint>_mount.png  the joint at 90 deg: how the robot must look after mounting the horn
   <joint>_dir.png    the joint at 90 deg + dir_deg (grey: 90 deg) and an arrow: direction of an increasing angle
-  <joint>_range.png  the joint near its lower and upper URDF limits (limit_margin_deg inside)
+  <joint>_range.png  the joint at its lower and upper URDF limits (or limit_margin_deg inside, 0 by default)
 Each image has a 3D view and a view along the joint axis (from behind the robot for the hips, from the side of the
 leg for the femur and tibia). It also writes poses.yaml with the angles used, which the GUI reads, so the GUI moves
 the servos exactly to the poses of the images.
@@ -125,7 +125,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--out', default=str(BRINGUP / 'calibration' / 'images'))
     ap.add_argument('--dir-deg', type=float, default=25.0, help='direction test: degrees from 90 (at most)')
-    ap.add_argument('--limit-margin-deg', type=float, default=5.0, help='travel test: degrees inside the URDF limits')
+    ap.add_argument('--limit-margin-deg', type=float, default=0.0, help='travel test: degrees inside the URDF limits (0: exactly the limits)')
     a = ap.parse_args()
     import matplotlib; matplotlib.use('Agg')
     import matplotlib.pyplot as plt
@@ -173,8 +173,9 @@ def main():
         fig = plt.figure(figsize=(10, 5), dpi=90, facecolor=PAPER)
         fig.text(0.02, 0.93, f'{title}: recorrido {math.degrees(lo_t):.0f}° ↔ {math.degrees(hi_t):.0f}°', fontsize=15,
                  color=INK, weight='bold')
-        fig.text(0.02, 0.88, f'Límites del URDF {math.degrees(lo):.0f}°-{math.degrees(hi):.0f}°, '
-                 f'{a.limit_margin_deg:.0f}° por dentro. En gris, 90°.', fontsize=11, color=INK)
+        margin_txt = f', {a.limit_margin_deg:.0f}° por dentro' if a.limit_margin_deg > 0 else ' (hasta el límite)'
+        fig.text(0.02, 0.88, f'Límites del URDF {math.degrees(lo):.0f}°-{math.degrees(hi):.0f}°{margin_txt}. '
+                 'En gris, 90°.', fontsize=11, color=INK)
         for k, t in enumerate((lo_t, hi_t)):
             q = dict(ref_q); q[joint] = t
             ax_r = [0.02 + 0.49 * k, 0.04, 0.46, 0.78]

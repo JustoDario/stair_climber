@@ -6,6 +6,9 @@ Cómo se conecta todo dentro de la cabeza del robot, paso a paso. Está sacado d
 **Pines propuestos:** si se cambia alguno porque algo choca, hay que actualizar a la vez el PDF, esta página, el código
 (ver "Qué usa el código" al final) y las figuras (`python3 docs/cableado/generar_figuras.py`).
 
+¿No tienes la Raspberry a mano? Los servos se pueden montar y calibrar desde el portátil con una Arduino Mega 2560:
+[`arduino_mega_calibracion.pdf`](arduino_mega_calibracion.pdf).
+
 ## Resumen en 30 segundos
 
 - **Batería 2S (7.4 V)** → interruptor → dos ramas:
@@ -110,3 +113,4 @@ Para comprobar que la Pi ve la PCA9685: `i2cdetect -y 1` (paquete `i2c-tools`) t
 | `esquema_conexiones.pdf` | Esquema original del equipo (4 páginas) |
 | `potencia.png`, `senales.png` | Recortes de las páginas 1 y 2 del PDF |
 | `gpio_rpi3b.png`, `pca9685_servos.png` | Figuras generadas con `generar_figuras.py` (matplotlib) |
+| [`arduino_mega_calibracion.pdf`](arduino_mega_calibracion.pdf) | Montaje de los servos sin la Raspberry, con una Arduino Mega 2560: cableado Mega → PCA9685, qué servo va en cada canal y paso a paso. Lo genera `generar_pdf_arduino.py` |
