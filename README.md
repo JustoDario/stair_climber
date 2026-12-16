@@ -21,9 +21,22 @@ fricción μ = 1. La marcha y la subida van en lazo abierto; el HC-SR04 solo lo 
 | Cubo de 25 cm | Plegado cabe (242 × 214 × 125 mm). En reposo de marcha y de pie no cabe (solo aplica en reposo). Falta un emote para plegar/desplegar |
 | Sensores | Cámara v1.3 (intrínsecos del datasheet) y HC-SR04 simulados con los mismos topics que en el robot real (`/camera/*`, `/front_distance`); el HC-SR04 ve la contrahuella y no el suelo. Launch de los sensores reales preparado (`robot_sensors.launch.py`) |
 | Autonomía (evasión y detección de la contrahuella) | Escenario fijo, dos alternativas. `stairclimber_vision` (sonar + cámara): rodea el tubo sin tocarlo y sube el primer peldaño en 4 de 4 ensayos (tubo centrado, desplazado ±8 cm, robot girado 10°), ≈ 2-2.3 min hasta la subida. `stairclimber_simple` (solo sonar): 4.5-5.5 min; con el tubo desplazado lo toca. Ninguno cumple aún el minuto de la prueba. En simulación |
-| Robot real | `robot.launch.py` con el hardware interface del PCA9685 (`lsrc_hardware`) y GUI de calibración de los servos (`servo_calibration.launch.py`), probados en un PC sin servos (`dry_run`). **Con el robot montado (2026-12-16):** PCA9685 detectada, driver y controladores activos en la Pi y los 6 servos calibrados. Gateo real pendiente de probar ([`docs/robot_real`](docs/robot_real/README.md)). Red de la Pi configurada y probada (2026-12-16): Wi-Fi con prioridades y `ssh root@calleja` desde cualquier red ([`docs/red_pi`](docs/red_pi/README.md)) |
+| Robot real | `robot.launch.py` con el hardware interface del PCA9685 (`lsrc_hardware`) y GUI de calibración de los servos (`servo_calibration.launch.py`), probados en un PC sin servos (`dry_run`). **Con el robot montado (2026-12-16), funciona en el robot real:** los 6 servos calibrados, el **gateo con teleop por teclado** (probado por Justo: va bien), el **HC-SR04** (`/front_distance` a 15 Hz, mide bien la pared a 27.6 cm) y la **cámara** (`camera_ros`, `/camera/image_raw` 640 × 480). Guía: [`docs/robot_real`](docs/robot_real/README.md). Red de la Pi configurada y probada (2026-12-16): Wi-Fi con prioridades y `ssh root@calleja` desde cualquier red ([`docs/red_pi`](docs/red_pi/README.md)) |
 
 Registro de ensayos: [`docs/ensayos.md`](docs/ensayos.md).
+
+### Robot real: gateo con teleop (2026-12-16)
+
+Primer gateo del robot montado, con los servos calibrados, en el suelo del taller. `robot.launch.py` y
+`teleop_twist_keyboard` corren en la Raspberry por SSH, con los mismos parámetros de marcha que en la simulación.
+Pasos para reproducirlo: [`docs/robot_real/`](docs/robot_real/README.md).
+
+<img src="docs/gifs/robot_real_gateo.gif" alt="Calleja gateando con teleop en el robot real" width="216">
+
+GIF a x4 con los 4 vídeos seguidos: retroceder, avanzar, girar a la derecha y girar a la izquierda. Vídeos a velocidad
+real ([`docs/videos/`](docs/videos/README.md#robot-real)): [retroceder](docs/videos/calleja_real_gateo_1.mp4),
+[avanzar](docs/videos/calleja_real_gateo_2.mp4), [girar a la derecha](docs/videos/calleja_real_gateo_3.mp4) y
+[girar a la izquierda](docs/videos/calleja_real_gateo_4.mp4).
 
 ### Subida de la escalera del Lab III y showcase de movimientos
 
