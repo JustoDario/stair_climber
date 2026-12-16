@@ -45,6 +45,13 @@ struct ObstacleParams
   double stair_margin = 0.03;          ///< [m] ignore floor beyond (stair edge - margin)
   /// [m] Tube radius, only used when one of its edges is out of the image. ESTIMADO (10 cm tube).
   double tube_radius = 0.05;
+  /// A tube stands on the floor along an arc; a riser or a wall, along a straight line. A blob
+  /// whose bottom edge is a straight line (within `straight_base_tolerance`, fraction of the
+  /// image width) is not an obstacle if that line is longer than `max_base_length` on the
+  /// floor, or longer than `tube_radius` where a tube's base would look curved (close to the
+  /// camera). ESTIMADO: 1.5 x the diameter of a 10 cm tube. 0 disables the test.
+  double max_base_length = 0.15;
+  double straight_base_tolerance = 0.005;
 };
 
 struct ObstacleResult
@@ -56,6 +63,22 @@ struct ObstacleResult
   std::vector<cv::Point> contour;
   cv::Point2d contact_px{0, 0};
   cv::Mat mask;                ///< candidate pixels (debug)
+};
+
+/// Work shared by several detect() calls on the same image with different camera poses (robot
+/// postures): colour conversion, candidate mask, connected regions. Use a new one for every
+/// image (a new image can reuse the memory of the previous one).
+struct ObstacleCache
+{
+  const uint8_t * image = nullptr;
+  cv::Size size;
+  cv::Mat lab, smooth;               ///< floor_contrast: Lab image and its 5x5 blur
+  std::vector<cv::Mat> lab_f;        ///< float Lab channels
+  bool has_cand = false;
+  cv::Vec3d ref{0, 0, 0};            ///< floor colour the mask was made with
+  cv::Mat cand;                      ///< candidate mask after morphology
+  cv::Mat labels;                    ///< its connected regions
+  int num_labels = 0;
 };
 
 /// Finds the obstacle (the fixed tube) on the floor between the robot and the stairs and
@@ -71,8 +94,10 @@ public:
 
   /// `stairs` is optional (nullptr): when detected with a distance, the floor beyond the
   /// stair edge is excluded so the riser is not mistaken for the obstacle.
+  /// `cache` (optional): the same one for every call on this image, a new one per image.
   ObstacleResult detect(
-    const cv::Mat & bgr, const CameraModel & cam, const StairResult * stairs) const;
+    const cv::Mat & bgr, const CameraModel & cam, const StairResult * stairs,
+    ObstacleCache * cache = nullptr) const;
 
 private:
   ObstacleParams p_;

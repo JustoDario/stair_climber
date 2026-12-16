@@ -65,13 +65,12 @@ std::vector<int> horizonRows(const CameraModel & cam)
 // whose colour runs without a break from the bottom of the image to above the horizon is a
 // vertical object standing in front of the camera (the tube when it fills the view). Columns
 // that cannot be tested (no horizon in the image) count as floor.
+// `smooth`: the Lab image blurred 5x5.
 std::vector<bool> floorColumns(
-  const cv::Mat & lab, const CameraModel & cam, double step_thr, double drift_thr)
+  const cv::Mat & smooth, const CameraModel & cam, double step_thr, double drift_thr)
 {
-  const int W = lab.cols, H = lab.rows;
+  const int W = smooth.cols, H = smooth.rows;
   const std::vector<int> horizons = horizonRows(cam);
-  cv::Mat smooth;
-  cv::GaussianBlur(lab, smooth, cv::Size(5, 5), 0);
   const int margin = std::max(2, H / 30);
   std::vector<bool> floor(W, true);
   for (int c = 0; c < W; ++c) {
@@ -102,33 +101,142 @@ double bearingOf(const CameraModel & cam, const cv::Point2d & px)
   return std::atan2(r[1], r[0]);
 }
 
+// True if the blob stands on the floor along a straight line (a riser or a wall) rather than
+// along an arc (a tube of radius `radius`): the line is longer than `max_len` [m], or longer than
+// the radius where a tube's base would look clearly curved in the image (close to the camera;
+// far away it looks straight too). Columns whose bottom is the bottom of the image are left
+// out: there the blob is cut by the image, not by the floor.
+bool straightBase(
+  const std::vector<cv::Point> & contour, const CameraModel & cam, int W, int H,
+  double max_len, double radius, double tol_px)
+{
+  if (max_len <= 0.0) {
+    return false;
+  }
+  std::vector<int> bottom(W, -1);
+  for (const auto & pt : contour) {
+    bottom[pt.x] = std::max(bottom[pt.x], pt.y);
+  }
+  std::vector<cv::Point2f> pts;
+  for (int c = 0; c < W; ++c) {
+    if (bottom[c] >= 0 && bottom[c] < H - 2) {
+      pts.emplace_back(static_cast<float>(c), static_cast<float>(bottom[c]));
+    }
+  }
+  if (pts.size() < 10) {
+    return false;
+  }
+  // A straight line on the floor is a straight line in the image.
+  cv::Vec4f line;
+  cv::fitLine(pts, line, cv::DIST_HUBER, 0, 0.01, 0.01);
+  std::vector<double> res;
+  res.reserve(pts.size());
+  for (const auto & p : pts) {
+    res.push_back(std::abs((p.x - line[2]) * line[1] - (p.y - line[3]) * line[0]));
+  }
+  // 75th percentile: the rounded corners at both ends of the band stray from the line.
+  std::vector<double> sorted(res);
+  auto q = sorted.begin() + static_cast<std::ptrdiff_t>(0.75 * (sorted.size() - 1));
+  std::nth_element(sorted.begin(), q, sorted.end());
+  if (*q > tol_px) {
+    return false;
+  }
+  // Length on the floor of the part that lies on the line.
+  const cv::Point2d dir(line[0], line[1]);
+  double tmin = 1e9, tmax = -1e9;
+  cv::Point2d a, b;
+  bool has_a = false, has_b = false;
+  for (size_t i = 0; i < pts.size(); ++i) {
+    if (res[i] > 2.0 * tol_px) {
+      continue;
+    }
+    cv::Point2d xy;
+    if (!cam.pixelToFloor(pts[i], xy)) {
+      continue;
+    }
+    const double t = (pts[i].x - line[2]) * dir.x + (pts[i].y - line[3]) * dir.y;
+    if (t < tmin) {
+      tmin = t;
+      a = xy;
+      has_a = true;
+    }
+    if (t > tmax) {
+      tmax = t;
+      b = xy;
+      has_b = true;
+    }
+  }
+  if (!has_a || !has_b) {
+    return false;
+  }
+  const double len = cv::norm(a - b);
+  if (len > max_len) {
+    return true;
+  }
+  if (len <= radius) {
+    return false;
+  }
+  // Curvature a tube would show here: image rows between the base point and the point one
+  // radius farther along the line of sight (the front of the tube vs. its tangent points).
+  const cv::Point2d mid = 0.5 * (a + b);
+  const cv::Vec3d c = cam.center();
+  const cv::Point2d view = mid - cv::Point2d(c[0], c[1]);
+  const double nv = cv::norm(view);
+  cv::Point2d p0, p1;
+  if (nv < 1e-6 || !cam.project({mid.x, mid.y, cam.floorZ()}, p0)) {
+    return false;
+  }
+  const cv::Point2d far = mid + radius / nv * view;
+  if (!cam.project({far.x, far.y, cam.floorZ()}, p1)) {
+    return false;
+  }
+  return std::abs(p0.y - p1.y) > 3.0 * tol_px;
+}
+
 }  // namespace
 
 ObstacleResult ObstacleDetector::detect(
-  const cv::Mat & bgr, const CameraModel & cam, const StairResult * stairs) const
+  const cv::Mat & bgr, const CameraModel & cam, const StairResult * stairs,
+  ObstacleCache * cache) const
 {
   ObstacleResult res;
   if (bgr.empty() || !cam.valid()) {
     return res;
   }
   const int W = bgr.cols, H = bgr.rows;
+  ObstacleCache local;
+  ObstacleCache & C = cache ? *cache : local;
+  if (C.image != bgr.data || C.size != bgr.size()) {
+    C = ObstacleCache();
+    C.image = bgr.data;
+    C.size = bgr.size();
+  }
 
-  // 1. Pixels that look like an obstacle.
+  // 1. Pixels that look like an obstacle. Only the floor colour depends on the camera pose
+  // (the floor sample skips columns covered up to the horizon): with the same floor colour as
+  // a previous call on this image, the mask and its regions are reused.
   cv::Mat cand;
+  cv::Vec3d ref(-1.0, -1.0, -1.0);
   if (p_.method == "color") {
-    cv::Mat hsv;
-    cv::cvtColor(bgr, hsv, cv::COLOR_BGR2HSV);
-    if (p_.hsv_low[0] <= p_.hsv_high[0]) {
-      cv::inRange(hsv, p_.hsv_low, p_.hsv_high, cand);
-    } else {  // hue range wraps around 180 (reds)
-      cv::Mat a, b;
-      cv::inRange(hsv, p_.hsv_low, cv::Scalar(179, p_.hsv_high[1], p_.hsv_high[2]), a);
-      cv::inRange(hsv, cv::Scalar(0, p_.hsv_low[1], p_.hsv_low[2]), p_.hsv_high, b);
-      cand = a | b;
+    if (C.has_cand) {
+      cand = C.cand.clone();
+    } else {
+      cv::Mat hsv;
+      cv::cvtColor(bgr, hsv, cv::COLOR_BGR2HSV);
+      if (p_.hsv_low[0] <= p_.hsv_high[0]) {
+        cv::inRange(hsv, p_.hsv_low, p_.hsv_high, cand);
+      } else {  // hue range wraps around 180 (reds)
+        cv::Mat a, b;
+        cv::inRange(hsv, p_.hsv_low, cv::Scalar(179, p_.hsv_high[1], p_.hsv_high[2]), a);
+        cv::inRange(hsv, cv::Scalar(0, p_.hsv_low[1], p_.hsv_low[2]), p_.hsv_high, b);
+        cand = a | b;
+      }
     }
   } else {
-    cv::Mat lab;
-    cv::cvtColor(bgr, lab, cv::COLOR_BGR2Lab);
+    if (C.lab.empty()) {
+      cv::cvtColor(bgr, C.lab, cv::COLOR_BGR2Lab);
+    }
+    const cv::Mat & lab = C.lab;
     double L0, a0, b0;
     if (p_.floor_lab.size() == 3) {
       L0 = p_.floor_lab[0];
@@ -141,7 +249,10 @@ ObstacleResult ObstacleDetector::detect(
       // Leave out the columns where a vertical object covers the strip (see floorColumns).
       cv::Mat sample(sh, sw, CV_8U, cv::Scalar(255));
       if (p_.vertical_step_threshold > 0.0) {
-        const auto cols = floorColumns(lab, cam, p_.vertical_step_threshold,
+        if (C.smooth.empty()) {
+          cv::GaussianBlur(lab, C.smooth, cv::Size(5, 5), 0);
+        }
+        const auto cols = floorColumns(C.smooth, cam, p_.vertical_step_threshold,
             p_.vertical_drift_threshold);
         int kept = 0;
         for (int c = 0; c < sw; ++c) {
@@ -163,22 +274,36 @@ ObstacleResult ObstacleDetector::detect(
       a0 = percentile8(ch[1], sample, 0.5);
       b0 = percentile8(ch[2], sample, 0.5);
     }
-    cv::Mat labf;
-    lab.convertTo(labf, CV_32F);
-    std::vector<cv::Mat> c;
-    cv::split(labf, c);
-    cv::Mat dL = c[0] - L0;
-    cv::Mat da = c[1] - a0, db = c[2] - b0;
-    cv::Mat chroma2 = da.mul(da) + db.mul(db);
-    cand = (chroma2 > p_.chroma_threshold * p_.chroma_threshold) |
-      (dL > p_.bright_threshold) | (dL < -p_.dark_threshold);
+    ref = cv::Vec3d(L0, a0, b0);
+    if (C.has_cand && C.ref == ref) {
+      cand = C.cand.clone();
+    } else {
+      if (C.lab_f.empty()) {
+        cv::Mat labf;
+        lab.convertTo(labf, CV_32F);
+        cv::split(labf, C.lab_f);
+      }
+      const auto & c = C.lab_f;
+      cv::Mat dL = c[0] - L0;
+      cv::Mat da = c[1] - a0, db = c[2] - b0;
+      cv::Mat chroma2 = da.mul(da) + db.mul(db);
+      cand = (chroma2 > p_.chroma_threshold * p_.chroma_threshold) |
+        (dL > p_.bright_threshold) | (dL < -p_.dark_threshold);
+    }
   }
 
-  if (p_.morph_kernel >= 2) {
-    const cv::Mat k = cv::getStructuringElement(
-      cv::MORPH_ELLIPSE, cv::Size(p_.morph_kernel, p_.morph_kernel));
-    cv::morphologyEx(cand, cand, cv::MORPH_OPEN, k);
-    cv::morphologyEx(cand, cand, cv::MORPH_CLOSE, k);
+  const bool reused = C.has_cand && C.ref == ref;
+  if (!reused) {
+    if (p_.morph_kernel >= 2) {
+      const cv::Mat k = cv::getStructuringElement(
+        cv::MORPH_ELLIPSE, cv::Size(p_.morph_kernel, p_.morph_kernel));
+      cv::morphologyEx(cand, cand, cv::MORPH_OPEN, k);
+      cv::morphologyEx(cand, cand, cv::MORPH_CLOSE, k);
+    }
+    C.has_cand = true;
+    C.ref = ref;
+    C.cand = cand.clone();
+    C.labels.release();
   }
   // Regions that rise above the horizon. The tube is much taller than the camera, so it always
   // crosses the horizon in the image; marks on the floor (texture, joints, light patches) never
@@ -187,8 +312,11 @@ ObstacleResult ObstacleDetector::detect(
   std::vector<bool> tall;
   if (p_.require_vertical) {
     const std::vector<int> horizons = horizonRows(cam);
-    cv::Mat stats, centroids;
-    const int n = cv::connectedComponentsWithStats(cand, tall_labels, stats, centroids, 8, CV_32S);
+    if (C.labels.empty()) {
+      C.num_labels = cv::connectedComponents(cand, C.labels, 8, CV_32S);
+    }
+    tall_labels = C.labels;
+    const int n = C.num_labels;
     tall.assign(n, false);
     const int margin = std::max(2, H / 30);
     for (int r = 0; r < H; ++r) {
@@ -243,6 +371,11 @@ ObstacleResult ObstacleDetector::detect(
       if (label <= 0 || !tall[label]) {
         continue;
       }
+    }
+    if (straightBase(contours[i], cam, W, H, p_.max_base_length, p_.tube_radius,
+        p_.straight_base_tolerance * W))
+    {
+      continue;   // a riser or a wall, not a tube
     }
     // Nearest first (lowest in the image); several touching the bottom: the largest.
     const int bottom = cv::boundingRect(contours[i]).br().y;

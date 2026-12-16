@@ -37,6 +37,11 @@ struct Scene
   double tube_height = 0.30;
   std::optional<cv::Point2d> mark;   // centre of a red disc painted on the floor
   double mark_radius = 0.04;
+  // Stairs width: they span |lateral - stair_center| <= stair_half_width (lateral = along the
+  // edges, + = left). Infinite by default.
+  double stair_center = 0.0;
+  double stair_half_width = std::numeric_limits<double>::infinity();
+  cv::Vec3b floor_color{95, 105, 115}, riser_color{185, 185, 185}, tread_color{215, 215, 215};
 };
 
 CameraModel makeCamera(double z, double pitch, int w = 320, int h = 240, double x = 0.0)
@@ -50,7 +55,7 @@ CameraModel makeCamera(double z, double pitch, int w = 320, int h = 240, double 
 
 cv::Mat render(const Scene & s, const CameraModel & cam, unsigned seed = 1)
 {
-  const cv::Vec3b floor(95, 105, 115), riser(185, 185, 185), tread(215, 215, 215);
+  const cv::Vec3b floor = s.floor_color, riser = s.riser_color, tread = s.tread_color;
   const cv::Vec3b tube(30, 120, 230), sky(235, 230, 225), mark(40, 40, 170);
   const cv::Vec3d C = cam.center();
   const double nx = std::cos(s.stair_angle), ny = std::sin(s.stair_angle);
@@ -72,18 +77,22 @@ cv::Mat render(const Scene & s, const CameraModel & cam, unsigned seed = 1)
       if (s.stairs) {
         const double nr = nx * r[0] + ny * r[1];
         const double nc = nx * C[0] + ny * C[1];
+        auto inside = [&](double t) {
+            const double lat = -ny * (C[0] + t * r[0]) + nx * (C[1] + t * r[1]);
+            return std::abs(lat - s.stair_center) <= s.stair_half_width;
+          };
         for (int k = 0; k < s.steps; ++k) {
           const double dk = s.stair_dist + k * s.tread;
           if (nr > 1e-12) {
             const double t = (dk - nc) / nr;
             const double z = C[2] + t * r[2];
-            if (z >= 0.0 && z <= (k + 1) * s.riser) {hit(t, riser);}
+            if (z >= 0.0 && z <= (k + 1) * s.riser && inside(t)) {hit(t, riser);}
           }
           if (std::abs(r[2]) > 1e-12) {
             const double t = ((k + 1) * s.riser - C[2]) / r[2];
             const double along = nc + t * nr;
             const bool last = (k == s.steps - 1);
-            if (along >= dk && (last || along <= dk + s.tread)) {hit(t, tread);}
+            if (along >= dk && (last || along <= dk + s.tread) && inside(t)) {hit(t, tread);}
           }
         }
       }
@@ -274,6 +283,122 @@ TEST(ObstacleDetector, CloseTubeWithStairsInView)
   const auto r = ObstacleDetector().detect(img, cam, &st);
   ASSERT_TRUE(r.detected);
   EXPECT_NEAR(r.angle, std::atan2(s.tube->y, s.tube->x), 2.0 * kDeg);
+}
+
+// Gazebo look (review 2026-12-16): light floor, dark stairs, robot square to the riser and the
+// tube out of view. If the stairs are not found, the riser band was taken for the obstacle:
+// it rises above the horizon and covers ~92 % of the width (the full-row filter needs 98 %).
+struct RiserCase
+{
+  double yaw_deg, dist, center, half_width;
+};
+
+class RiserBase : public ::testing::TestWithParam<RiserCase> {};
+
+Scene gazeboStairs(const RiserCase & c)
+{
+  Scene s;
+  s.stair_angle = c.yaw_deg * kDeg;
+  s.stair_dist = c.dist;
+  s.stair_center = c.center;
+  s.stair_half_width = c.half_width;
+  s.floor_color = {190, 190, 190};
+  s.riser_color = {75, 75, 75};
+  s.tread_color = {80, 80, 80};
+  return s;
+}
+
+TEST_P(RiserBase, IsNotAnObstacleWithoutStairs)
+{
+  const auto cam = robotCamera();
+  const cv::Mat img = render(gazeboStairs(GetParam()), cam);
+  const auto r = ObstacleDetector().detect(img, cam, nullptr);   // stairs not found
+  EXPECT_FALSE(r.detected) << "obstacle at " << r.angle / kDeg << " deg";
+}
+
+INSTANTIATE_TEST_SUITE_P(
+  Views, RiserBase,
+  ::testing::Values(
+    RiserCase{-6.0, 0.25, 0.50, 0.58}, RiserCase{0.0, 0.30, -0.50, 0.56},
+    RiserCase{10.0, 0.35, 0.60, 0.65}, RiserCase{-15.0, 0.45, 0.0, 0.15}));
+
+TEST(ObstacleDetector, TubeInFrontOfRiserWithoutStairs)
+{
+  // Same look with the tube between the robot and the riser: still found.
+  const auto cam = robotCamera();
+  Scene s = gazeboStairs({0.0, 0.40, 0.0, 1.0});
+  s.tube = cv::Point2d(0.20, 0.03);
+  s.tube_radius = 0.05;
+  s.tube_height = 0.50;
+  const auto r = ObstacleDetector().detect(render(s, cam), cam, nullptr);
+  ASSERT_TRUE(r.detected);
+  EXPECT_NEAR(r.angle, std::atan2(s.tube->y, s.tube->x), 2.0 * kDeg);
+}
+
+class TubeFromRobot : public ::testing::TestWithParam<cv::Point2d> {};
+
+TEST_P(TubeFromRobot, NotTakenForARiser)
+{
+  // The straight-base test must keep the tube, close (curved base) or far (base almost straight
+  // in the image, but short).
+  const auto cam = robotCamera();
+  Scene s;
+  s.stairs = false;
+  s.tube = GetParam();
+  s.tube_radius = 0.05;
+  s.tube_height = 0.50;
+  const auto r = ObstacleDetector().detect(render(s, cam), cam, nullptr);
+  ASSERT_TRUE(r.detected);
+  EXPECT_NEAR(r.angle, std::atan2(s.tube->y, s.tube->x), 2.0 * kDeg);
+}
+
+INSTANTIATE_TEST_SUITE_P(
+  Positions, TubeFromRobot,
+  ::testing::Values(
+    cv::Point2d(0.25, 0.0), cv::Point2d(0.35, -0.08), cv::Point2d(0.55, 0.05),
+    cv::Point2d(0.45, -0.10)));
+
+TEST(ObstacleDetector, CacheGivesTheSameResult)
+{
+  // Two postures on the same image: sharing the cache must not change either result.
+  const auto down = robotCamera();
+  const auto up = makeCamera(0.057, -0.197, 320, 240, 0.0424);
+  Scene s = gazeboStairs({8.0, 0.40, 0.0, 1.0});
+  s.tube = cv::Point2d(0.22, -0.04);
+  s.tube_radius = 0.05;
+  s.tube_height = 0.50;
+  const cv::Mat img = render(s, down);
+  const ObstacleDetector det;
+  stair_climber_vision::ObstacleCache cache;
+  const auto a = det.detect(img, down, nullptr, &cache);
+  const auto b = det.detect(img, up, nullptr, &cache);
+  const auto b0 = det.detect(img, up, nullptr);
+  ASSERT_TRUE(a.detected);
+  EXPECT_EQ(b.detected, b0.detected);
+  EXPECT_DOUBLE_EQ(b.angle, b0.angle);
+  EXPECT_EQ(cv::countNonZero(b.mask != b0.mask), 0);
+}
+
+TEST(StairDetector, SpreadGrowsWithWrongPitch)
+{
+  // Stairs seen from the robot at 20 deg, nose up: with the nose-down pitch the edges fan out.
+  const auto right = makeCamera(0.0505, -0.197, 320, 240, 0.0424);
+  const auto wrong = makeCamera(0.0505, 0.219, 320, 240, 0.0424);
+  Scene s;
+  s.stair_dist = 0.30;
+  s.stair_angle = 20 * kDeg;
+  const cv::Mat g = gray(render(s, right));
+  const StairDetector det;
+  const auto segs = det.extractSegments(g);
+  const auto a = det.fromSegments(segs, right, g.cols);
+  const auto b = det.fromSegments(segs, wrong, g.cols);
+  ASSERT_TRUE(a.detected);
+  EXPECT_NEAR(a.angle, s.stair_angle, 2.0 * kDeg);
+  EXPECT_LT(a.spread, 2.0 * kDeg);
+  EXPECT_GT(b.spread, 3.0 * a.spread);
+  // Same result as detect().
+  const auto d = det.detect(g, right);
+  EXPECT_DOUBLE_EQ(d.angle, a.angle);
 }
 
 class StairsFromRobotCamera : public ::testing::TestWithParam<double> {};

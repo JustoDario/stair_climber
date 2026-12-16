@@ -7,6 +7,9 @@ stair_vision_node:
     stairs_angle_topic: /vision/stairs/angle      # std_msgs/Float64, NaN = no stairs
     obstacle_angle_topic: /vision/obstacle/angle  # std_msgs/Float64, NaN = no obstacle
     debug_image_topic: /vision/debug_image        # only published if someone subscribes
+    # std_msgs/Float64MultiArray, every frame: [spread_rad, support, inlier_fraction, inliers,
+    # candidates] (see README, "Calidad de la escalera")
+    stairs_quality_topic: /vision/stairs/quality
     publish_debug: true
 
     # --- Camera pose ---
@@ -19,19 +22,32 @@ stair_vision_node:
     # Fallback when there is no TF: camera_link in base_link, from sensors.urdf.xacro (CAD).
     camera.xyz: [0.0393, 0.0001, 0.0185]  # camera position in base_link [m]
     camera.rpy: [0.0, 0.0, 0.0]           # roll, pitch (> 0 looks down), yaw [rad]
-    # base_link over the floor. ESTIMADO, measured in Gazebo (2026-12-15). The robot rests in two
-    # postures with the same joint angles: 0.041 m / +0.219 rad (12.6 deg nose down, casters on
-    # the floor) or 0.048 m / -0.197 rad (11.3 deg nose up). The angles are only right when these
-    # values match the real posture and the robot is still (while crawling the pitch changes).
+    # base_link over the floor. ESTIMADO, measured in Gazebo (2026-12-15/16). The robot rests in
+    # one of two postures with the same joint angles, and which one is not predictable (it varies
+    # after crawling forward, backward or turning): 0.041 m / +0.219 rad (12.6 deg nose down,
+    # casters on the floor) or 0.048 m / -0.197 rad (11.3 deg nose up). The angles are only right
+    # when these values match the real posture and the robot is still. Measure both on the real
+    # robot. base.* and alt_posture.height/pitch/roll can be changed while the node runs
+    # (ros2 param set).
     base.height: 0.041              # [m]
     base.pitch: 0.219               # [rad] > 0 = nose down
     base.roll: 0.0                  # [rad]
+    # Second posture, measured on the same image (costs much less than a second node: the edges
+    # are extracted once). Same outputs on its own topics.
+    alt_posture.enabled: true
+    alt_posture.height: 0.048       # [m]  ESTIMADO (Gazebo, nose up)
+    alt_posture.pitch: -0.197       # [rad] ESTIMADO (Gazebo, nose up)
+    alt_posture.roll: 0.0
+    alt_posture.stairs_angle_topic: /vision/nose_up/stairs/angle
+    alt_posture.obstacle_angle_topic: /vision/nose_up/obstacle/angle
+    alt_posture.stairs_quality_topic: /vision/nose_up/stairs/quality
+    alt_posture.debug_image_topic: /vision/nose_up/debug_image
     floor_z: 0.0                    # floor height in the levelled frame [m]
     camera.hfov: 0.9337             # used only without camera_info: RPi cam v1.3, 53.50 deg
 
     # --- Processing (the Pi 3B is slow: work at low resolution) ---
     processing.width: 320           # resize to this width before processing (0 = keep)
-    processing.every_n: 1           # process 1 of every n frames
+    processing.every_n: 1           # process 1 of every n frames (on the Pi: see README, CPU)
     processing.smoothing: 0.5       # low-pass factor, 1.0 = no smoothing
     processing.max_missed: 3        # frames without detection before the filter resets
 
@@ -51,6 +67,8 @@ stair_vision_node:
     stairs.max_angle: 1.0           # [rad] largest plausible |angle| (the robot faces the stairs)
     stairs.cluster_tolerance: 0.12  # [rad]
     stairs.min_support: 0.1
+    stairs.max_spread: 0.0          # [rad] NaN if the edges spread more than this (0 = off; set
+                                    # it from real images, see README)
 
     # --- Obstacle (tube): bearing of its axis ---
     obstacle.enabled: true
@@ -71,3 +89,5 @@ stair_vision_node:
     obstacle.max_distance: 0.8          # [m]
     obstacle.stair_margin: 0.03         # [m]
     obstacle.tube_radius: 0.05          # [m] ESTIMADO; only used if one tube edge is out of view
+    obstacle.max_base_length: 0.15      # [m] ESTIMADO; straight base longer than this: a riser,
+    obstacle.straight_base_tolerance: 0.005  # not a tube (fraction of the width; 0 length = off)

@@ -19,7 +19,7 @@ stairclimber_vision:
     sensor_x: 0.036                 # HC-SR04 in front of base_link (sensors.urdf.xacro / Gazebo, 2026-12-16)
     field_of_view_deg: 15.0         # HC-SR04 cone (datasheet)
     # Vision measurement: the angles are only right with the robot still (stair_climber_vision README). Stop, wait,
-    # then take the median of each angle. The two rest postures are handled with two vision instances (see the README).
+    # then take the median of each angle. The two rest postures are handled with the two sets of vision angles (see the README).
     settle_wait_s: 1.0              # estimado: the gait still moves a little after the stop command
     sample_s: 1.5
     min_valid_fraction: 0.6         # fraction of non-NaN samples needed to trust a vision angle
@@ -50,7 +50,7 @@ stairclimber_vision:
     start_delay_s: 3.0
     emote_action: /stair_climber/execute_emote
     stairs_angle_topic: /vision/stairs/angle
-    stairs_angle_nose_up_topic: /vision/nose_up/stairs/angle   # second vision instance; empty = not used
+    stairs_angle_nose_up_topic: /vision/nose_up/stairs/angle   # vision alt_posture; empty = not used
     obstacle_angle_topic: /vision/obstacle/angle
     obstacle_angle_nose_up_topic: /vision/nose_up/obstacle/angle
     # After the sidestep, a tube bearing farther than this from where the tube should be is ignored (the vision node
