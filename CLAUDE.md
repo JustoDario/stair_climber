@@ -316,6 +316,10 @@ simulación; si no da, hay que cambiar el diseño (casters empotrados o piernas 
     height 0.048 / pitch −0.197; antes eran dos instancias) y `stairclimber_vision` elige.
   - Falso obstáculo en la base de la contrahuella vista de frente: se filtra con la posición conocida del tubo. Desde
     2026-12-16 la visión también lo descarta (base recta y larga = contrahuella, no tubo).
+  - 2026-12-16, dato del equipo: tubo de PVC gris de Ø 11 cm; escalera y suelo beige claro. La visión añade
+    `obstacle.method: vertical_edges` (lados del tubo = aristas verticales en 3D) y `obstacle.hsv_background` para
+    `color` (rango HSV del beige; el tubo es lo que queda fuera). Rangos HSV **estimados**; método por defecto sin
+    cambiar (`floor_contrast`). Sin probar en Gazebo ni con imágenes reales (PR #6).
   - Resultado: 4 de 4 rodean el tubo (centrado, ±8 cm, girado 10°) sin tocarlo y suben el primer peldaño, 120-138 s hasta la
     subida; `stairclimber_simple` hoy: 325 s centrado, 261 s girado y con el tubo a +8 cm lo empuja y falla.
   - Problema abierto (los dos comportamientos): sobre la huella del 2.º peldaño el robot a veces se desliza hacia atrás al

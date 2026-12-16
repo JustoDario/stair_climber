@@ -307,7 +307,8 @@ No hubo falsos obstáculos.
 
 ### Escenario de la prueba (robot completo, `autonomy_simulation.launch.py`)
 
-Robot con los casters a 20 cm de la contrahuella y tubo de Ø 10 cm en medio.
+Robot con los casters a 20 cm de la contrahuella y tubo de Ø 10 cm en medio (antes de saber que el tubo real mide
+11 cm).
 
 | Caso | Obstáculo: real → medido | Escalera |
 |---|---|---|
@@ -392,9 +393,17 @@ valor le corresponde al nodo que lo use.
   es mucho más lento y comparte la CPU con `camera_ros`, `ros2_control` y la locomoción: **medirlo en la Pi**
   (`top`). Como los ángulos solo se leen con el robot parado, 5-10 fps sobran: bajar los fps de `camera_ros` o
   subir `processing.every_n`. No bajar `processing.width` de 320 sin probar con imágenes reales.
-- **Tubo y escalera:** el tubo es de PVC gris, de Ø 11 cm, y la escalera beige claro (dato del equipo,
-  2026-12-16). La altura del tubo no está confirmada. La simulación de `stair_climber_bringup` aún usa un tubo naranja
-  de Ø 10 cm. Con un tubo gris, `floor_contrast` y `color` dependen de que el suelo no sea gris: `vertical_edges` no.
+- **Tubo, escalera y suelo:** el tubo es de PVC gris, de Ø 11 cm; la escalera es beige claro y el suelo del mismo color
+  (dato del equipo, 2026-12-16). La altura del tubo no está confirmada. El mundo de Gazebo de `stair_climber_bringup`
+  se actualiza a estos colores en otra PR (JustoDario/stair_climber#7).
+  - Métodos que en las pruebas sintéticas encuentran el tubo en todas las posiciones: `vertical_edges`, `color` con
+    el beige como fondo, y `floor_contrast` con el color del suelo dado. El método por defecto sigue siendo
+    `floor_contrast` midiendo el suelo en la imagen, que no ve el tubo a 16 cm.
+  - Los rangos HSV y el color del suelo (`obstacle.hsv_*`, `obstacle.floor_lab`) son **estimados**: medirlos con
+    imágenes reales del laboratorio.
+- **Escalera del color del suelo:** sus aristas solo se ven por la diferencia de luz entre la contrahuella y el suelo.
+  En las pruebas sintéticas hace falta que la contrahuella salga un 10 % más oscura con los valores por defecto, o un
+  3-6 % bajando `stairs.canny_high`. Comprobarlo con imágenes reales.
 - **Intrínsecos:** son los nominales del datasheet; falta calibrar la cámara montada (`camera_calibration` con un
   tablero impreso). El rumbo del tubo y el ángulo de la escalera dependen de fx y cx.
 - **Enfoque:** la v1.3 viene enfocada de 1 m a infinito y la escalera está a 20-60 cm. Comprobarlo y girar la lente
