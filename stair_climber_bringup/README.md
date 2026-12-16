@@ -265,8 +265,8 @@ Prueba anterior (headless, 2026-12-07, con la convención de ángulos de servo):
 - **Escalera (medida por el equipo, Lab III, tramo 1):** 11 peldaños; contrahuella 179 mm la primera y 178 mm el
   resto (media medida; rango medido 177-181 mm); huella 298.2 mm de contrahuella a contrahuella (media), con un
   chaflán de 10 mm a 45° en la arista, así que la parte plana mide ≈ 288 mm; ancho 1.95 m. Profundidad del
-  rellano final: 1 m (estimado, sin medir). Color beige claro (dato del equipo, 2026-12-16; el tono del modelo es
-  estimado).
+  rellano final: 1 m (estimado, sin medir). Color beige claro, y el suelo del mismo color (dato del equipo,
+  2026-12-16; el tono del modelo es estimado).
 - **Obstáculo de la prueba 2:** sin definir, no está en el mundo.
 - **Ultrasonidos:** no está simulado todavía (M3).
 - **Pose inicial:** cara frontal de la cabeza a unos 20 cm de la contrahuella (x = 0.262 m, calculado con el
