@@ -270,7 +270,7 @@ Para la escalera de prueba de 150 mm: `x:=0.30 y:=2.0` en el launch y `climb_150
 Dos comportamientos: `stairclimber_vision` (sonar + cámara, recomendado) y `stairclimber_simple` (solo sonar).
 
 ```bash
-# Terminal 1: escalera del Lab III, robot a 20 cm de la contrahuella, tubo de 10 x 50 cm delante y el comportamiento
+# Terminal 1: escalera del Lab III, robot a 20 cm de la contrahuella, tubo gris de 11 x 50 cm delante y el comportamiento
 ros2 launch stair_climber_bringup autonomy_simulation.launch.py behavior:=vision   # o behavior:=simple (por defecto)
 
 # Terminal 2 (opcional): estado del comportamiento, lo que ve la cámara y sensores en RViz

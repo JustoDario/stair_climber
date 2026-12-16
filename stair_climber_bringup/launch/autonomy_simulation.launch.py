@@ -3,7 +3,8 @@ behaviour of stair_climber_manager: stairclimber_simple (sonar only, default) or
 behavior:=vision, also starts stair_climber_vision).
 
 Scenario (fixed, Justo 2026-12-13): the robot starts facing the stairs with the front (casters) 20 cm from the first
-riser, as in the test, and a tube of obstacle_diameter x obstacle_height in front of it (size not confirmed yet).
+riser, as in the test, and a tube of obstacle_diameter x obstacle_height in front of it: grey PVC, 11 cm in
+diameter (team, 2026-12-16; the height is estimated).
 The first riser of the Lab III stairs is at x = 0.5 m.
 """
 from launch import LaunchDescription
@@ -27,8 +28,8 @@ def spawn_obstacle(context):
     sdf = (f'<sdf version="1.9"><model name="obstacle"><static>{static}</static><link name="link">{inertial}'
            f'<collision name="c"><geometry><cylinder><radius>{d / 2}</radius><length>{h}</length></cylinder>'
            f'</geometry></collision><visual name="v"><geometry><cylinder><radius>{d / 2}</radius>'
-           f'<length>{h}</length></cylinder></geometry><material><ambient>0.9 0.5 0.1 1</ambient>'
-           f'<diffuse>0.9 0.5 0.1 1</diffuse></material></visual></link></model></sdf>')
+           f'<length>{h}</length></cylinder></geometry><material><ambient>0.5 0.5 0.5 1</ambient>'
+           f'<diffuse>0.5 0.5 0.5 1</diffuse></material></visual></link></model></sdf>')
     return [Node(package='ros_gz_sim', executable='create', output='screen',
                  arguments=['-string', sdf, '-name', 'obstacle', '-x', x, '-y', y, '-z', str(h / 2)])]
 
@@ -57,7 +58,8 @@ def generate_launch_description():
         DeclareLaunchArgument('y', default_value='0.0'),
         DeclareLaunchArgument('yaw', default_value='0.0'),
         DeclareLaunchArgument('gui', default_value='true'),
-        DeclareLaunchArgument('obstacle_diameter', default_value='0.10', description='m (estimado)'),
+        DeclareLaunchArgument('obstacle_diameter', default_value='0.11',
+                              description='m (grey PVC tube, team 2026-12-16)'),
         DeclareLaunchArgument('obstacle_height', default_value='0.50', description='m (estimado)'),
         DeclareLaunchArgument('obstacle_x', default_value='0.40', description='m, centred in the 20 cm gap'),
         DeclareLaunchArgument('obstacle_y', default_value='0.0'),

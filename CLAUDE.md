@@ -295,8 +295,8 @@ simulación; si no da, hay que cambiar el diseño (casters empotrados o piernas 
   - Pendiente: validar con el sensor real el suelo, el ángulo máximo y el ruido; calibrar la cámara; ¿reenfocar la
     lente para 20 cm?
 - **Autonomía, prueba 2 + prueba 1 (2026-12-13) [V en sim]:** `stair_climber_manager/stairclimber_simple` (C++),
-  escenario fijo de Justo: robot a 20 cm de la contrahuella y tubo delante (Ø 10 cm × 50 cm supuesto, tamaño sin
-  confirmar; si no es posible, probar más pequeño). Lado de rodeo: parámetro, derecha por defecto. Lanzar con
+  escenario fijo de Justo: robot a 20 cm de la contrahuella y tubo delante (PVC gris de Ø 11 cm, dato del equipo
+  2026-12-16; 50 cm de alto supuesto). Escalera beige claro. Lado de rodeo: parámetro, derecha por defecto. Lanzar con
   `stair_climber_bringup/autonomy_simulation.launch.py`.
   - Sin odometría: el rumbo se integra a 5.0°/s y el avance a 10.5 mm/s (calibrado en Gazebo, incluido lo que sigue
     moviéndose al parar; los 3.8°/s anteriores eran bajos).

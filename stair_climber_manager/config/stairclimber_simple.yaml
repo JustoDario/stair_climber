@@ -6,7 +6,7 @@ stairclimber_simple:
     # The legs reach robot_half_width to each side: before turning in place, back off until the obstacle is this
     # far from the sensor (rotation point ~2 cm behind the sensor + half width + small margin).
     backoff_distance: 0.22
-    obstacle_radius: 0.05           # estimado: tube of 10 cm assumed for now (size not confirmed)
+    obstacle_radius: 0.055          # grey PVC tube of 11 cm (team, 2026-12-16)
     robot_half_width: 0.185         # crawl pose with the coxa open: 370 mm wide (envelope check, 2026-12-08)
     lateral_margin: 0.07            # estimado: free space between the obstacle and the legs
     pass_step: 0.08                 # stretch forward between two looks at the obstacle
