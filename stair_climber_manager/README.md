@@ -42,7 +42,7 @@ nodo arranca hasta que manda la subida del primer peldaño.
 | Robot girado 10° a la izquierda (`yaw:=0.1745`) | 261 s, holgura 0.318 m | 138 s, holgura 0.319 m |
 
 - Holgura = distancia lateral mínima de `base_link` al eje del tubo al pasar a su lado (el robot necesita
-  0.185 + 0.05 = 0.235 m para no tocarlo con las piernas).
+  0.185 + 0.05 = 0.235 m con el tubo de 10 cm de estos ensayos; con el de 11 cm, 0.24 m).
 - En todos los ensayos de la versión final (4 de 4) el tubo no se movió y el robot subió el primer peldaño.
 - **Es ≈ 2-2.5 veces más rápido**, porque no gira 55-110° tras cada tramo para buscar el tubo con el sonar ni barre
   ±20° delante de la contrahuella. Sigue lejos del minuto que pide la prueba: el gateo avanza a ≈ 1 cm/s y el
@@ -109,7 +109,7 @@ velocidades medidas en Gazebo, y el ángulo de la escalera reinicia el rumbo. Lo
 1. **Mirar** (`MEASURE`): rumbo del tubo (las dos instancias) y distancia del sonar si el tubo está en su cono →
    posición del tubo. Si no hay tubo, va directo a la escalera.
 2. **Lado y distancia:** con `avoid_side: auto` rodea el tubo por el lado contrario al que está desplazado (centrado,
-   a menos de 4 cm: por la derecha). Desplazamiento = 0.305 m (semiancho 0.185 + margen 0.07 + radio 0.05) menos lo
+   a menos de 4 cm: por la derecha). Desplazamiento = 0.31 m (semiancho 0.185 + margen 0.07 + radio 0.055) menos lo
    que el tubo ya esté apartado hacia el otro lado. Si ya está apartado lo suficiente, no lo rodea.
 3. **Retroceder** (`BACKOFF`) hasta tener el tubo a 0.31 m de `base_link` (para girar sin que una pierna lo golpee) y
    volver a mirar.
@@ -286,7 +286,7 @@ distancias a partir de la velocidad de gateo (`forward_speed`). El HC-SR04 corri
 | Mismo ensayo con el tubo dinámico (0.5 kg, `obstacle_static:=false`) | El tubo no se movió: el robot no lo tocó |
 
 - **Holgura:** la distancia mínima de `base_link` al centro del tubo fue 0.18 m (el semiancho de las piernas es
-  0.185 y el radio del tubo 0.05).
+  0.185 y el radio del tubo de ese ensayo 0.05; el del tubo real es 0.055).
 - **Rodeo:**
   - termina de rodearlo con un desplazamiento lateral de ≈ 0.33 m;
   - sube el primer peldaño a y ≈ −0.32 m del centro de la escalera (la escalera tiene 1.95 m de ancho).
