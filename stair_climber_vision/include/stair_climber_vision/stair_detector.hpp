@@ -27,6 +27,10 @@ struct StairParams
   double cluster_tolerance = 0.12;     ///< [rad] segments this close to the main direction are edges
   /// Sum over inliers of (length * view-plane tilt) / image width needed to detect.
   double min_support = 0.1;
+  /// [rad] Reject (not detected) if the spread of the candidate edges is larger. 0 = off.
+  /// All stair edges are parallel: with the right camera pose their directions agree, with a
+  /// wrong pitch they fan out. Floor patterns (tiles, boards) also raise it.
+  double max_spread = 0.0;
 };
 
 struct StairResult
@@ -38,6 +42,11 @@ struct StairResult
   /// (the obstacle detector ignores the floor beyond it); it is not published.
   double distance = 0.0;
   double support = 0.0;
+  /// Quality, also filled when not detected (NaN if there are no candidate edges):
+  double spread = 0.0;          ///< [rad] weighted circular std of all candidate edge directions
+  double inlier_fraction = 0.0; ///< inlier weight / weight of all candidate edges
+  int num_inliers = 0;
+  int num_candidates = 0;
   std::vector<cv::Vec4f> segments;   ///< all candidate segments (image px)
   std::vector<cv::Vec4f> inliers;    ///< segments that voted for the stair direction
   cv::Vec4f base_segment{0, 0, 0, 0};  ///< nearest floor edge (image px), valid if has_distance
@@ -58,6 +67,12 @@ public:
   const StairParams & params() const {return p_;}
 
   StairResult detect(const cv::Mat & gray, const CameraModel & cam) const;
+
+  /// The two halves of detect(). extractSegments() does not depend on the camera pose, so
+  /// several poses (robot postures) can be tried on the same segments at almost no cost.
+  std::vector<cv::Vec4f> extractSegments(const cv::Mat & gray) const;
+  StairResult fromSegments(
+    const std::vector<cv::Vec4f> & segments, const CameraModel & cam, int image_width) const;
 
 private:
   StairParams p_;

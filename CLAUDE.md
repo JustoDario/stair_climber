@@ -312,8 +312,10 @@ simulación; si no da, hay que cambiar el diseño (casters empotrados o piernas 
   `autonomy_simulation.launch.py behavior:=vision` o `stairclimber_vision.launch.py`.
   - En Gazebo el robot reposa morro 12.5° abajo u 11.3° arriba y los ángulos de la visión dependen de eso (15-50° de error
     con la postura equivocada). Tras avanzar queda morro arriba (6 de 6, no morro abajo como decía el README de la visión).
-    Solución: dos instancias de la visión (`/vision/nose_up/*` con base.height 0.048 / pitch −0.197) y elegir.
-  - Falso obstáculo en la base de la contrahuella vista de frente: se filtra con la posición conocida del tubo.
+    Solución: la visión mide cada imagen con las dos posturas (`alt_posture.*`, publica `/vision/nose_up/*` con
+    height 0.048 / pitch −0.197; antes eran dos instancias) y `stairclimber_vision` elige.
+  - Falso obstáculo en la base de la contrahuella vista de frente: se filtra con la posición conocida del tubo. Desde
+    2026-12-16 la visión también lo descarta (base recta y larga = contrahuella, no tubo).
   - Resultado: 4 de 4 rodean el tubo (centrado, ±8 cm, girado 10°) sin tocarlo y suben el primer peldaño, 120-138 s hasta la
     subida; `stairclimber_simple` hoy: 325 s centrado, 261 s girado y con el tubo a +8 cm lo empuja y falla.
   - Problema abierto (los dos comportamientos): sobre la huella del 2.º peldaño el robot a veces se desliza hacia atrás al

@@ -2,6 +2,9 @@
 //   - the angle between the robot's forward axis and the perpendicular to the stairs, and
 //   - the bearing of the obstacle (tube),
 // both in base_link (REP-103), in radians, positive to the left. NaN means "not detected".
+// Both depend on the posture of base_link over the floor (base.*). The robot rests in two
+// postures, so the same image can also be measured with a second one (alt_posture.*) and
+// published on other topics. base.* and alt_posture.* can be changed while the node runs.
 
 #include <chrono>
 #include <cmath>
@@ -19,6 +22,7 @@
 #include "sensor_msgs/msg/camera_info.hpp"
 #include "sensor_msgs/msg/image.hpp"
 #include "std_msgs/msg/float64.hpp"
+#include "std_msgs/msg/float64_multi_array.hpp"
 
 #if __has_include("tf2_ros/buffer.hpp")
 #include "tf2_ros/buffer.hpp"
@@ -36,6 +40,7 @@ namespace stair_climber_vision
 {
 
 using std_msgs::msg::Float64;
+using std_msgs::msg::Float64MultiArray;
 
 class StairVisionNode : public rclcpp::Node
 {
@@ -50,6 +55,8 @@ public:
     const auto obstacle_topic =
       declare_parameter("obstacle_angle_topic", "/vision/obstacle/angle");
     const auto debug_topic = declare_parameter("debug_image_topic", "/vision/debug_image");
+    const auto quality_topic =
+      declare_parameter("stairs_quality_topic", "/vision/stairs/quality");
 
     // Camera pose
     base_frame_ = declare_parameter("base_frame", "base_link");
@@ -58,9 +65,28 @@ public:
     cam_xyz_ = declare_parameter("camera.xyz", std::vector<double>{0.10, 0.0, 0.10});
     cam_rpy_ = declare_parameter("camera.rpy", std::vector<double>{0.0, 0.26, 0.0});
     floor_z_ = declare_parameter("floor_z", 0.0);
-    base_height_ = declare_parameter("base.height", 0.0);
-    base_pitch_ = declare_parameter("base.pitch", 0.0);
-    base_roll_ = declare_parameter("base.roll", 0.0);
+    // Posture of base_link over the floor. Main one, and optionally a second one measured on
+    // the same image (the robot rests nose down or nose up with the same joint angles).
+    postures_.resize(1);
+    postures_[0].height = declare_parameter("base.height", 0.0);
+    postures_[0].pitch = declare_parameter("base.pitch", 0.0);
+    postures_[0].roll = declare_parameter("base.roll", 0.0);
+    const bool alt = declare_parameter("alt_posture.enabled", false);
+    Posture alt_posture;
+    alt_posture.height = declare_parameter("alt_posture.height", 0.0);
+    alt_posture.pitch = declare_parameter("alt_posture.pitch", 0.0);
+    alt_posture.roll = declare_parameter("alt_posture.roll", 0.0);
+    const auto alt_stairs_topic =
+      declare_parameter("alt_posture.stairs_angle_topic", "/vision/nose_up/stairs/angle");
+    const auto alt_obstacle_topic =
+      declare_parameter("alt_posture.obstacle_angle_topic", "/vision/nose_up/obstacle/angle");
+    const auto alt_quality_topic =
+      declare_parameter("alt_posture.stairs_quality_topic", "/vision/nose_up/stairs/quality");
+    const auto alt_debug_topic =
+      declare_parameter("alt_posture.debug_image_topic", "/vision/nose_up/debug_image");
+    if (alt) {
+      postures_.push_back(alt_posture);
+    }
     hfov_ = declare_parameter("camera.hfov", 0.9337);   // RPi camera v1.3: 53.50 deg
 
     // Processing
@@ -88,6 +114,7 @@ public:
     sp.max_angle = declare_parameter("stairs.max_angle", sp.max_angle);
     sp.cluster_tolerance = declare_parameter("stairs.cluster_tolerance", sp.cluster_tolerance);
     sp.min_support = declare_parameter("stairs.min_support", sp.min_support);
+    sp.max_spread = declare_parameter("stairs.max_spread", sp.max_spread);
     stairs_.setParams(sp);
 
     ObstacleParams op;
@@ -119,6 +146,9 @@ public:
     op.max_distance = declare_parameter("obstacle.max_distance", op.max_distance);
     op.stair_margin = declare_parameter("obstacle.stair_margin", op.stair_margin);
     op.tube_radius = declare_parameter("obstacle.tube_radius", op.tube_radius);
+    op.max_base_length = declare_parameter("obstacle.max_base_length", op.max_base_length);
+    op.straight_base_tolerance =
+      declare_parameter("obstacle.straight_base_tolerance", op.straight_base_tolerance);
     if (op.method != "floor_contrast" && op.method != "color") {
       RCLCPP_WARN(get_logger(), "Unknown obstacle.method '%s', using floor_contrast",
         op.method.c_str());
@@ -135,11 +165,45 @@ public:
       tf_listener_ = std::make_shared<tf2_ros::TransformListener>(*tf_buffer_);
     }
 
-    stairs_pub_ = create_publisher<Float64>(stairs_topic, 10);
-    obstacle_pub_ = create_publisher<Float64>(obstacle_topic, 10);
-    if (publish_debug_) {
-      debug_pub_ = create_publisher<sensor_msgs::msg::Image>(debug_topic, rclcpp::SensorDataQoS());
+    auto advertise = [this](Posture & p, const std::string & st, const std::string & ob,
+        const std::string & q, const std::string & dbg) {
+        p.stairs_pub = create_publisher<Float64>(st, 10);
+        p.obstacle_pub = create_publisher<Float64>(ob, 10);
+        p.quality_pub = create_publisher<Float64MultiArray>(q, 10);
+        if (publish_debug_) {
+          p.debug_pub = create_publisher<sensor_msgs::msg::Image>(dbg, rclcpp::SensorDataQoS());
+        }
+      };
+    advertise(postures_[0], stairs_topic, obstacle_topic, quality_topic, debug_topic);
+    if (alt) {
+      advertise(postures_[1], alt_stairs_topic, alt_obstacle_topic, alt_quality_topic,
+        alt_debug_topic);
     }
+
+    // The posture can be set while running (e.g. by the behaviour node or an IMU driver).
+    param_cb_ = add_on_set_parameters_callback(
+      [this](const std::vector<rclcpp::Parameter> & params) {
+        rcl_interfaces::msg::SetParametersResult result;
+        result.successful = true;
+        for (const auto & prm : params) {
+          const auto & n = prm.get_name();
+          const bool is_base = n.rfind("base.", 0) == 0;
+          const bool is_alt = n.rfind("alt_posture.", 0) == 0;
+          const std::string field = is_base ? n.substr(5) : is_alt ? n.substr(12) : "";
+          if (field != "height" && field != "pitch" && field != "roll") {
+            continue;
+          }
+          if (is_alt && postures_.size() < 2) {
+            continue;   // stored, used only if the node is restarted with alt_posture.enabled
+          }
+          Posture & p = postures_[is_base ? 0 : 1];
+          const double v = prm.as_double();
+          (field == "height" ? p.height : field == "pitch" ? p.pitch : p.roll) = v;
+          p.reset();
+          RCLCPP_INFO(get_logger(), "%s = %.4f", n.c_str(), v);
+        }
+        return result;
+      });
     info_sub_ = create_subscription<sensor_msgs::msg::CameraInfo>(
       info_topic, rclcpp::SensorDataQoS(),
       [this](sensor_msgs::msg::CameraInfo::ConstSharedPtr msg) {
@@ -151,8 +215,10 @@ public:
       [this](sensor_msgs::msg::Image::ConstSharedPtr msg) {onImage(msg);});
 
     RCLCPP_INFO(
-      get_logger(), "Listening on %s; publishing %s and %s (rad, base_link, + = left)",
-      image_topic.c_str(), stairs_topic.c_str(), obstacle_topic.c_str());
+      get_logger(), "Listening on %s; publishing %s and %s (rad, base_link, + = left)%s",
+      image_topic.c_str(), stairs_topic.c_str(), obstacle_topic.c_str(),
+      alt ? (", and the same for the second posture on " + alt_stairs_topic + " and " +
+      alt_obstacle_topic).c_str() : "");
   }
 
 private:
@@ -160,6 +226,26 @@ private:
   {
     std::optional<double> value;
     int missed = 0;
+  };
+
+  // One posture of base_link over the floor, with its own camera model, filters and topics.
+  struct Posture
+  {
+    double height = 0.0, pitch = 0.0, roll = 0.0;
+    CameraModel full, cam;   // camera at the image resolution and at the working resolution
+    bool cached = false;
+    Filter stairs_filter, obstacle_filter;
+    rclcpp::Publisher<Float64>::SharedPtr stairs_pub, obstacle_pub;
+    rclcpp::Publisher<Float64MultiArray>::SharedPtr quality_pub;
+    rclcpp::Publisher<sensor_msgs::msg::Image>::SharedPtr debug_pub;
+
+    // After a posture change: forget the camera and the filtered values.
+    void reset()
+    {
+      cached = false;
+      stairs_filter = Filter();
+      obstacle_filter = Filter();
+    }
   };
 
   // Low-pass filter that forgets the value after `max_missed` frames without detection.
@@ -181,7 +267,10 @@ private:
     return *f.value;
   }
 
-  bool updateCamera(const sensor_msgs::msg::Image & img, CameraModel & cam)
+  // Intrinsics and pose of the camera in base_frame (R: optical -> base, t).
+  void cameraInBase(
+    const sensor_msgs::msg::Image & img, CameraModel & cam, cv::Matx33d & R_out,
+    cv::Vec3d & t_out)
   {
     sensor_msgs::msg::CameraInfo::ConstSharedPtr info;
     {
@@ -236,16 +325,25 @@ private:
         }
       }
     }
-    // base_frame over the floor: the detectors work in a frame with the same origin x/y and
-    // yaw as base_frame but level, so the floor is the plane z = floor_z.
-    const double cp = std::cos(base_pitch_), sp = std::sin(base_pitch_);
-    const double cr = std::cos(base_roll_), sr = std::sin(base_roll_);
+    R_out = R;
+    t_out = t;
+  }
+
+  // base_frame over the floor in posture `p`: the detectors work in a frame with the same
+  // origin x/y and yaw as base_frame but level, so the floor is the plane z = floor_z.
+  CameraModel inPosture(
+    const CameraModel & intrinsics, const cv::Matx33d & R, const cv::Vec3d & t,
+    const Posture & p) const
+  {
+    const double cp = std::cos(p.pitch), sp = std::sin(p.pitch);
+    const double cr = std::cos(p.roll), sr = std::sin(p.roll);
     const cv::Matx33d Ry(cp, 0, sp, 0, 1, 0, -sp, 0, cp);
     const cv::Matx33d Rx(1, 0, 0, 0, cr, -sr, 0, sr, cr);
     const cv::Matx33d R_level = Ry * Rx;
-    cam.setExtrinsics(R_level * R, R_level * t + cv::Vec3d(0.0, 0.0, base_height_));
+    CameraModel cam = intrinsics;
+    cam.setExtrinsics(R_level * R, R_level * t + cv::Vec3d(0.0, 0.0, p.height));
     cam.setFloorZ(floor_z_);
-    return true;
+    return cam;
   }
 
   void onImage(const sensor_msgs::msg::Image::ConstSharedPtr & msg)
@@ -261,57 +359,79 @@ private:
       return;
     }
 
-    CameraModel full;
-    updateCamera(*msg, full);
-    if (!same_camera_ || !sameModel(full)) {
-      // Rebuild the scaled model only when something changed (keeps the floor-map cache).
-      const double s = (work_width_ > 0 && work_width_ < full.width()) ?
-        static_cast<double>(work_width_) / full.width() : 1.0;
-      cam_full_ = full;
-      cam_ = full.scaled(s);
-      same_camera_ = true;
+    CameraModel intrinsics;
+    cv::Matx33d R;
+    cv::Vec3d t;
+    cameraInBase(*msg, intrinsics, R, t);
+    for (auto & p : postures_) {
+      const CameraModel full = inPosture(intrinsics, R, t, p);
+      if (!p.cached || !sameModel(full, p.full)) {
+        // Rebuild the scaled model only when something changed (keeps the floor-map cache).
+        const double s = (work_width_ > 0 && work_width_ < full.width()) ?
+          static_cast<double>(work_width_) / full.width() : 1.0;
+        p.full = full;
+        p.cam = full.scaled(s);
+        p.cached = true;
+      }
     }
 
+    const CameraModel & work = postures_[0].cam;
     cv::Mat bgr;
-    if (cam_.width() != cv_img->image.cols) {
-      cv::resize(cv_img->image, bgr, cv::Size(cam_.width(), cam_.height()), 0, 0, cv::INTER_AREA);
+    if (work.width() != cv_img->image.cols) {
+      cv::resize(cv_img->image, bgr, cv::Size(work.width(), work.height()), 0, 0, cv::INTER_AREA);
     } else {
       bgr = cv_img->image;
     }
     cv::Mat gray;
     cv::cvtColor(bgr, gray, cv::COLOR_BGR2GRAY);
-
-    StairResult sres;
+    // Edge segments do not depend on the posture: extract them once.
+    std::vector<cv::Vec4f> segments;
     if (stairs_enabled_) {
-      sres = stairs_.detect(gray, cam_);
-    }
-    ObstacleResult ores;
-    if (obstacle_enabled_) {
-      ores = obstacle_.detect(bgr, cam_, &sres);
+      segments = stairs_.extractSegments(gray);
     }
 
-    Float64 out;
-    out.data = filter(stairs_filter_, sres.detected, sres.angle);
-    if (stairs_enabled_) {
-      stairs_pub_->publish(out);
-    }
-    const double stairs_out = out.data;
-    out.data = filter(obstacle_filter_, ores.detected, ores.angle);
-    if (obstacle_enabled_) {
-      obstacle_pub_->publish(out);
-    }
-    const double obstacle_out = out.data;
+    ObstacleCache obstacle_cache;   // shared by the postures, for this image only
+    for (auto & p : postures_) {
+      StairResult sres;
+      if (stairs_enabled_) {
+        sres = stairs_.fromSegments(segments, p.cam, gray.cols);
+      }
+      ObstacleResult ores;
+      if (obstacle_enabled_) {
+        ores = obstacle_.detect(bgr, p.cam, &sres, &obstacle_cache);
+      }
 
-    if (publish_debug_ && debug_pub_->get_subscription_count() > 0) {
-      publishDebug(msg->header, bgr, sres, ores, stairs_out, obstacle_out);
+      Float64 out;
+      out.data = filter(p.stairs_filter, sres.detected, sres.angle);
+      const double stairs_out = out.data;
+      if (stairs_enabled_) {
+        p.stairs_pub->publish(out);
+        Float64MultiArray q;
+        q.layout.dim.resize(1);
+        q.layout.dim[0].label = "spread_rad,support,inlier_fraction,inliers,candidates";
+        q.layout.dim[0].size = 5;
+        q.layout.dim[0].stride = 5;
+        q.data = {sres.spread, sres.support, sres.inlier_fraction,
+          static_cast<double>(sres.num_inliers), static_cast<double>(sres.num_candidates)};
+        p.quality_pub->publish(q);
+      }
+      out.data = filter(p.obstacle_filter, ores.detected, ores.angle);
+      const double obstacle_out = out.data;
+      if (obstacle_enabled_) {
+        p.obstacle_pub->publish(out);
+      }
+
+      if (p.debug_pub && p.debug_pub->get_subscription_count() > 0) {
+        publishDebug(*p.debug_pub, msg->header, bgr, sres, ores, stairs_out, obstacle_out);
+      }
     }
   }
 
-  bool sameModel(const CameraModel & m) const
+  static bool sameModel(const CameraModel & m, const CameraModel & o)
   {
-    return m.width() == cam_full_.width() && m.height() == cam_full_.height() &&
-           m.K() == cam_full_.K() && m.center() == cam_full_.center() &&
-           m.floorZ() == cam_full_.floorZ() && extrinsicsEqual(m, cam_full_);
+    return m.width() == o.width() && m.height() == o.height() &&
+           m.K() == o.K() && m.center() == o.center() &&
+           m.floorZ() == o.floorZ() && extrinsicsEqual(m, o);
   }
 
   static bool extrinsicsEqual(const CameraModel & a, const CameraModel & b)
@@ -323,7 +443,7 @@ private:
   }
 
   void publishDebug(
-    const std_msgs::msg::Header & header, const cv::Mat & bgr, const StairResult & s,
+    rclcpp::Publisher<sensor_msgs::msg::Image> & pub, const std_msgs::msg::Header & header, const cv::Mat & bgr, const StairResult & s,
     const ObstacleResult & o, double stairs_angle, double obstacle_angle)
   {
     cv::Mat dbg = bgr.clone();
@@ -354,7 +474,7 @@ private:
       {5, int(18 * fs / 0.4)}, cv::FONT_HERSHEY_SIMPLEX, fs, {0, 255, 0}, 1, cv::LINE_AA);
     cv::putText(dbg, "obstacle " + deg(obstacle_angle) + " deg",
       {5, int(36 * fs / 0.4)}, cv::FONT_HERSHEY_SIMPLEX, fs, {0, 255, 255}, 1, cv::LINE_AA);
-    debug_pub_->publish(*cv_bridge::CvImage(header, "bgr8", dbg).toImageMsg());
+    pub.publish(*cv_bridge::CvImage(header, "bgr8", dbg).toImageMsg());
   }
 
   // Parameters
@@ -363,9 +483,6 @@ private:
   bool tf_frame_is_optical_ = true;
   std::vector<double> cam_xyz_, cam_rpy_;
   double floor_z_ = 0.0;
-  double base_height_ = 0.0;
-  double base_pitch_ = 0.0;
-  double base_roll_ = 0.0;
   double hfov_ = 0.9337;
   int64_t work_width_ = 320;
   int64_t every_n_ = 1;
@@ -378,9 +495,8 @@ private:
   // State
   StairDetector stairs_;
   ObstacleDetector obstacle_;
-  CameraModel cam_full_, cam_;
-  bool same_camera_ = false;
-  Filter stairs_filter_, obstacle_filter_;
+  std::vector<Posture> postures_;
+  OnSetParametersCallbackHandle::SharedPtr param_cb_;
   uint64_t frame_count_ = 0;
   bool warned_no_info_ = false;
   bool warned_tf_ = false;
@@ -389,8 +505,6 @@ private:
 
   std::unique_ptr<tf2_ros::Buffer> tf_buffer_;
   std::shared_ptr<tf2_ros::TransformListener> tf_listener_;
-  rclcpp::Publisher<Float64>::SharedPtr stairs_pub_, obstacle_pub_;
-  rclcpp::Publisher<sensor_msgs::msg::Image>::SharedPtr debug_pub_;
   rclcpp::Subscription<sensor_msgs::msg::Image>::SharedPtr image_sub_;
   rclcpp::Subscription<sensor_msgs::msg::CameraInfo>::SharedPtr info_sub_;
 };

@@ -15,7 +15,9 @@ neuronales, para que funcione en la Raspberry Pi 3B.
 |---|---|---|
 | `/vision/stairs/angle` | `std_msgs/Float64` | Yaw [rad] de la normal de la escalera en `base_link`. **0 = cuadrado con la escalera**; **> 0 = girar a la izquierda** para cuadrarse. `NaN` = no ve la escalera |
 | `/vision/obstacle/angle` | `std_msgs/Float64` | Rumbo [rad] del eje del obstáculo en `base_link`. **0 = de frente**; **> 0 = a la izquierda**. `NaN` = no hay obstáculo |
+| `/vision/stairs/quality` | `std_msgs/Float64MultiArray` | Calidad de la escalera en cada fotograma: `[dispersión (rad), soporte, fracción de inliers, inliers, candidatas]`. Ver "Calidad de la escalera" |
 | `/vision/debug_image` | `sensor_msgs/Image` | Imagen con las detecciones dibujadas. Solo se publica si alguien se suscribe |
+| `/vision/nose_up/...` | los mismos | Los mismos cuatro topics, calculados con la segunda postura (`alt_posture.*`). Ver "Dos posturas" |
 
 - **Entradas:** `/camera/image_raw` y `/camera/camera_info`. En el robot real vienen de `camera_ros`; en
   simulación, de la cámara de Gazebo (`stair_climber_description/urdf/sensors.urdf.xacro`). Los nombres son los
@@ -24,6 +26,43 @@ neuronales, para que funcione en la Raspberry Pi 3B.
 - **Frecuencia:** publica un valor por cada fotograma procesado (a la frecuencia de la cámara, o 1 de cada
   `processing.every_n`).
 - **Convenciones:** unidades SI y REP-103 (x adelante, y izquierda, ángulos positivos a la izquierda).
+
+### Dos posturas
+
+Los ángulos dependen de la altura y la inclinación de `base_link` sobre el suelo (`base.height`, `base.pitch`), y el
+robot reposa en una de dos posturas que no se pueden predecir (ver "Postura del robot"). Por eso el nodo puede medir
+**cada imagen con una segunda postura** (`alt_posture.enabled`, `alt_posture.height`, `alt_posture.pitch`) y publicar
+esos ángulos en `/vision/nose_up/...`. Las aristas y la máscara de color se calculan una sola vez: la segunda postura
+cuesta un 32 % más, no el doble (ver "CPU"). Elegir cuál usar le corresponde al nodo que consume los ángulos.
+
+La postura también se puede cambiar **en marcha**, sin reiniciar el nodo (por ejemplo, desde el comportamiento o
+desde una IMU si se monta):
+
+```bash
+ros2 param set /stair_vision_node base.pitch -0.197
+ros2 param set /stair_vision_node base.height 0.048
+```
+
+Vale para `base.height/pitch/roll` y `alt_posture.height/pitch/roll`. Al cambiarla se reinicia el filtro de esa
+postura.
+
+### Calidad de la escalera
+
+`/vision/stairs/quality` se publica en cada fotograma, se detecte o no la escalera (`NaN` si no hay aristas):
+
+| Campo | Significado |
+|---|---|
+| dispersión [rad] | Desviación (circular, ponderada) de las direcciones de **todas** las aristas horizontales candidatas |
+| soporte | Peso de la familia elegida / anchura de la imagen (se pide ≥ `stairs.min_support`) |
+| fracción de inliers | Peso de la familia elegida / peso de todas las candidatas |
+| inliers, candidatas | Número de segmentos |
+
+Todas las aristas de una escalera son paralelas: con la postura correcta sus direcciones coinciden y con una
+equivocada se abren en abanico. En Gazebo, con el robot morro arriba, la dispersión fue 1.4-3.7° con la postura
+correcta frente a 15-51° con la otra (revisión de Justo, 2026-12-16). **Pero no siempre distingue:** morro abajo solo
+se ven 2-4 aristas y las dos posturas dan dispersiones parecidas. Y un suelo con dibujo (baldosas, tablas) también la
+sube. `stairs.max_spread` publica `NaN` si la dispersión lo supera; está **desactivado** (0) hasta fijarlo con
+imágenes reales.
 
 ## Uso
 
@@ -49,11 +88,11 @@ ros2 launch stair_climber_vision vision.launch.py use_sim_time:=true
   (`stair_climber_bringup/config/camera_info/rpi_camera_v13.yaml`). Hay que sustituirlos por una calibración real.
 - **Procesado:** el nodo reduce la imagen a **320 × 240** (`processing.width`) antes de procesarla, para la Pi 3B.
   Todas las pruebas de abajo están hechas a esa resolución.
-- **Pose:** la cámara está en la cara frontal de la cabeza, horizontal respecto a `base_link`. Al gatear,
-  `base_link` va a ≈ 4.1 cm del suelo con el morro 12.6° hacia abajo. Este dato está **estimado** en Gazebo, con el
-  robot parado en la postura de gateo; hay que medirlo en el robot real.
+- **Pose:** la cámara está en la cara frontal de la cabeza, horizontal respecto a `base_link`. Parado, `base_link`
+  queda a ≈ 4.1 cm del suelo con el morro 12.6° hacia abajo, o a ≈ 4.8 cm con el morro 11.3° hacia arriba (ver
+  "Postura del robot"). Estos datos están **estimados** en Gazebo; hay que medirlos en el robot real.
   - Como TF no da la altura ni la inclinación respecto al suelo, van en los parámetros `base.height` y `base.pitch`.
-  - Resultado: la lente queda a **≈ 5 cm del suelo**, mirando 12.6° hacia abajo.
+  - Resultado (morro abajo): la lente queda a **≈ 5 cm del suelo**, mirando 12.6° hacia abajo.
 
 ## Cómo funciona
 
@@ -84,7 +123,7 @@ ros2 launch stair_climber_vision vision.launch.py use_sim_time:=true
    mancha más cercana.
 4. **Rumbo del eje:**
    - Para un objeto vertical, los rayos a sus bordes izquierdo y derecho son planos verticales: el acimut de cada
-     borde no depende de la fila. Se toma la mediana por filas, y el eje queda en medio de los dos bordes.
+     borde no depende de la fila. El eje queda en medio de los dos bordes.
    - La distancia al eje sale del punto de contacto con el suelo y de la anchura angular. No hace falta saber el
      diámetro del tubo.
    - Si un borde se sale de la imagen, se usa el otro borde y el radio del tubo (`obstacle.tube_radius`).
@@ -92,6 +131,11 @@ ros2 launch stair_climber_vision vision.launch.py use_sim_time:=true
 5. **Solo objetos altos:** se aceptan manchas que suben por encima del horizonte. El tubo (50 cm) siempre lo hace con
    la cámara a 5 cm; las marcas del suelo (juntas, vetas, manchas de luz) nunca. Las filas cubiertas de lado a lado
    (una contrahuella vista de frente) no cuentan.
+6. **No es una contrahuella:** si la escalera no se ha detectado, la franja de la contrahuella también es alta y
+   distinta del suelo. Un tubo apoya en el suelo en un **arco** y una contrahuella o una pared en una **recta**: se
+   descarta la mancha cuyo borde inferior es una recta en la imagen (una recta en el suelo lo es también en la imagen)
+   y que mide en el suelo más de `obstacle.max_base_length` (0.15 m), o más que el radio del tubo cuando está tan
+   cerca que la base de un tubo se vería curva. Lejos, la base de un tubo también parece recta, pero es corta.
 
 Cuando se sepa el color del tubo, `obstacle.method: color` con un rango HSV es más robusto.
 
@@ -103,18 +147,21 @@ Todos están en [`config/vision.yaml`](config/vision.yaml), comentados. Los prin
 |---|---|---|
 | `use_tf`, `base_frame` | `true`, `base_link` | Pose de la cámara por TF |
 | `camera.xyz`, `camera.rpy` | `[0.0393, 0.0001, 0.0185]`, `[0, 0, 0]` | Respaldo sin TF: `camera_link` en `base_link` (CAD, `sensors.urdf.xacro`) |
-| `base.height`, `base.pitch` | 0.041 m, 0.219 rad | **Estimado** en Gazebo (postura de gateo). Medir en el robot real |
+| `base.height`, `base.pitch` | 0.041 m, 0.219 rad | **Estimado** en Gazebo (morro abajo). Medir en el robot real. Se pueden cambiar en marcha |
+| `alt_posture.enabled` / `height` / `pitch` | `true` / 0.048 m / −0.197 rad | Segunda postura (**estimado**, morro arriba), publicada en `/vision/nose_up/...` |
 | `processing.width` / `every_n` / `smoothing` | 320 / 1 / 0.5 | Velocidad y filtrado |
 | `stairs.canny_low/high` | 20 / 60 | Bajos: contrahuella y huella suelen ser del mismo material |
 | `stairs.max_angle` | 1.0 rad | Mayor \|ángulo\| plausible: el robot está de cara a la escalera |
 | `stairs.min_support` | 0.1 | Súbelo si ve "escaleras" en juntas del suelo |
+| `stairs.max_spread` | 0 (desactivado) | `NaN` si la dispersión de las aristas es mayor. Fijarlo con imágenes reales |
 | `obstacle.method` | `floor_contrast` | `color` + `obstacle.hsv_low/high` cuando se sepa el color |
-| `obstacle.chroma/bright/dark_threshold` | 12 / 40 / 90 | Diferencia Lab con el suelo |
+| `obstacle.chroma/bright/dark_threshold` | 12 / 90 / 90 | Diferencia Lab con el suelo |
 | `obstacle.vertical_step/drift_threshold` | 10 / 25 | Detección de columnas tapadas por un objeto vertical (0 = desactivada) |
 | `obstacle.floor_lab` | auto | Color del suelo fijo `[L, a, b]`, si hace falta |
 | `obstacle.max_distance` | 0.8 m | Zona de búsqueda en el suelo |
 | `obstacle.require_vertical` | `true` | Solo obstáculos que suben por encima del horizonte (nunca marcas del suelo) |
-| `obstacle.tube_radius` | 0.05 m | **Estimado**. Solo si un borde del tubo sale de la imagen |
+| `obstacle.tube_radius` | 0.05 m | **Estimado**. Si un borde del tubo sale de la imagen, y para el test de la contrahuella |
+| `obstacle.max_base_length` / `straight_base_tolerance` | 0.15 m / 0.005 | Base recta más larga que esto = contrahuella, no tubo (**estimado**: 1.5 × Ø 10 cm; 0 = desactivado) |
 
 ## Pruebas
 
@@ -122,7 +169,12 @@ Todos están en [`config/vision.yaml`](config/vision.yaml), comentados. Los prin
 
 `test/test_detectors.cpp`, sin ROS. Un pequeño trazador de rayos dibuja el suelo, una escalera girada un ángulo
 conocido y un tubo. Comprueba que los ángulos recuperados coinciden: escalera ±1.5° y obstáculo ±2°, con la cámara
-por encima y por debajo del borde del peldaño, y casos sin nada a la vista.
+por encima y por debajo del borde del peldaño, y casos sin nada a la vista. También:
+
+- la contrahuella vista de frente sin detectar la escalera no es un obstáculo (4 vistas, aspecto de Gazebo: suelo
+  claro y escalera oscura), y el tubo sigue detectándose de 25 a 55 cm y delante de la contrahuella;
+- la dispersión de las aristas crece con la postura equivocada;
+- medir dos posturas compartiendo el trabajo da lo mismo que medirlas por separado.
 
 ```bash
 colcon test --packages-select stair_climber_vision && colcon test-result --verbose
@@ -220,17 +272,22 @@ Fallos que quedan:
 
 ### Postura del robot (importante)
 
-En Gazebo, con **los mismos ángulos de articulación**, el robot reposa en dos posturas distintas, según cómo
-haya acabado el último movimiento:
+En Gazebo, con **los mismos ángulos de articulación**, el robot reposa en una de dos posturas:
 
 - **morro 12.5° hacia abajo** (casters en el suelo);
-- **morro 11.3° hacia arriba** (casters en el aire). Ocurre tras girar y a veces al aparecer.
+- **morro 11.3° hacia arriba** (casters en el aire).
 
-Mientras gatea, la inclinación pasa por todo ese rango.
+**Cuál de las dos no se puede predecir.** Tras girar quedó morro arriba; tras avanzar, en mis pruebas unas veces una y
+otras otra, y en las de Justo (2026-12-16) morro arriba en 6 de 6; tras retroceder, varía. Un emote corto para
+asentarlo lo dejó morro abajo en 4 de 8. Mientras gatea, la inclinación pasa por todo ese rango.
 
-- No hay IMU, y la postura no se puede deducir de TF ni de `joint_states`, así que el nodo usa un valor fijo
-  (`base.pitch`).
-- Con el valor de la otra postura, el error en la escalera llega a 20-40°.
+- No hay IMU, y la postura no se puede deducir de TF ni de `joint_states`.
+- Con el valor de la otra postura, el error en la escalera es de 15-50° y puede cambiar de signo. Sin embargo, no
+  siempre sale `NaN`: el consumidor no puede saber que el valor es malo solo con el ángulo.
+- El error crece con el ángulo a la escalera: a 0° las dos posturas dan lo mismo.
+- Por eso el nodo mide las dos (ver "Dos posturas") y publica la dispersión de las aristas (ver "Calidad").
+- **Lo primero es medirlo en el robot real** (inclinómetro del móvil sobre la tapa, unas 10 veces tras avanzar y tras
+  retroceder). Si el robot real siempre queda igual, basta con poner ese valor en `base.*` y desactivar la segunda.
 
 **Condición de uso para el nodo que consuma los ángulos:** solo son fiables con el robot parado y en la postura
 configurada en `base.height` / `base.pitch`. Este nodo publica siempre lo que mide; decidir cuándo fiarse de ese
@@ -246,7 +303,24 @@ valor le corresponde al nodo que lo use.
   - Con la cámara a 5 cm del suelo, desde la posición de salida **solo se ve el tubo**: la escalera queda detrás y
     se publica `NaN`. El ángulo de la escalera está disponible cuando el tubo deja de taparla (al rodearlo o con el
     robot girado).
+- **Distancia mínima:** sobre la huella, con la contrahuella siguiente a menos de 0.10 m, la escalera no se ve (la
+  arista superior sale del campo vertical de 41.4° y la base se confunde con la huella). A 0.15 m la detecta. Por
+  debajo de eso hay que usar el sonar.
+- **Sombras:** en Gazebo la sombra dura de la luz direccional, pegada al tubo, puede desviar su rumbo hasta 13°
+  (revisión de Justo). No se ha corregido: en el laboratorio la luz es difusa y las sombras serán mucho más suaves.
+  Comprobarlo con imágenes reales.
+- **CPU:** por imagen, en un núcleo del PC de pruebas (i7-14700K): 1.35 ms con una postura y 1.79 ms con las dos;
+  dos nodos serían 2.70 ms. El reparto: aristas 0.26 ms, obstáculo 1.0 ms. Un núcleo Cortex-A53 de la Pi 3B
+  es mucho más lento y comparte la CPU con `camera_ros`, `ros2_control` y la locomoción: **medirlo en la Pi**
+  (`top`). Como los ángulos solo se leen con el robot parado, 5-10 fps sobran: bajar los fps de `camera_ros` o
+  subir `processing.every_n`. No bajar `processing.width` de 320 sin probar con imágenes reales.
 - **Tubo:** tamaño y color sin confirmar (en la simulación, Ø 10 cm × 50 cm, naranja). Si se sabe el color, mejor
   el método `color`.
-- **Intrínsecos:** son los nominales del datasheet; falta calibrar la cámara montada.
-- **Imágenes reales:** falta ajustarlo con imágenes reales de la escalera del Lab III (rosbag), como pide la tarea.
+- **Intrínsecos:** son los nominales del datasheet; falta calibrar la cámara montada (`camera_calibration` con un
+  tablero impreso). El rumbo del tubo y el ángulo de la escalera dependen de fx y cx.
+- **Enfoque:** la v1.3 viene enfocada de 1 m a infinito y la escalera está a 20-60 cm. Comprobarlo y girar la lente
+  si hace falta: un mal enfoque quita más aristas que cualquier umbral.
+- **Imágenes reales:** falta ajustarlo con imágenes reales de la escalera del Lab III, como pide la tarea. Grabar un
+  rosbag (`/camera/image_raw /camera/camera_info /front_distance /tf /tf_static`) con ángulos conocidos (cinta en el
+  suelo a 0°, ±10°, ±20°), distancias de 0.2 a 0.6 m, el tubo en 3-4 posiciones, con luces encendidas y apagadas, y
+  anotando la postura en cada toma. Reproducirlo con `ros2 bag play` y ajustar los umbrales solo con esos datos.

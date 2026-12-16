@@ -24,7 +24,8 @@ Usan solo el contrato de sensores del robot, así que los mismos nodos valen en 
 
 [Vídeo completo (x8)](../docs/videos/calleja_autonomia_vision_x8.mp4): `autonomy_simulation.launch.py behavior:=vision` con
 los valores por defecto (tubo de Ø 10 cm centrado, dinámico). A la izquierda, Gazebo; a la derecha, la imagen de
-depuración de la visión (instancia morro abajo), los ángulos de las dos instancias, el estado del nodo y el HC-SR04.
+depuración de la visión (postura morro abajo), los ángulos de las dos posturas, el estado del nodo y el HC-SR04.
+(Grabado cuando eran dos nodos de visión; ahora es uno que mide las dos posturas.)
 Rodea el tubo por la derecha sin tocarlo (holgura 0.29 m), manda la primera subida a los 118 s y sube los 3 peldaños
 (`DONE` a los 541 s de simulación).
 
@@ -52,11 +53,11 @@ nodo arranca hasta que manda la subida del primer peldaño.
 ### Uso
 
 ```bash
-# Simulación completa: Gazebo + escalera del Lab III + tubo + gateo + 2 nodos de visión + stairclimber_vision
+# Simulación completa: Gazebo + escalera del Lab III + tubo + gateo + visión + stairclimber_vision
 ros2 launch stair_climber_bringup autonomy_simulation.launch.py behavior:=vision
 # Variantes: obstacle_y:=0.08 (tubo desplazado), yaw:=0.17 (robot girado), avoid_side:=right|left|auto
 
-# Solo el comportamiento (+ los nodos de visión), con la simulación ya lanzada (manager:=false)
+# Solo el comportamiento (+ el nodo de visión), con la simulación ya lanzada (manager:=false)
 ros2 launch stair_climber_manager stairclimber_vision.launch.py use_sim_time:=true
 
 # En el robot real: robot.launch.py (servos + HC-SR04 + camera_ros) en marcha y luego
@@ -67,11 +68,11 @@ ros2 topic echo /stairclimber_vision/state
 ros2 run rqt_image_view rqt_image_view /vision/debug_image
 ```
 
-`stairclimber_vision.launch.py` lanza el nodo y **dos instancias** de `stair_vision_node` (ver abajo). Argumentos:
-`use_sim_time`, `avoid_side` (`auto` por defecto), `vision` (`false` si los nodos de visión ya están lanzados) y
-`nose_up_height` / `nose_up_pitch` (postura morro arriba, estimada en Gazebo).
+`stairclimber_vision.launch.py` lanza el nodo y `stair_vision_node`, que mide cada imagen con las dos posturas (ver
+abajo). Argumentos: `use_sim_time`, `avoid_side` (`auto` por defecto), `vision` (`false` si el nodo de visión ya está
+lanzado) y `nose_up_height` / `nose_up_pitch` (postura morro arriba, estimada en Gazebo).
 
-### El problema de la postura (y por qué hay dos nodos de visión)
+### El problema de la postura (y por qué hay dos juegos de ángulos)
 
 Los ángulos de `stair_climber_vision` dependen de la altura y la inclinación de la cámara sobre el suelo, que el nodo
 toma de dos parámetros fijos (`base.height`, `base.pitch`). En Gazebo, con los mismos ángulos de articulación, el
@@ -84,11 +85,12 @@ Hechos medidos en Gazebo (2026-12-16, robot colocado con `set_pose`, gateo, para
 - Tras avanzar 1.5-5 s, el robot quedó **morro arriba en 6 de 6** pruebas (el README de la visión dice que tras
   avanzar queda morro abajo). Tras retroceder, unas veces una y otras otra. Un emote corto que hunde y retrasa los pies
   lo dejó morro abajo en 4 de 8: no hay ninguna maniobra fiable para fijar la postura.
-- Una segunda instancia del nodo de visión configurada para la postura morro arriba (`base.height` 0.048,
-  `base.pitch` −0.197) da el ángulo de la escalera con **< 1.5° de error cuando el robot está morro arriba**, y
-  casi nunca detecta la escalera cuando está morro abajo (y viceversa con la instancia normal).
+- Medida con la postura morro arriba (`alt_posture.height` 0.048, `alt_posture.pitch` −0.197), la escalera sale
+  con **< 1.5° de error cuando el robot está morro arriba**, y casi nunca se detecta cuando está morro abajo (y
+  viceversa con la postura normal). Se midió con dos nodos de visión; ahora uno solo publica los dos juegos de
+  ángulos, con los mismos topics y el mismo resultado, y gasta un 32 % más que con una postura en lugar del doble.
 
-Por eso `stairclimber_vision` usa las dos instancias (`/vision/...` y `/vision/nose_up/...`):
+Por eso `stairclimber_vision` usa los dos juegos de ángulos (`/vision/...` y `/vision/nose_up/...`):
 
 - **escalera:** si solo una da un valor válido, esa; si las dos, la más cercana al rumbo estimado (cerca de 0° las dos
   coinciden y lejos de 0° difieren en decenas de grados);
@@ -96,8 +98,8 @@ Por eso `stairclimber_vision` usa las dos instancias (`/vision/...` y `/vision/n
   más desplazamiento lateral). Tras retroceder se vuelve a medir y solo se acepta una candidata que esté a < 4 cm de
   una de las del principio.
 
-Esto no hace falta si el robot real tiene una sola postura de reposo: entonces basta una instancia con su postura
-medida (`vision:=false` y lanzar `stair_climber_vision` a mano, o `stairs_angle_nose_up_topic: ""`).
+Esto no hace falta si el robot real tiene una sola postura de reposo: entonces basta con poner esa postura en
+`base.*`, `alt_posture.enabled: false` en la visión y `stairs_angle_nose_up_topic: ""` aquí.
 
 ### Qué hace
 

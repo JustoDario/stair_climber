@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <vector>
 
 #include <opencv2/imgproc.hpp>
@@ -40,11 +41,18 @@ double lineDiff(double a, double b)
 
 StairResult StairDetector::detect(const cv::Mat & gray, const CameraModel & cam) const
 {
-  StairResult res;
   if (gray.empty() || !cam.valid()) {
-    return res;
+    return StairResult();
   }
+  return fromSegments(extractSegments(gray), cam, gray.cols);
+}
 
+std::vector<cv::Vec4f> StairDetector::extractSegments(const cv::Mat & gray) const
+{
+  std::vector<cv::Vec4f> out;
+  if (gray.empty()) {
+    return out;
+  }
   cv::Mat work;
   if (p_.blur_kernel >= 3) {
     const int k = p_.blur_kernel | 1;
@@ -61,15 +69,31 @@ StairResult StairDetector::detect(const cv::Mat & gray, const CameraModel & cam)
     edges, lines, 1.0, CV_PI / 180.0, p_.hough_threshold,
     std::max(2.0, p_.hough_min_length * w), std::max(1.0, p_.hough_max_gap * w));
 
-  std::vector<Candidate> cands;
   for (const auto & l : lines) {
     const cv::Vec4f seg(l[0], l[1], l[2], l[3]);
+    if (std::atan2(std::abs(seg[3] - seg[1]), std::abs(seg[2] - seg[0])) <= p_.max_image_tilt) {
+      out.push_back(seg);
+    }
+  }
+  return out;
+}
+
+StairResult StairDetector::fromSegments(
+  const std::vector<cv::Vec4f> & segments, const CameraModel & cam, int image_width) const
+{
+  StairResult res;
+  const double nan = std::numeric_limits<double>::quiet_NaN();
+  res.spread = nan;
+  res.inlier_fraction = nan;
+  if (!cam.valid() || image_width <= 0) {
+    return res;
+  }
+  const double w = image_width;
+  res.segments = segments;
+  std::vector<Candidate> cands;
+  for (const auto & seg : segments) {
     const double dx = seg[2] - seg[0];
     const double dy = seg[3] - seg[1];
-    if (std::atan2(std::abs(dy), std::abs(dx)) > p_.max_image_tilt) {
-      continue;
-    }
-    res.segments.push_back(seg);
 
     const cv::Vec3d r1 = cam.pixelToRay({seg[0], seg[1]});
     const cv::Vec3d r2 = cam.pixelToRay({seg[2], seg[3]});
@@ -108,6 +132,20 @@ StairResult StairDetector::detect(const cv::Mat & gray, const CameraModel & cam)
   }
   if (cands.empty()) {
     return res;
+  }
+  res.num_candidates = static_cast<int>(cands.size());
+
+  // Spread of all candidate directions (doubled angles: lines have period pi).
+  double total = 0.0;
+  {
+    double cx = 0.0, cy = 0.0;
+    for (const auto & c : cands) {
+      cx += c.weight * std::cos(2.0 * c.dir);
+      cy += c.weight * std::sin(2.0 * c.dir);
+      total += c.weight;
+    }
+    const double rbar = std::clamp(std::hypot(cx, cy) / std::max(total, 1e-12), 1e-12, 1.0);
+    res.spread = 0.5 * std::sqrt(-2.0 * std::log(rbar));
   }
 
   // Length-weighted histogram of directions, smoothed over the cluster tolerance (period pi).
@@ -181,7 +219,9 @@ StairResult StairDetector::detect(const cv::Mat & gray, const CameraModel & cam)
     }
   }
   res.support = support / w;
-  if (res.support < p_.min_support) {
+  res.num_inliers = static_cast<int>(res.inliers.size());
+  res.inlier_fraction = support / std::max(total, 1e-12);
+  if (res.support < p_.min_support || (p_.max_spread > 0.0 && res.spread > p_.max_spread)) {
     return res;
   }
   double dir = 0.5 * std::atan2(sy, sx);
