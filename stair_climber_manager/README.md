@@ -24,11 +24,23 @@ Usan solo el contrato de sensores del robot, así que los mismos nodos valen en 
 ![stairclimber_vision: rodea el tubo y sube 3 peldaños](../docs/gifs/autonomia_vision.gif)
 
 [Vídeo completo (x8)](../docs/videos/calleja_autonomia_vision_x8.mp4): `autonomy_simulation.launch.py behavior:=vision` con
-los valores por defecto (tubo de Ø 10 cm centrado, dinámico). A la izquierda, Gazebo; a la derecha, la imagen de
-depuración de la visión (postura morro abajo), los ángulos de las dos posturas, el estado del nodo y el HC-SR04.
-(Grabado cuando eran dos nodos de visión; ahora es uno que mide las dos posturas.)
-Rodea el tubo por la derecha sin tocarlo (holgura 0.29 m), manda la primera subida a los 118 s y sube los 3 peldaños
-(`DONE` a los 541 s de simulación).
+los valores por defecto (tubo gris de Ø 11 cm centrado, dinámico; escalera beige), grabado el 2026-12-16 con la
+versión actual (`straight_after_first_step`). A la izquierda, Gazebo; a la derecha, la imagen de depuración de la
+visión (postura morro abajo), los ángulos de las dos posturas, el estado del nodo y el HC-SR04.
+Rodea el tubo por la derecha sin tocarlo, manda la primera subida ≈ 130 s después de arrancar y sube los 3 peldaños
+(`DONE` ≈ 510 s después de arrancar).
+
+**Subida completa (3 peldaños), de uno en uno, Gazebo 2026-12-16** (pose real de Gazebo, no la del nodo):
+
+| Caso | Con correcciones sobre la huella (antes) | `straight_after_first_step` (por defecto) |
+|---|---|---|
+| Tubo centrado | 2 de 2 | 3 de 3 (una es la del vídeo) |
+| Tubo a +8 cm (`obstacle_y:=0.08`) | Sube el 1.º y cae de la huella | Sube los 3 |
+| Tubo a −8 cm | Sube los 3 | Sube los 3 |
+| Robot girado +10° (`yaw:=0.1745`) | Sube los 3 | Sube los 3 |
+
+Con `straight_after_first_step` acaba a los 506-515 s de simulación. De estos ensayos, dos centrados (uno, el vídeo) y el de +8 cm ya
+llevan la espera antes del emote (`CLIMB_WAIT`); los otros tres no (ver [`docs/ensayos.md`](../docs/ensayos.md)).
 
 ### Mejora respecto a `stairclimber_simple`
 
@@ -108,7 +120,7 @@ No hay odometría: la pose (x hacia la escalera, y a la izquierda, rumbo) se int
 velocidades medidas en Gazebo, y el ángulo de la escalera reinicia el rumbo. Los ángulos de la visión solo se leen
 **parado** (estado `MEASURE`: parar, esperar 1 s y tomar la mediana de 1.5 s).
 
-1. **Mirar** (`MEASURE`): rumbo del tubo (las dos instancias) y distancia del sonar si el tubo está en su cono →
+1. **Mirar** (`MEASURE`): rumbo del tubo (las dos posturas) y distancia del sonar si el tubo está en su cono →
    posición del tubo. Si no hay tubo, va directo a la escalera.
 2. **Lado y distancia:** con `avoid_side: auto` rodea el tubo por el lado contrario al que está desplazado (centrado,
    a menos de 4 cm: por la derecha). Desplazamiento = 0.31 m (semiancho 0.185 + margen 0.07 + radio 0.055) menos lo
@@ -121,9 +133,16 @@ velocidades medidas en Gazebo, y el ángulo de la escalera reinicia el rumbo. Lo
    tubo a más de 20° de donde debería estar se ignora (ver "Limitaciones").
 6. **Ir a la contrahuella** (`APPROACH`) parando cada 10 cm a comprobar el rumbo, hasta que el sonar lee < 5 cm, y
    mandar `climb_178` (`CLIMB`).
-7. **En cada huella** (`ON_TREAD`): avanzar 6 cm (o hasta tener la contrahuella a 12 cm), mirar la escalera, corregir
-   el rumbo una vez como mucho e ir a la contrahuella sin paradas. Si la cámara no ve la escalera (pasa a menudo sobre
-   la huella), hace el barrido de ±20° con el sonar de `stairclimber_simple` (`ALIGN_*`).
+7. **En cada huella** (`ON_TREAD`, con `straight_after_first_step: true`, por defecto): avanzar 6 cm (o hasta tener
+   la contrahuella a 12 cm) e ir **recto** a la contrahuella, sin medir ni girar. `climb_178` empuja la cabeza contra la
+   contrahuella antes de subir y cuadra el robot solo, así que la única parte con decisiones es la del suelo, antes del
+   primer peldaño. Si el sonar no ve ninguna contrahuella delante (a menos de 0.6 m), ha llegado arriba (`DONE`).
+   Con `straight_after_first_step: false` (versión anterior) mira la escalera, corrige el rumbo una vez como mucho y,
+   si la cámara no la ve (pasa casi siempre sobre la huella), hace el barrido de ±20° con el sonar de
+   `stairclimber_simple` (`ALIGN_*`). Girar sobre la huella es lo que hacía caer al robot (ver "Limitaciones").
+8. **Antes de cada subida** (`CLIMB_WAIT`): parar el gateo y esperar 1 s. Un emote mandado justo al parar a veces
+   terminaba al instante sin moverse. Si aun así `climb_178` termina en menos de 30 s (dura ≈ 122 s), no cuenta el
+   peldaño y vuelve a aproximarse (hasta 2 veces).
 
 | Estado | Qué hace | Sale cuando |
 |---|---|---|
@@ -136,8 +155,9 @@ velocidades medidas en Gazebo, y el ángulo de la escalera reinicia el rumbo. Lo
 | `CORRECT` | Gira lo que dice el ángulo de la escalera | Giro completado: vuelve a medir |
 | `APPROACH` | Avanza hacia la contrahuella | Eco < 5 cm: `CLIMB`. En el suelo, cada 10 cm: `MEASURE` |
 | `ALIGN_START` / `ALIGN_SWEEP` / `ALIGN_RETURN` | Respaldo sin cámara: barrido de ±20° con el sonar | Encarado |
-| `CLIMB` | Emote `climb_178` | Fin del emote: `ON_TREAD`, o `DONE` tras `max_steps` |
-| `ON_TREAD` | Avanza sobre la huella | 6 cm o contrahuella a 12 cm |
+| `CLIMB_WAIT` | Parado 1 s (`settle_wait_s`) antes del emote | Espera cumplida: `CLIMB` |
+| `CLIMB` | Emote `climb_178` | Fin del emote: `ON_TREAD`, o `DONE` tras `max_steps`. Si duró < 30 s: `APPROACH` otra vez |
+| `ON_TREAD` | Avanza sobre la huella | 6 cm o contrahuella a 12 cm: `APPROACH` recto (o `MEASURE` con `straight_after_first_step: false`) |
 | `DONE` / `FAILED` | Robot parado. El motivo se publica en `~/state` | — |
 
 ### Topics y parámetros
@@ -146,7 +166,7 @@ velocidades medidas en Gazebo, y el ángulo de la escalera reinicia el rumbo. Lo
 |---|---|---|
 | `/front_distance` | `sensor_msgs/Range` | Entrada: HC-SR04 |
 | `/vision/stairs/angle`, `/vision/obstacle/angle` | `std_msgs/Float64` | Entrada: `stair_vision_node` (postura morro abajo) |
-| `/vision/nose_up/stairs/angle`, `/vision/nose_up/obstacle/angle` | `std_msgs/Float64` | Entrada: `stair_vision_node_nose_up` |
+| `/vision/nose_up/stairs/angle`, `/vision/nose_up/obstacle/angle` | `std_msgs/Float64` | Entrada: `stair_vision_node` (postura morro arriba, `alt_posture.*`) |
 | `/cmd_vel` | `geometry_msgs/Twist` | Salida: el gateo |
 | `/stair_climber/execute_emote` | `lsrc_interfaces/action/ExecuteEmote` | Cliente: `climb_178` |
 | `/stairclimber_vision/state` | `std_msgs/String` (transient local) | Salida: `ESTADO: motivo` |
@@ -163,27 +183,31 @@ comparte con `stairclimber_simple` tienen el mismo valor. Los propios:
 | `heading_tolerance_deg`, `max_corrections` | 3°, 3 | Corrección del rumbo |
 | `recheck_distance`, `recheck_min_range` | 0.10 m, 0.20 m | Paradas a comprobar el rumbo (solo en el suelo) |
 | `tread_advance`, `tread_stop_distance` | 0.06 m, 0.12 m | Avance sobre la huella tras cada subida |
+| `straight_after_first_step` | `true` | Tras el primer peldaño, solo avanzar recto y subir (sin medir ni girar sobre la huella) |
+| `min_climb_duration_s` | 30 s | Un `climb_178` más corto no cuenta como peldaño: se repite la aproximación (2 reintentos) |
 | `tube_match_deg`, `tube_match_distance` | 20°, 0.04 m | Filtros contra falsos tubos |
 | `backward_speed` | 0.0123 m/s | Medida en Gazebo (README de `stair_climber_locomotion`). **Medir en el robot real** |
 
 ### Limitaciones y ensayos fallidos
 
-- **Tercer peldaño (también con `stairclimber_simple`).** Sobre la huella del segundo peldaño, en 2 de 3 ensayos con
-  visión (versiones anteriores, que paraban a girar sobre la huella) y en el único de hoy con `stairclimber_simple`, el
-  robot gateaba hacia delante pero se deslizaba hacia atrás hasta el borde: se quedó atascado o cayó al suelo. Tras
-  cada subida la base queda a solo ≈ 4 cm del borde de la huella. Con la versión final (sin paradas sobre la huella)
-con el robot subiendo 3 peldaños: 4 ejecuciones completas, en 3 sube los 3 peldaños (la del vídeo, otra grabada y
-  una sin grabar con la versión anterior del filtro del tubo). En la cuarta sube 2 y en la tercera subida cae hacia atrás hasta la primera huella. El nodo acaba
-  igualmente en `DONE` (el emote termina sin error y, sin IMU, no sabe que ha caído).
+- **Sobre la huella (resuelto en simulación con `straight_after_first_step`).** Tras cada subida la base queda a solo
+  ≈ 4 cm del borde de la huella. Las versiones que medían y giraban sobre la huella a veces se deslizaban hacia atrás y
+  caían o se atascaban (también `stairclimber_simple`); el 2026-12-16, de una en una, la versión con correcciones subió
+  los 3 peldaños en 4 de 5 casos. Yendo recto tras el primer peldaño, 5 de 5 (ver
+  [`docs/ensayos.md`](../docs/ensayos.md)).
+- **`DONE` falso.** Sin IMU el nodo no sabe si el robot ha caído: si `climb_178` dura lo normal, cuenta el peldaño
+  aunque no haya subido. El caso de un emote que termina al instante sí se detecta (`min_climb_duration_s`).
+- **Varias simulaciones a la vez** (PC cargado) hacen fallar la subida también con código que funciona: los ensayos se
+  hacen de uno en uno.
 - **Falsos tubos.** Cuando el nodo de visión no detecta la escalera y ve la contrahuella de frente, a veces toma su
   base por el obstáculo (rumbos de −7° a +17°). Se filtran comparando con la posición conocida del tubo (`tube_match_*`).
   Conviene comentarlo con el autor de `stair_climber_vision`.
-- **Sobre la huella** la cámara casi nunca ve la escalera (la siguiente contrahuella está a 8-20 cm): ahí se usa el
-  barrido del sonar.
+- **Sobre la huella** la cámara casi nunca ve la escalera (la siguiente contrahuella está a 8-20 cm): por eso, con
+  `straight_after_first_step: false`, se usa el barrido del sonar.
 - Correcciones pequeñas del rumbo (3-4°) a veces casi no giran el robot (el gait tarda en arrancar); por eso se repite
   la medida hasta 3 veces.
 - **Robot real (sin probar):** hay que medir sus posturas de reposo (¿también dos?), las velocidades de gateo y giro,
-  y comprobar que la Pi 3B mueve los dos nodos de visión (o bajar `processing.every_n`).
+  y comprobar que la Pi 3B mueve el nodo de visión con las dos posturas (o bajar `processing.every_n`).
 
 
 

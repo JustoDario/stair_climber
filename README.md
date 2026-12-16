@@ -6,7 +6,7 @@ Stair climber robot developed for the Mechatronics course (URJC). Legged robot (
 25 × 25 × 25 cm, that crawls with two legs dragging its head (flat bottom), autonomously avoids an obstacle,
 detects the first stair riser and climbs it.
 
-## Estado del proyecto (2026-12-14)
+## Estado del proyecto (2026-12-16)
 
 Todo lo de esta sección está **verificado en simulación** (Gazebo Harmonic) con el modelo actual: cabeza nueva con 2
 ball casters en la cara frontal, cámara y HC-SR04, servos DS3225 a su par de 5 V (2.40 N·m), lastre frontal de 100 g y
@@ -20,7 +20,7 @@ fricción μ = 1. La marcha y la subida van en lazo abierto; el HC-SR04 solo lo 
 | Subida (`climb_178`) | Sube los 3 primeros peldaños de la escalera del Lab III (179/178/178 mm) en 5 de 5 pruebas (arrancando recto, girado 5° a la izquierda o 10° a la derecha). Girado 10° a la izquierda no se cuadra contra la contrahuella y cae. **122 s por peldaño** (la prueba pide ≤ 1 min) |
 | Cubo de 25 cm | Plegado cabe (242 × 214 × 125 mm). En reposo de marcha y de pie no cabe (solo aplica en reposo). Falta un emote para plegar/desplegar |
 | Sensores | Cámara v1.3 (intrínsecos del datasheet) y HC-SR04 simulados con los mismos topics que en el robot real (`/camera/*`, `/front_distance`); el HC-SR04 ve la contrahuella y no el suelo. Launch de los sensores reales preparado (`robot_sensors.launch.py`) |
-| Autonomía (evasión y detección de la contrahuella) | Escenario fijo, dos alternativas. `stairclimber_vision` (sonar + cámara): rodea el tubo sin tocarlo y sube el primer peldaño en 4 de 4 ensayos (tubo centrado, desplazado ±8 cm, robot girado 10°), ≈ 2-2.3 min hasta la subida. `stairclimber_simple` (solo sonar): 4.5-5.5 min; con el tubo desplazado lo toca. Ninguno cumple aún el minuto de la prueba. En simulación |
+| Autonomía (evasión, contrahuella y subida) | Escenario fijo (tubo gris de Ø 11 cm, escalera beige). `stairclimber_vision` (sonar + cámara, recomendado): **rodea el tubo sin tocarlo y sube los 3 peldaños en 5 de 5 ensayos** (tubo centrado, desplazado ±8 cm, robot girado 10°), ≈ 2-2.3 min hasta la primera subida y ≈ 8.5 min en total. Tras el primer peldaño solo va recto y sube (`straight_after_first_step`). `stairclimber_simple` (solo sonar): 4.5-5.5 min hasta la subida; con el tubo desplazado lo toca. Ninguno cumple aún el minuto de la prueba. En simulación |
 | Robot real | `robot.launch.py` con el hardware interface del PCA9685 (`lsrc_hardware`) y GUI de calibración de los servos (`servo_calibration.launch.py`), probados en un PC sin servos (`dry_run`). **Con el robot montado (2026-12-16), funciona en el robot real:** los 6 servos calibrados, el **gateo con teleop por teclado** (probado por Justo: va bien), el **HC-SR04** (`/front_distance` a 15 Hz, mide bien la pared a 27.6 cm) y la **cámara** (`camera_ros`, `/camera/image_raw` 640 × 480). Guía: [`docs/robot_real`](docs/robot_real/README.md). Red de la Pi configurada y probada (2026-12-16): Wi-Fi con prioridades y `ssh root@calleja` desde cualquier red ([`docs/red_pi`](docs/red_pi/README.md)) |
 
 Registro de ensayos: [`docs/ensayos.md`](docs/ensayos.md).
@@ -320,13 +320,14 @@ rviz2 -d $(ros2 pkg prefix stair_climber_bringup)/share/stair_climber_bringup/rv
 
 ![stairclimber_vision: rodea el tubo y sube 3 peldaños](docs/gifs/autonomia_vision.gif)
 
-[Vídeo completo (x8)](docs/videos/calleja_autonomia_vision_x8.mp4): a la izquierda Gazebo, a la derecha lo que ve la
-cámara del robot con las detecciones y el estado del comportamiento. Rodea el tubo sin tocarlo, manda la primera subida
-a los 118 s y sube los 3 peldaños.
+[Vídeo completo (x8)](docs/videos/calleja_autonomia_vision_x8.mp4), versión actual (2026-12-16): a la izquierda Gazebo,
+a la derecha lo que ve la cámara del robot con las detecciones y el estado del comportamiento. Tubo gris de Ø 11 cm
+centrado y escalera beige (los colores reales). Rodea el tubo sin tocarlo, manda la primera subida ≈ 130 s después de
+arrancar y sube los 3 peldaños (`DONE` ≈ 510 s después de arrancar).
 
 Usa, además del HC-SR04, los ángulos que [`stair_climber_vision`](stair_climber_vision/README.md) saca de la cámara:
 el rumbo del tubo (para decidir por qué lado y cuánto rodearlo) y el ángulo de la escalera (para encararse con ella).
-Comparado con `stairclimber_simple` en Gazebo (2026-12-16):
+Comparado con `stairclimber_simple` en Gazebo (2026-12-16, tiempo hasta la primera subida):
 
 | Caso | `stairclimber_simple` | `stairclimber_vision` |
 |---|---|---|
@@ -335,10 +336,19 @@ Comparado con `stairclimber_simple` en Gazebo (2026-12-16):
 | Robot girado 10° | 261 s | 138 s |
 
 - **Mejora:** ≈ 2-2.5 veces más rápido, sabe dónde está el tubo y llega a la contrahuella con el rumbo corregido.
-- **No resuelve:** el minuto de la prueba (el gateo va a ≈ 1 cm/s) ni el tercer peldaño, donde a veces el robot se
-  desliza hacia atrás sobre la huella con los dos comportamientos.
-- En Gazebo el robot reposa en dos posturas (morro arriba/abajo) que cambian los ángulos de la cámara: por eso lanza
-  dos instancias del nodo de visión. Detalle en [`stair_climber_manager`](stair_climber_manager/README.md).
+- **Progreso del 2026-12-16:**
+  - Visión nueva de Erik (PRs #5-#7): un solo nodo que mide con las dos posturas del robot, sin el falso obstáculo en
+    la base de la contrahuella, con el tubo y los colores reales en la simulación.
+  - **Simplificación tras el primer peldaño** (`straight_after_first_step`, por defecto): las decisiones difíciles
+    (rodear el tubo y encararse con la escalera) solo se toman en el suelo. Después basta con avanzar recto y mandar
+    `climb_178`, que empuja la cabeza contra la contrahuella y cuadra el robot solo. Girar sobre la huella (≈ 29 cm)
+    era lo que lo hacía caer. Resultado, de uno en uno: **3 peldaños en 5 de 5** (antes 4 de 5).
+  - Antes de cada subida para el gateo 1 s, y un `climb_178` que acaba en < 30 s no cuenta como peldaño: así se
+    evita un `DONE` falso que se vio en Gazebo.
+- **No resuelve:** el minuto de la prueba (el gateo va a ≈ 1 cm/s). Sin IMU, el nodo no sabe si el robot se ha caído.
+- En Gazebo el robot reposa en dos posturas (morro arriba/abajo) que cambian los ángulos de la cámara: el nodo de
+  visión mide cada imagen con las dos y el comportamiento elige. Detalle en
+  [`stair_climber_manager`](stair_climber_manager/README.md) y ensayos en [`docs/ensayos.md`](docs/ensayos.md).
 
 ### 5. Robot real: calibrar los servos, arrancar y teleoperar
 
