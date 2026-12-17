@@ -4,11 +4,15 @@ torneo.
 
     ros2 run stair_climber_controllers evaluar.py <persona>/<controller> <subida|autonomia>
         [--bateria rapida|oficial] [--escenario NOMBRE ...] [--repeticiones N] [--salida DIR] [--dominio N] [--gui]
+        [--velocidad RTF] [--paralelo N]
 
 Para cada intento: lanza Gazebo sin GUI (locomotion:=false) con su propio ROS_DOMAIN_ID y GZ_PARTITION, lanza el
 controller, espera a /stair_climber/start, lo llama y mide con la verdad de Gazebo (pose del robot, de las tibias y
 del tubo, en tiempo de simulación) hasta acabar, caerse o agotar el límite. Escribe un JSON con todos los intentos,
-las métricas y la puntuación. Una simulación cada vez: no lo ejecutes dos veces a la vez en la misma máquina.
+las métricas y la puntuación. --velocidad 0 deja a Gazebo ir todo lo rápido que pueda (≈ 1.9x en un PC de 16
+núcleos, con los mismos resultados que a tiempo real) y --paralelo N corre N intentos a la vez, cada uno con su
+dominio y partición. Nunca por debajo del tiempo real: los watchdogs de lsrc cuentan en tiempo de pared y la
+subida falla con el PC saturado. Mira el RTF de cada intento.
 """
 import argparse
 import datetime
@@ -201,7 +205,7 @@ class GroundTruth:
 
 # ---------------------------------------------------------------- un intento
 class Attempt:
-    def __init__(self, node, cfg, category, scenario_name, controller, work_dir, gui):
+    def __init__(self, node, cfg, category, scenario_name, controller, work_dir, gui, speed=1.0):
         self.node = node
         self.geo = cfg['geometria']
         self.cat = cfg['categorias'][category]
@@ -211,20 +215,24 @@ class Attempt:
         self.controller = controller
         self.dir = work_dir
         self.gui = gui
+        self.speed = speed
         self.result = {'escenario': scenario_name, 'valido': False}
 
     # -- preparación
     def world_file(self):
         mu = self.sc.get('mu')
-        if mu is None:
+        if mu is None and self.speed == 1.0:
             return 'stairs'
         src = os.path.join(get_package_share_directory('stair_climber_bringup'), 'worlds', 'stairs.sdf')
         with open(src) as f:
             sdf = f.read()
-        surface = (f'<surface><friction><ode><mu>{mu}</mu><mu2>{mu}</mu2></ode></friction></surface>'
-                   '</collision>')
-        sdf = sdf.replace('</collision>', surface)
-        path = os.path.join(self.dir, f'stairs_mu{mu}.sdf')
+        if mu is not None:
+            surface = (f'<surface><friction><ode><mu>{mu}</mu><mu2>{mu}</mu2></ode></friction></surface>'
+                       '</collision>')
+            sdf = sdf.replace('</collision>', surface)
+        sdf = re.sub(r'<real_time_factor>[^<]*</real_time_factor>', f'<real_time_factor>{self.speed}</real_time_factor>',
+                     sdf)
+        path = os.path.join(self.dir, f'stairs_mu{mu}_rtf{self.speed}.sdf')
         with open(path, 'w') as f:
             f.write(sdf)
         return path
@@ -291,7 +299,15 @@ class Attempt:
             if not self.wait(start_cli.service_is_ready, 120, 'el servicio /stair_climber/start'):
                 return self.result
             self.sim_sleep(gt, 3.0)
-            return self.measure(gt, start_cli, ctrl)
+            res = self.measure(gt, start_cli, ctrl)
+            stop(ctrl)
+            if 'Step timed out' in open(os.path.join(self.dir, 'controller.log'), errors='replace').read():
+                # El watchdog del KT (lsrc) cuenta en tiempo de pared: con la simulación por debajo del tiempo real
+                # corta los pasos largos (un emote es un solo paso). El fallo sería del PC, no del controller.
+                res['valido'] = False
+                res['motivo_invalido'] = ('el KT cortó un paso por tiempo (simulación más lenta que el tiempo real: '
+                                          'baja --paralelo o cierra programas)')
+            return res
         finally:
             stop(ctrl)
             if gt:
@@ -471,6 +487,89 @@ def summary(attempts):
     }
 
 
+def print_result(res):
+    if res.get('valido'):
+        print(f'    {res["escenario"]} ({res["repeticion"]}): peldaños {res["peldanos"]} {res["tiempo_peldanos_s"]} s, '
+              f'puntos {res["puntuacion"]}/{res["puntuacion_max"]}, RTF {res["rtf"]}'
+              + (f', CAÍDA: {res["caida"]}' if res['caida'] else '')
+              + (f', avisos: {res["avisos"]}' if res['avisos'] else ''), flush=True)
+    else:
+        print(f'    {res["escenario"]} ({res["repeticion"]}): INVÁLIDO: {res.get("motivo_invalido")}', flush=True)
+
+
+def run_serial(a, cfg, jobs, work):
+    rclpy.init()
+    node = rclpy.create_node('torneo_evaluador')
+    attempts = []
+    try:
+        for r, s in jobs:
+            for retry in range(2):  # un intento inválido se repite una vez
+                d = os.path.join(work, f'{s}_{r + 1}' + ('_b' if retry else ''))
+                os.makedirs(d)
+                print(f'[{time.strftime("%H:%M:%S")}] {s} ({r + 1})...', flush=True)
+                res = Attempt(node, cfg, a.categoria, s, a.controller, d, a.gui, a.velocidad).run()
+                res['repeticion'] = r + 1
+                res['logs'] = d
+                attempts.append(res)
+                print_result(res)
+                if res.get('valido'):
+                    break
+    except KeyboardInterrupt:
+        print('Interrumpido: guardo lo que hay', flush=True)
+    finally:
+        node.destroy_node()
+        rclpy.shutdown()
+    return attempts
+
+
+def run_parallel(a, jobs, work):
+    """Cada intento es este mismo script con --escenario/--repeticiones 1 y su propio dominio (y partición, por pid)."""
+    domains = random.sample([d for d in range(150, 231) if d != DOMAIN], len(jobs))
+    pending, running, attempts = list(enumerate(jobs)), {}, []
+    try:
+        while pending or running:
+            while pending and len(running) < a.paralelo:
+                i, (r, s) = pending.pop(0)
+                d = os.path.join(work, f'{s}_{r + 1}')
+                os.makedirs(d)
+                cmd = [sys.executable, os.path.abspath(__file__), a.controller, a.categoria, '--escenario', s,
+                       '--repeticiones', '1', '--salida', d, '--dominio', str(domains[i]),
+                       '--velocidad', str(a.velocidad), '--trabajo', d]
+                print(f'[{time.strftime("%H:%M:%S")}] {s} ({r + 1}) en el dominio {domains[i]}...', flush=True)
+                running[i] = (start(cmd, os.path.join(d, 'evaluador.log')), r, s, d)
+            time.sleep(2.0)
+            for i, (proc, r, s, d) in list(running.items()):
+                if proc.poll() is None:
+                    continue
+                del running[i]
+                files = [f for f in os.listdir(d) if f.endswith('.json')]
+                if not files:
+                    attempts.append({'escenario': s, 'repeticion': r + 1, 'valido': False, 'logs': d,
+                                     'motivo_invalido': f'el evaluador del intento acabó sin resultado ({d})'})
+                    print_result(attempts[-1])
+                    continue
+                with open(os.path.join(d, files[0])) as f:
+                    for res in json.load(f)['intentos']:
+                        res['repeticion'] = r + 1
+                        attempts.append(res)
+                        print_result(res)
+    except KeyboardInterrupt:
+        print('Interrumpido: paro los intentos en marcha y guardo lo que hay', flush=True)
+        for proc, *_ in running.values():
+            try:
+                os.kill(proc.pid, signal.SIGINT)  # cada hijo para su simulación y su controller
+            except ProcessLookupError:
+                pass
+        for proc, *_ in running.values():
+            try:
+                proc.wait(timeout=60)
+            except subprocess.TimeoutExpired:
+                stop(proc)
+    order = {s: k for k, (_, s) in enumerate(jobs)}
+    attempts.sort(key=lambda x: (x['repeticion'], order.get(x['escenario'], 0)))
+    return attempts
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('controller', help='<persona>/<controller>, p. ej. referencia/climb_178')
@@ -481,6 +580,11 @@ def main():
     ap.add_argument('--salida', default='.', help='carpeta del JSON de resultados')
     ap.add_argument('--dominio', type=int, help='ROS_DOMAIN_ID (por defecto, uno al azar entre 150 y 230)')
     ap.add_argument('--gui', action='store_true', help='abre la GUI de Gazebo (para depurar; más lento)')
+    ap.add_argument('--velocidad', type=float, default=1.0,
+                    help='real_time_factor de Gazebo: 1 = tiempo real, 0 = lo más rápido que pueda el PC')
+    ap.add_argument('--trabajo', help=argparse.SUPPRESS)  # carpeta de logs (la usa --paralelo con cada intento)
+    ap.add_argument('--paralelo', type=int, default=1,
+                    help='intentos a la vez, cada uno con su dominio y partición (deja ≥ 2 núcleos libres por intento)')
     a = ap.parse_args()
 
     share = get_package_share_directory(PKG)
@@ -495,36 +599,15 @@ def main():
     oficial = not a.escenario and not a.repeticiones and not a.gui
 
     stamp = datetime.datetime.now().strftime('%Y%m%d_%H%M%S')
-    work = tempfile.mkdtemp(prefix=f'torneo_{a.controller.replace("/", "_")}_{stamp}_')
+    work = a.trabajo or tempfile.mkdtemp(prefix=f'torneo_{a.controller.replace("/", "_")}_{stamp}_')
     print(f'Torneo: {a.controller}, {a.categoria}, batería {a.bateria} ({len(scenarios)} escenarios x {reps}). '
           f'ROS_DOMAIN_ID={DOMAIN}, logs en {work}', flush=True)
 
-    rclpy.init()
-    node = rclpy.create_node('torneo_evaluador')
-    attempts = []
-    try:
-        for r in range(reps):
-            for s in scenarios:
-                for retry in range(2):  # un intento inválido se repite una vez
-                    d = os.path.join(work, f'{s}_{r + 1}' + ('_b' if retry else ''))
-                    os.makedirs(d)
-                    print(f'[{time.strftime("%H:%M:%S")}] {s} ({r + 1}/{reps})...', flush=True)
-                    res = Attempt(node, cfg, a.categoria, s, a.controller, d, a.gui).run()
-                    res['repeticion'] = r + 1
-                    res['logs'] = d
-                    attempts.append(res)
-                    if res.get('valido'):
-                        print(f'    peldaños {res["peldanos"]} {res["tiempo_peldanos_s"]} s, puntos '
-                              f'{res["puntuacion"]}/{res["puntuacion_max"]}'
-                              + (f', CAÍDA: {res["caida"]}' if res['caida'] else '')
-                              + (f', avisos: {res["avisos"]}' if res['avisos'] else ''), flush=True)
-                        break
-                    print(f'    INVÁLIDO: {res.get("motivo_invalido")}', flush=True)
-    except KeyboardInterrupt:
-        print('Interrumpido: guardo lo que hay', flush=True)
-    finally:
-        node.destroy_node()
-        rclpy.shutdown()
+    jobs = [(r, s) for r in range(reps) for s in scenarios]
+    if a.paralelo > 1:
+        attempts = run_parallel(a, jobs, work)
+    else:
+        attempts = run_serial(a, cfg, jobs, work)
 
     out = {
         'controller': a.controller, 'categoria': a.categoria, 'bateria': a.bateria,
@@ -532,7 +615,7 @@ def main():
         'fecha': datetime.datetime.now().isoformat(timespec='seconds'),
         'maquina': {'host': platform.node(), 'cpu': platform.processor() or platform.machine(),
                     'nucleos': os.cpu_count()},
-        'repo': repo_info(), 'escenarios': scenarios, 'repeticiones': reps,
+        'repo': repo_info(), 'velocidad': a.velocidad, 'paralelo': a.paralelo, 'escenarios': scenarios, 'repeticiones': reps,
         'resumen': summary(attempts), 'intentos': attempts,
     }
     os.makedirs(a.salida, exist_ok=True)

@@ -1,0 +1,506 @@
+{
+  "controller": "referencia/climb_178",
+  "categoria": "subida",
+  "bateria": "oficial",
+  "valida_para_entregar": true,
+  "fecha": "2026-12-17T16:35:20",
+  "maquina": {
+    "host": "justo-OMEN-by-HP-Laptop-16-c0xxx",
+    "cpu": "x86_64",
+    "nucleos": 16
+  },
+  "repo": {
+    "commit": "2649e04",
+    "rama": "feat/torneo-punto-partida",
+    "cambios_sin_commit": true,
+    "modelo": "b939848",
+    "modelo_con_cambios": false
+  },
+  "velocidad": 0.0,
+  "paralelo": 4,
+  "escenarios": [
+    "nominal",
+    "giro_izq",
+    "giro_der",
+    "lejos",
+    "par_bajo",
+    "lastre_50g",
+    "resbala"
+  ],
+  "repeticiones": 2,
+  "resumen": {
+    "puntuacion": 39.3,
+    "fiabilidad_pct": 86,
+    "peldanos_medios": 2.71,
+    "tiempo_medio_peldano_s": 118.3,
+    "caidas": 2,
+    "intentos_validos": 14,
+    "intentos_invalidos": 2
+  },
+  "intentos": [
+    {
+      "escenario": "nominal",
+      "valido": true,
+      "peldanos": 3,
+      "tiempo_peldanos_s": [
+        110.9,
+        122.8,
+        122.8
+      ],
+      "puntos_peldanos": [
+        0.576,
+        0.477,
+        0.477
+      ],
+      "caida": null,
+      "penalizaciones": {},
+      "puntuacion": 1.53,
+      "puntuacion_max": 3.0,
+      "max_roll_deg": 3.1,
+      "max_pitch_deg": 36.4,
+      "yaw_final_deg": 11.5,
+      "y_final_m": 0.1,
+      "duracion_sim_s": 359.5,
+      "rtf": 1.22,
+      "cpu_controller_pct": 28.9,
+      "avisos": [],
+      "repeticion": 1,
+      "logs": "/tmp/torneo_referencia_climb_178_20261217_161116_tzf1k02w/nominal_1/nominal_1"
+    },
+    {
+      "escenario": "giro_izq",
+      "valido": true,
+      "peldanos": 3,
+      "tiempo_peldanos_s": [
+        110.5,
+        122.8,
+        122.8
+      ],
+      "puntos_peldanos": [
+        0.58,
+        0.477,
+        0.477
+      ],
+      "caida": null,
+      "penalizaciones": {},
+      "puntuacion": 1.533,
+      "puntuacion_max": 3.0,
+      "max_roll_deg": 3.1,
+      "max_pitch_deg": 36.4,
+      "yaw_final_deg": 10.9,
+      "y_final_m": 0.129,
+      "duracion_sim_s": 359.0,
+      "rtf": 1.22,
+      "cpu_controller_pct": 28.8,
+      "avisos": [],
+      "repeticion": 1,
+      "logs": "/tmp/torneo_referencia_climb_178_20261217_161116_tzf1k02w/giro_izq_1/giro_izq_1"
+    },
+    {
+      "escenario": "giro_der",
+      "valido": true,
+      "peldanos": 3,
+      "tiempo_peldanos_s": [
+        110.9,
+        122.7,
+        122.8
+      ],
+      "puntos_peldanos": [
+        0.576,
+        0.477,
+        0.477
+      ],
+      "caida": null,
+      "penalizaciones": {},
+      "puntuacion": 1.53,
+      "puntuacion_max": 3.0,
+      "max_roll_deg": 3.1,
+      "max_pitch_deg": 36.4,
+      "yaw_final_deg": 11.8,
+      "y_final_m": 0.154,
+      "duracion_sim_s": 359.4,
+      "rtf": 1.21,
+      "cpu_controller_pct": 28.7,
+      "avisos": [],
+      "repeticion": 1,
+      "logs": "/tmp/torneo_referencia_climb_178_20261217_161116_tzf1k02w/giro_der_1/giro_der_1"
+    },
+    {
+      "escenario": "lejos",
+      "valido": true,
+      "peldanos": 3,
+      "tiempo_peldanos_s": [
+        110.8,
+        122.8,
+        122.7
+      ],
+      "puntos_peldanos": [
+        0.577,
+        0.476,
+        0.477
+      ],
+      "caida": null,
+      "penalizaciones": {},
+      "puntuacion": 1.531,
+      "puntuacion_max": 3.0,
+      "max_roll_deg": 3.1,
+      "max_pitch_deg": 36.4,
+      "yaw_final_deg": 11.3,
+      "y_final_m": 0.125,
+      "duracion_sim_s": 359.4,
+      "rtf": 1.21,
+      "cpu_controller_pct": 28.3,
+      "avisos": [],
+      "repeticion": 1,
+      "logs": "/tmp/torneo_referencia_climb_178_20261217_161116_tzf1k02w/lejos_1/lejos_1"
+    },
+    {
+      "escenario": "par_bajo",
+      "valido": false,
+      "peldanos": 2,
+      "tiempo_peldanos_s": [
+        110.5,
+        121.3
+      ],
+      "puntos_peldanos": [
+        0.579,
+        0.49
+      ],
+      "caida": null,
+      "penalizaciones": {},
+      "puntuacion": 1.069,
+      "puntuacion_max": 3.0,
+      "max_roll_deg": 3.1,
+      "max_pitch_deg": 36.4,
+      "yaw_final_deg": 13.1,
+      "y_final_m": 0.076,
+      "duracion_sim_s": 450.1,
+      "rtf": 1.11,
+      "cpu_controller_pct": 28.0,
+      "avisos": [],
+      "motivo_invalido": "el KT cortó un paso por tiempo (simulación más lenta que el tiempo real: baja --paralelo o cierra programas)",
+      "repeticion": 1,
+      "logs": "/tmp/torneo_referencia_climb_178_20261217_161116_tzf1k02w/par_bajo_1/par_bajo_1"
+    },
+    {
+      "escenario": "par_bajo",
+      "valido": true,
+      "peldanos": 3,
+      "tiempo_peldanos_s": [
+        110.9,
+        122.7,
+        122.9
+      ],
+      "puntos_peldanos": [
+        0.576,
+        0.477,
+        0.476
+      ],
+      "caida": null,
+      "penalizaciones": {},
+      "puntuacion": 1.53,
+      "puntuacion_max": 3.0,
+      "max_roll_deg": 3.1,
+      "max_pitch_deg": 36.4,
+      "yaw_final_deg": 11.6,
+      "y_final_m": 0.115,
+      "duracion_sim_s": 359.5,
+      "rtf": 1.27,
+      "cpu_controller_pct": 28.4,
+      "avisos": [],
+      "repeticion": 1,
+      "logs": "/tmp/torneo_referencia_climb_178_20261217_161116_tzf1k02w/par_bajo_1/par_bajo_1_b"
+    },
+    {
+      "escenario": "lastre_50g",
+      "valido": true,
+      "peldanos": 3,
+      "tiempo_peldanos_s": [
+        110.5,
+        122.8,
+        122.7
+      ],
+      "puntos_peldanos": [
+        0.579,
+        0.476,
+        0.477
+      ],
+      "caida": null,
+      "penalizaciones": {},
+      "puntuacion": 1.533,
+      "puntuacion_max": 3.0,
+      "max_roll_deg": 2.8,
+      "max_pitch_deg": 36.4,
+      "yaw_final_deg": 9.0,
+      "y_final_m": 0.112,
+      "duracion_sim_s": 359.2,
+      "rtf": 1.13,
+      "cpu_controller_pct": 29.0,
+      "avisos": [],
+      "repeticion": 1,
+      "logs": "/tmp/torneo_referencia_climb_178_20261217_161116_tzf1k02w/lastre_50g_1/lastre_50g_1"
+    },
+    {
+      "escenario": "resbala",
+      "valido": false,
+      "peldanos": 1,
+      "tiempo_peldanos_s": [
+        110.6
+      ],
+      "puntos_peldanos": [
+        0.579
+      ],
+      "caida": "vuelco (roll 127°, pitch 88°)",
+      "penalizaciones": {
+        "caida": -1.0,
+        "roll_20": -0.25,
+        "yaw_final_25": -0.25
+      },
+      "puntuacion": -0.921,
+      "puntuacion_max": 3.0,
+      "max_roll_deg": 127.4,
+      "max_pitch_deg": 87.8,
+      "yaw_final_deg": 151.8,
+      "y_final_m": 0.135,
+      "duracion_sim_s": 174.4,
+      "rtf": 0.97,
+      "cpu_controller_pct": 28.3,
+      "avisos": [],
+      "motivo_invalido": "el KT cortó un paso por tiempo (simulación más lenta que el tiempo real: baja --paralelo o cierra programas)",
+      "repeticion": 1,
+      "logs": "/tmp/torneo_referencia_climb_178_20261217_161116_tzf1k02w/resbala_1/resbala_1"
+    },
+    {
+      "escenario": "resbala",
+      "valido": true,
+      "peldanos": 1,
+      "tiempo_peldanos_s": [
+        110.4
+      ],
+      "puntos_peldanos": [
+        0.58
+      ],
+      "caida": "vuelco (roll 26°, pitch 87°)",
+      "penalizaciones": {
+        "caida": -1.0,
+        "roll_20": -0.25,
+        "yaw_final_25": -0.25
+      },
+      "puntuacion": -0.92,
+      "puntuacion_max": 3.0,
+      "max_roll_deg": 26.0,
+      "max_pitch_deg": 87.0,
+      "yaw_final_deg": 51.7,
+      "y_final_m": 0.141,
+      "duracion_sim_s": 175.8,
+      "rtf": 1.29,
+      "cpu_controller_pct": 28.0,
+      "avisos": [],
+      "repeticion": 1,
+      "logs": "/tmp/torneo_referencia_climb_178_20261217_161116_tzf1k02w/resbala_1/resbala_1_b"
+    },
+    {
+      "escenario": "nominal",
+      "valido": true,
+      "peldanos": 3,
+      "tiempo_peldanos_s": [
+        110.9,
+        122.7,
+        122.9
+      ],
+      "puntos_peldanos": [
+        0.576,
+        0.477,
+        0.476
+      ],
+      "caida": null,
+      "penalizaciones": {},
+      "puntuacion": 1.529,
+      "puntuacion_max": 3.0,
+      "max_roll_deg": 3.1,
+      "max_pitch_deg": 36.3,
+      "yaw_final_deg": 11.5,
+      "y_final_m": 0.115,
+      "duracion_sim_s": 359.6,
+      "rtf": 1.12,
+      "cpu_controller_pct": 28.9,
+      "avisos": [],
+      "repeticion": 2,
+      "logs": "/tmp/torneo_referencia_climb_178_20261217_161116_tzf1k02w/nominal_2/nominal_1"
+    },
+    {
+      "escenario": "giro_izq",
+      "valido": true,
+      "peldanos": 3,
+      "tiempo_peldanos_s": [
+        110.6,
+        122.8,
+        122.7
+      ],
+      "puntos_peldanos": [
+        0.578,
+        0.477,
+        0.478
+      ],
+      "caida": null,
+      "penalizaciones": {},
+      "puntuacion": 1.532,
+      "puntuacion_max": 3.0,
+      "max_roll_deg": 3.1,
+      "max_pitch_deg": 36.4,
+      "yaw_final_deg": 11.7,
+      "y_final_m": 0.136,
+      "duracion_sim_s": 359.2,
+      "rtf": 1.25,
+      "cpu_controller_pct": 28.0,
+      "avisos": [],
+      "repeticion": 2,
+      "logs": "/tmp/torneo_referencia_climb_178_20261217_161116_tzf1k02w/giro_izq_2/giro_izq_1"
+    },
+    {
+      "escenario": "giro_der",
+      "valido": true,
+      "peldanos": 3,
+      "tiempo_peldanos_s": [
+        110.6,
+        122.8,
+        122.8
+      ],
+      "puntos_peldanos": [
+        0.579,
+        0.477,
+        0.477
+      ],
+      "caida": null,
+      "penalizaciones": {},
+      "puntuacion": 1.532,
+      "puntuacion_max": 3.0,
+      "max_roll_deg": 3.1,
+      "max_pitch_deg": 36.4,
+      "yaw_final_deg": 11.7,
+      "y_final_m": 0.136,
+      "duracion_sim_s": 359.2,
+      "rtf": 1.26,
+      "cpu_controller_pct": 28.2,
+      "avisos": [],
+      "repeticion": 2,
+      "logs": "/tmp/torneo_referencia_climb_178_20261217_161116_tzf1k02w/giro_der_2/giro_der_1"
+    },
+    {
+      "escenario": "lejos",
+      "valido": true,
+      "peldanos": 3,
+      "tiempo_peldanos_s": [
+        110.7,
+        122.8,
+        122.9
+      ],
+      "puntos_peldanos": [
+        0.578,
+        0.477,
+        0.476
+      ],
+      "caida": null,
+      "penalizaciones": {},
+      "puntuacion": 1.53,
+      "puntuacion_max": 3.0,
+      "max_roll_deg": 3.1,
+      "max_pitch_deg": 36.4,
+      "yaw_final_deg": 11.6,
+      "y_final_m": 0.141,
+      "duracion_sim_s": 359.5,
+      "rtf": 1.26,
+      "cpu_controller_pct": 28.5,
+      "avisos": [],
+      "repeticion": 2,
+      "logs": "/tmp/torneo_referencia_climb_178_20261217_161116_tzf1k02w/lejos_2/lejos_1"
+    },
+    {
+      "escenario": "par_bajo",
+      "valido": true,
+      "peldanos": 3,
+      "tiempo_peldanos_s": [
+        111.0,
+        122.8,
+        122.7
+      ],
+      "puntos_peldanos": [
+        0.575,
+        0.477,
+        0.477
+      ],
+      "caida": null,
+      "penalizaciones": {},
+      "puntuacion": 1.529,
+      "puntuacion_max": 3.0,
+      "max_roll_deg": 3.1,
+      "max_pitch_deg": 36.4,
+      "yaw_final_deg": 11.3,
+      "y_final_m": 0.104,
+      "duracion_sim_s": 359.6,
+      "rtf": 1.51,
+      "cpu_controller_pct": 28.8,
+      "avisos": [],
+      "repeticion": 2,
+      "logs": "/tmp/torneo_referencia_climb_178_20261217_161116_tzf1k02w/par_bajo_2/par_bajo_1"
+    },
+    {
+      "escenario": "lastre_50g",
+      "valido": true,
+      "peldanos": 3,
+      "tiempo_peldanos_s": [
+        110.9,
+        122.9,
+        122.7
+      ],
+      "puntos_peldanos": [
+        0.576,
+        0.476,
+        0.477
+      ],
+      "caida": null,
+      "penalizaciones": {},
+      "puntuacion": 1.529,
+      "puntuacion_max": 3.0,
+      "max_roll_deg": 2.8,
+      "max_pitch_deg": 36.3,
+      "yaw_final_deg": 9.5,
+      "y_final_m": 0.117,
+      "duracion_sim_s": 359.6,
+      "rtf": 1.51,
+      "cpu_controller_pct": 28.5,
+      "avisos": [],
+      "repeticion": 2,
+      "logs": "/tmp/torneo_referencia_climb_178_20261217_161116_tzf1k02w/lastre_50g_2/lastre_50g_1"
+    },
+    {
+      "escenario": "resbala",
+      "valido": true,
+      "peldanos": 1,
+      "tiempo_peldanos_s": [
+        110.7
+      ],
+      "puntos_peldanos": [
+        0.578
+      ],
+      "caida": "vuelco (roll 142°, pitch 87°)",
+      "penalizaciones": {
+        "caida": -1.0,
+        "roll_20": -0.25,
+        "yaw_final_25": -0.25
+      },
+      "puntuacion": -0.922,
+      "puntuacion_max": 3.0,
+      "max_roll_deg": 142.4,
+      "max_pitch_deg": 86.9,
+      "yaw_final_deg": 168.7,
+      "y_final_m": 0.136,
+      "duracion_sim_s": 176.1,
+      "rtf": 1.38,
+      "cpu_controller_pct": 27.6,
+      "avisos": [],
+      "repeticion": 2,
+      "logs": "/tmp/torneo_referencia_climb_178_20261217_161116_tzf1k02w/resbala_2/resbala_1"
+    }
+  ]
+}

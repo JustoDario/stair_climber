@@ -385,6 +385,9 @@ simulación; si no da, hay que cambiar el diseño (casters empotrados o piernas 
   Entregas hasta el 19-dic, 23:59. Los 2 mejores de cada categoría se prueban el 20-dic en la escalera real, y decide
   el real. Solo se compila lo de `controllers/seleccion.txt` (variable `CONTROLLERS`). **Agentes: leer
   `controllers/TORNEO.md` antes de tocar nada del torneo, y trabajar solo en la carpeta de su persona.**
+  **Modelo congelado (2026-12-17): commit `2649e04`, modelo `b939848`.** Punto de partida: referencia `climb_178`
+  39.3 / 100 en la batería oficial (cae en `resbala`). Evaluar con `--velocidad 0 --paralelo 4` (21-24 min en vez de 2 h);
+  nunca por debajo de tiempo real: el watchdog del KT cuenta en tiempo de pared y corta los emotes (un emote = un paso).
 - **Pendiente tras la cabeza nueva:** alineación desde la izquierda (o que la cuadre la autonomía), ≤ 1 min por
   peldaño, regenerar el PDF de contexto con el hardware nuevo.
 
