@@ -15,11 +15,11 @@
 #     q + trim_rad. min/max_pulse_us, range_rad, offset_rad and inverted of servos.yaml are not used for that joint
 #     (servos.yaml still gives channel and board).
 # When it is false, the joint keeps the limits of the URDF and the mapping of servos.yaml.
-calibration_date: '2026-12-17 14:24'
+calibration_date: '2026-12-17 15:51'
 joints:
-  left_hip_joint: {calibrated: true, pulse_a_us: 350, angle_a_rad: -0.0437, pulse_b_us: 2250, angle_b_rad: 2.5918, center_rad: 1.7260, trim_rad: 0.1047}
+  left_hip_joint: {calibrated: true, pulse_a_us: 350, angle_a_rad: -0.0437, pulse_b_us: 2250, angle_b_rad: 2.5918, center_rad: 1.7260, trim_rad: 0.1571}
   left_femur_joint: {calibrated: true, pulse_a_us: 350, angle_a_rad: 0.0018, pulse_b_us: 2700, angle_b_rad: 3.5430, center_rad: 1.7347, trim_rad: 0.0000}
   left_tibia_joint: {calibrated: true, pulse_a_us: 300, angle_a_rad: -0.0873, pulse_b_us: 2060, angle_b_rad: 2.1014, center_rad: 1.4050, trim_rad: 0.0000}
-  right_hip_joint: {calibrated: true, pulse_a_us: 740, angle_a_rad: 0.3595, pulse_b_us: 2570, angle_b_rad: 3.1468, center_rad: 1.5869, trim_rad: -0.4014}
-  right_femur_joint: {calibrated: true, pulse_a_us: 300, angle_a_rad: -0.3142, pulse_b_us: 2690, angle_b_rad: 3.4400, center_rad: 1.5708, trim_rad: 0.0524}
-  right_tibia_joint: {calibrated: true, pulse_a_us: 850, angle_a_rad: 1.0385, pulse_b_us: 2620, angle_b_rad: 3.3301, center_rad: 1.7928, trim_rad: -0.0000}
+  right_hip_joint: {calibrated: true, pulse_a_us: 740, angle_a_rad: 0.3595, pulse_b_us: 2570, angle_b_rad: 3.1468, center_rad: 1.5869, trim_rad: -0.2792}
+  right_femur_joint: {calibrated: true, pulse_a_us: 300, angle_a_rad: -0.3142, pulse_b_us: 2690, angle_b_rad: 3.4400, center_rad: 1.5708, trim_rad: 0.2269}
+  right_tibia_joint: {calibrated: true, pulse_a_us: 850, angle_a_rad: 1.0385, pulse_b_us: 2620, angle_b_rad: 3.3301, center_rad: 1.7928, trim_rad: 0.1222}

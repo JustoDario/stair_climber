@@ -1,31 +1,35 @@
 # Gait of the REAL robot (stair_climber), loaded after stair_climber_locomotion.yaml by robot.launch.py.
 # Tune it with: calleja tune (robot) + gait_tuner_gui.launch.py (computer). See the README.
-# estimado: copy of the gait tuned in simulation (stair_climber_locomotion.yaml, 2026-12-13); not tuned on the real
-# robot yet. gait_tuner overwrites this file when you press "Guardar".
+# Saved by lsrc_mov_control/gait_tuner on 2026-12-17 16:08:50.
 /**:
   ros__parameters:
     movement:
       forward:
-        duty_factor: 0.400
-        frequency_hz: 0.700
-        step_length_mm: 25.0
-        step_height_mm: 27.0
+        duty_factor: 0.500
+        frequency_hz: 1.700
+        step_length_mm: 40.0
+        step_height_mm: 60.0
         step_out_mm: 0.0
+        standby_mm: [2.5, 100.6, -41.4, 2.5, -101.1, -41.4]
+        leg_step_scale: [1.120, 1.000]
       backward:
         duty_factor: 0.400
-        frequency_hz: 0.700
-        step_length_mm: 35.0
-        step_height_mm: 27.0
+        frequency_hz: 1.700
+        step_length_mm: 55.0
+        step_height_mm: 30.0
         step_out_mm: 0.0
+        standby_mm: [2.5, 105.6, -40.4, 2.5, -106.1, -40.4]
       spin_left:
-        duty_factor: 0.500
-        frequency_hz: 0.700
-        step_length_mm: 35.0
-        step_height_mm: 27.0
+        duty_factor: 0.400
+        frequency_hz: 1.500
+        step_length_mm: 60.0
+        step_height_mm: 24.0
         step_out_mm: 0.0
+        standby_mm: [2.5, 120.6, -29.4, 2.5, -121.1, -29.4]
       spin_right:
-        duty_factor: 0.500
-        frequency_hz: 0.700
-        step_length_mm: 35.0
-        step_height_mm: 27.0
+        duty_factor: 0.400
+        frequency_hz: 1.500
+        step_length_mm: 60.0
+        step_height_mm: 24.0
         step_out_mm: 0.0
+        standby_mm: [2.5, 120.6, -29.4, 2.5, -121.1, -29.4]
