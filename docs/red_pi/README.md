@@ -41,17 +41,18 @@ Guía paso a paso para la persona nueva (y su agente): [ACCESO.md](ACCESO.md).
 ┌──────────────────────────────┴──┐        ┌──────┴──────────────────┐
 │ Pi "calleja"                    │        │ Portátil                │
 │ NetworkManager, por prioridad:  │        │ cualquier red con       │
-│  30 Robotech (2.4 GHz)          │        │ internet + Tailscale    │
-│  20 hotspot del iPhone          │        │                         │
-│  10 eduroam (PEAP/MSCHAPv2)     │        │ ssh root@calleja        │
+│  40 eduroam (PEAP/MSCHAPv2)     │        │ internet + Tailscale    │
+│  30 Robotech (2.4 GHz)          │        │                         │
+│  20 hotspot del iPhone          │        │ ssh root@calleja        │
 │ calleja-netwatch (vigilante)    │        └─────────────────────────┘
 └─────────────────────────────────┘
 ```
 
 1. **Wi-Fi con reintentos (NetworkManager).** Tres perfiles con prioridad:
+   - `eduroam` (40): toda la universidad. Es la primera desde el 2026-12-17 (decisión de Justo): es la única que hay
+     junto a la escalera;
    - `robotech` (30): taller de RoboTech;
-   - `hotspot` (20): hotspot del iPhone de Justo;
-   - `eduroam` (10): toda la universidad.
+   - `hotspot` (20): hotspot del iPhone de Justo.
 
    Al arrancar, o al perder la red, se conecta a la de más prioridad que vea. `autoconnect-retries 0` = reintenta
    para siempre. El ahorro de energía del Wi-Fi está desactivado, porque en la Pi provoca cortes y latencia en SSH.
@@ -64,10 +65,13 @@ Guía paso a paso para la persona nueva (y su agente): [ACCESO.md](ACCESO.md).
 4. **Vigilante `calleja-netwatch`** (servicio de systemd, script [`calleja-netwatch.sh`](calleja-netwatch.sh)). Cada
    10 s comprueba el Wi-Fi:
    - si `wlan0` deja de estar disponible durante 60 s, recarga el driver `brcmfmac`;
-   - si está conectado pero no llega ni al gateway ni a internet durante 180 s, apaga y enciende la radio;
-   - si lleva 60 s sin red, activa a mano la red conocida visible con más prioridad, y lo repite cada 60 s. Hace
-     falta porque, cuando el 802.1X de eduroam caduca, NetworkManager lo trata como "no-secrets" y bloquea su
-     autoconexión hasta que alguien lo active a mano, aunque `autoconnect-retries` sea 0 (infinito).
+   - si está conectado pero no llega ni al gateway ni a internet durante 120 s, pasa a la siguiente red conocida
+     visible (si no hay otra, apaga y enciende la radio);
+   - si lleva 60 s sin red (desconectado o atascado "conectando"), activa a mano las redes conocidas visibles **por
+     turnos**, de más a menos prioridad, cada 60 s (cada intento espera hasta 90 s). Así eduroam, que tiene la
+     prioridad más alta, no bloquea las demás cuando se ve pero no se puede asociar (2026-12-17, ver abajo). Además,
+     cuando el 802.1X de eduroam caduca, NetworkManager lo trata como "no-secrets" y bloquea su autoconexión hasta
+     que alguien lo active a mano, aunque `autoconnect-retries` sea 0 (infinito).
 
    Log: `journalctl -u calleja-netwatch`.
 5. **Red de rescate `Calleja-AP` (desactivada):** ver "Limitaciones".
@@ -90,6 +94,7 @@ Guía paso a paso para la persona nueva (y su agente): [ACCESO.md](ACCESO.md).
 | eduroam con la contraseña en claro | Funciona (servidor `europa.urjc.es`, certificado verificado), con salida a internet |
 | eduroam junto a la escalera del Lab III (2026-12-16, 20:01) | **Falla**: se asocia (señal 37 %) y empieza PEAP, pero el TLS no avanza en 25 s, con avisos de subtensión en la Pi. 3 intentos y NetworkManager deja el perfil bloqueado ("no-secrets"): la Pi se queda sin red hasta que aparece el hotspot |
 | eduroam con `auth-timeout` 90 s y el vigilante nuevo (2026-12-17, otra ubicación) | Funciona: de hotspot a eduroam en 7 s, EAP en < 1 s, ping a internet 25 ms, `ssh root@calleja` por Tailscale |
+| eduroam desde el pasillo del Lab III, con el robot montado (2026-12-17, 18:51) | **Falla**: al perder `Robotech`, eduroam no llega ni a asociarse ("association took too long" dos veces en 3 min, avisos de subtensión). A las 18:54 se pasa al hotspot del iPhone: tiene internet, pero Tailscale por datos móviles y relevo se corta y `ssh root@calleja` no entra. Hubo que reiniciar la Pi en `Robotech`. Cambios: eduroam a prioridad 40 y vigilante que rota entre redes |
 | Red de rescate `Calleja-AP` | **Falla**: la Pi crea la red, pero el portátil no consigue asociarse |
 | Hotspot del iPhone ("Maximizar compatibilidad"), portátil en `Robotech_5G` | `ssh root@calleja` funciona. La Pi sale por los datos móviles; Tailscale pasa por el servidor de relevo (Madrid), sin conexión directa |
 
