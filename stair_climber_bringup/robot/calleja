@@ -10,6 +10,8 @@
 #   calleja logs [-f]       log del robot (journalctl)
 #   calleja tune [args]     arranca el robot para calibrar el gait (gait_tuner en vez de la locomoción, sin
 #                           sensores); la GUI va en el portátil: stair_climber_locomotion gait_tuner_gui.launch.py
+#   calleja climb [args]    arranca el robot para calibrar la subida fase a fase (climb_tuner en vez de la
+#                           locomoción, sin sensores); la GUI va en el portátil: stair_climber_climb_tuner_gui
 #   calleja calib [args]    post-calibración de servos: comandos en µs (pulse_mode), sin locomoción ni sensores;
 #                           la GUI va en el portátil
 #   calleja teleop          teclado (solo uno a la vez)
@@ -34,7 +36,7 @@ UNIT=calleja-robot
 BAG_UNIT=calleja-bag
 BUILD_UNIT=calleja-build
 # Paquetes que no se compilan en la Pi (GUI del portátil, sin Qt en la Pi)
-PC_ONLY_PKGS="lsrc_gait_tuner_gui"
+PC_ONLY_PKGS="lsrc_gait_tuner_gui stair_climber_climb_tuner_gui"
 RUN=/run/calleja
 ARGS_FILE=$RUN/robot.args
 [ -r /etc/calleja.env ] && . /etc/calleja.env
@@ -44,7 +46,7 @@ BAG_DIR=${CALLEJA_BAG_DIR:-/root/bags}
 
 # Procesos del robot que solo pueden existir una vez (nombre del ejecutable o del script de Python).
 UNIQUE="ros2_control_node robot_state_publisher camera_node hc_sr04_node hc_sr04_probe front_distance_monitor
-kinematic_translator foot_trajectory_generator gait_tuner pulse_watchdog servo_calibration spawner stairclimber_simple stairclimber_vision
+kinematic_translator foot_trajectory_generator gait_tuner climb_tuner pulse_watchdog servo_calibration spawner stairclimber_simple stairclimber_vision
 stair_vision_node"
 
 die() { echo "calleja: $*" >&2; exit 1; }
@@ -328,6 +330,7 @@ cmd_bag() {
 case "${1:-help}" in
   start)   shift; cmd_start "$@" ;;
   tune)    shift; cmd_start gait_tuning:=true sensors:=false "$@" ;;
+  climb)   shift; cmd_start climb_tuning:=true sensors:=false "$@" ;;
   calib)   shift; cmd_start pulse_mode:=true controller:=legs_position_controller locomotion:=false sensors:=false "$@" ;;
   stop)    cmd_stop ;;
   restart) shift; cmd_stop; exec 9>&-; cmd_start "$@" ;;
@@ -370,6 +373,6 @@ case "${1:-help}" in
   _bag)    # lo ejecuta calleja-bag
     load_env
     exec ros2 bag record -a --exclude-regex '^/camera/image_raw' -o "$2" ;;
-  help|-h|--help) sed -n '2,23p' "$0" | sed 's/^# \{0,1\}//' ;;
+  help|-h|--help) sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//' ;;
   *) die "orden desconocida '$1' (calleja help)" ;;
 esac

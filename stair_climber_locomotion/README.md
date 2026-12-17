@@ -99,6 +99,67 @@ andando (0.7 → 1.4 Hz: de 12.4 a 14.2 mm/s), los valores fuera de rango se rec
 probó con teclas en una pantalla virtual. Al matar la GUI andando, el robot se para en 1 s. Falta probarlo en el robot
 real.
 
+## Calibrar la subida en el robot real (climb tuner)
+
+En el robot real `climb_178` no sube ni el primer peldaño (2026-12-17). La fase 1 (aproximación) se hace larga, y en
+la fase 2 la cabeza se separa de la pared y el robot cae hacia atrás. Además, al recoger las piernas la tibia no se
+pliega tanto como en simulación y empuja contra la contrahuella. El **climb tuner** parte la subida en fases. Cada fase
+tiene unos pocos parámetros físicos y empieza en la postura en la que acaba la anterior. Así se puede ajustar una fase,
+repetirla hasta que salga y pasar a la siguiente. Con los valores por defecto, la subida es **exactamente `climb_178`**
+(lo comprueba el test `test_climb_recipe`, punto a punto).
+
+```bash
+# 1. En la Pi (ssh root@calleja): robot en modo calibración de la subida. climb_tuner + KT en vez de la locomoción
+calleja climb
+# 2. En el portátil (repo compilado, con stair_climber_climb_tuner_gui): GUI + gemelo digital en RViz
+ros2 launch stair_climber_climb_tuner_gui climb_tuner_gui.launch.py robot_ip:=<IP de Tailscale de la Pi>
+# 3. Ajusta fase a fase (README de stair_climber_climb_tuner_gui), pulsa Guardar y vuelve al robot normal
+calleja stop && calleja start && calleja emote climb_178_real
+```
+
+Fases y parámetros (mm respecto al eje de la coxa, como los emotes; apertura = dy sobre la cadera cerrada; las dos
+piernas hacen lo mismo):
+
+| Fase | Qué hace | Parámetros |
+|---|---|---|
+| 1. Aproximación | Ciclos de marcha hasta la contrahuella; los últimos cuadran la cabeza contra ella | `ciclos` (16), posiciones del ciclo, tiempos (`t_empuje` = velocidad del empuje) |
+| 2a. Adelantar los pies | Cada pie sube, se adelanta con la cadera abierta y apoya | `x` (12), `apertura` (80), `z_aire`, `z_apoyo`, tiempos |
+| 2b. Empujar cerrando la cadera | Los pies empujan hacia abajo mientras la cadera se cierra | `x` (−50), listas `aperturas`, `z`, `tiempos` (un punto por elemento) |
+| 2c. Empuje a fondo | Las piernas se estiran: la cabeza sube por encima de la huella | `z_fondo` (−239), **`deriva_x`** (0; negativo = los pies van hacia atrás y empujan el cuerpo hacia delante, contra la pared), `duracion` (7.31) |
+| 3. Avanzar y bajar la cabeza | Pies hacia atrás (el cuerpo avanza) y la cabeza baja plana sobre la huella | `x_avance`, `z_avance`, `s_por_mm`, `x_bajo`, `z_bajo`, `t_bajar`, `t_espera` |
+| 4. Re-pisar y empujar | Cada pie se adelanta; luego los dos empujan hacia atrás | **`empujes`** (3), **`s_por_mm`** (0.08 s/mm = velocidad del empuje), `x_repisar`, `x_empuje`, `x_fin`, cotas z, tiempos |
+| 5. Recoger las piernas | El cuerpo baja; cada pierna pasa por encima de la arista y apoya arriba | `z_cuerpo`, `apertura_subir`, `z_aire`, `x_colocar`, `apertura_colocar`, `z_apoyo`, tiempos |
+| 6. Ciclos finales | Marcha sobre la huella y vuelta al standby | como la fase 1 (`ciclos` = 4) |
+
+Además, `comun.*` (standby, y de referencia de los pies y `dt`) y `editados.<fase>` (keyframes cambiados a mano en la GUI,
+en grupos de 8: índice, t, x/apertura/z izquierda y derecha).
+
+- **Cómo se mueve el robot:** el climb tuner sustituye al FTG (como el gait tuner): el KT le pide pasos de ≤ 1 s, así
+  que PARAR actúa en menos de 1 s y el watchdog del KT no corta las fases largas. El KT hace la IK, recorta a los
+  límites del URDF y frena los tramos que pasarían de la velocidad de los servos.
+- **Antes de mover:** cada punto de la fase se comprueba con la IK y con los límites de `/robot_description` (los del
+  `servo_ranges.yaml` calibrado). Si un punto no se alcanza o se sale de un límite, la fase no se ejecuta y el mensaje
+  dice cuál y cuándo. Una fase solo se ejecuta si los pies están en su postura de inicio (±2 mm); si no, «Ir al inicio»
+  los lleva despacio (20 mm/s, coseno).
+- **Velocidad global:** `velocidad` (0.2-1.0) estira los tiempos de todas las fases solo al ejecutar; la receta
+  guardada no cambia.
+- **Guardar:** la Pi escribe `config/climb_178_real.yaml` (la receta: se carga al arrancar `calleja climb` y se sigue
+  ajustando) y el emote **`climb_178_real`** al final de `config/stair_climber_emotes.yaml` (bloque marcado con
+  `# [climb_tuner]`; los demás emotes no se tocan). La GUI escribe los mismos ficheros en el repo del portátil. La
+  simulación no cambia: `climb_178` sigue igual.
+- **Notas de los intentos:** «Salió bien»/«Falló» + texto se añaden en la Pi a `config/climb_178_real_intentos.yaml`
+  con los parámetros de la última fase hecha. Pasarlos a [`docs/ensayos.md`](../docs/ensayos.md) al acabar.
+- Sin GUI: `ros2 topic pub --once /stair_climber/climb_tuner/command std_msgs/msg/String "{data: 'ejecutar 0'}"`
+  (`ir_inicio K`, `ejecutar K`, `ejecutar_desde K [pausa]`, `continuar`, `parar`) y
+  `ros2 param set /stair_climber/climb_tuner fase.empuje_fondo.deriva_x -20.0`.
+- En Gazebo: `ros2 launch stair_climber_locomotion climb_tuner.launch.py recipe:=sim use_sim_time:=true` con
+  `simulation.launch.py locomotion:=false`, y la GUI con `domain_id:=<el de la simulación> recipe:=sim`.
+
+Probado en Gazebo (2026-12-17): las 8 fases ejecutadas una a una suben el primer peldaño (base de z 0.048 a 0.22 m). Una
+fase lanzada sin estar en su inicio se rechaza, y el emote guardado es idéntico a `climb_178` (1222 puntos). La GUI se
+probó en una pantalla virtual: lee los parámetros del robot, los cambia (también `deriva_x` y un keyframe, simétrico),
+ejecuta fases y muestra el margen a los límites. Falta probarlo en el robot real.
+
 ## Topics e interfaces
 
 Los nodos van en el namespace `/stair_climber` (argumento `robot_name`).
@@ -108,7 +169,8 @@ Los nodos van en el namespace `/stair_climber` (argumento `robot_name`).
 | `/cmd_vel` (sub) | `geometry_msgs/Twist`: avanzar, retroceder, avanzar en arco y girar sobre sí mismo. Otros movimientos se ignoran. |
 | `/stair_climber/execute_emote` (action) | `lsrc_interfaces/ExecuteEmote` |
 | `/stair_climber/shutdown` (srv) | `std_srvs/Trigger`: vuelve al standby y deja de mover |
-| `/stair_climber/gait_tuner/command`, `/state`, `/save` | Solo en modo calibración (gait tuner, ver abajo) |
+| `/stair_climber/gait_tuner/command`, `/state`, `/save` | Solo en modo calibración (gait tuner, ver arriba) |
+| `/stair_climber/climb_tuner/command`, `/state`, `/nota`, `/guardar` | Solo en modo calibración de la subida (climb tuner, ver arriba) |
 | `/legs_controller/follow_joint_trajectory` (action client) | Trayectorias de los 6 joints |
 | `/robot_description` (sub) | Límites de los joints (del URDF) |
 
@@ -121,6 +183,11 @@ Los nodos van en el namespace `/stair_climber` (argumento `robot_name`).
 | `launch/stair_climber_locomotion.launch.py` | FTG + KT (`gait:=sim` por defecto, `gait:=real` en el robot real) |
 | `launch/gait_tuner.launch.py` | gait_tuner + KT, para calibrar (`calleja tune`; `gait:=sim use_sim_time:=true` para probarlo en Gazebo) |
 | `launch/gait_tuner_gui.launch.py` | GUI del gait tuner en el portátil (`robot_ip:=`) |
+| `launch/climb_tuner.launch.py` | climb_tuner + KT, para calibrar la subida (`calleja climb`; `recipe:=sim use_sim_time:=true` en Gazebo) |
+| `config/climb_178_real.yaml` | Receta de la subida del robot real (la escribe el climb tuner al guardar; si no existe, se parte de `climb_178`) |
+| `src/climb_recipe.cpp`, `include/.../climb_recipe.hpp` | La subida partida en fases con sus parámetros (librería `climb_recipe`, también la usa la GUI) |
+| `src/climb_tuner.cpp` | Nodo `climb_tuner` |
+| `test/test_climb_recipe.cpp` | La receta por defecto reproduce `climb_178` punto a punto; escritura de la receta y del emote |
 | `config/stair_climber_emotes.yaml` | Emotes (trayectorias de los pies). Aquí irá la subida F1-F6 |
 | `src/stair_climber_leg_ik.cpp` | IK analítica de la pierna (cadera + fémur + tibia) |
 
@@ -398,4 +465,5 @@ arco (`angular / linear`).
 ## Dependencias
 
 `lsrc_mov_control` y `lsrc_interfaces` (repositorio `legged_servo_robot_control`, se importa con
-`thirdparty.repos`), `pluginlib`, `rclcpp`.
+`thirdparty.repos`), `pluginlib`, `rclcpp`, `std_msgs`, `std_srvs`, `urdf`; para los tests, `ament_cmake_gtest` y
+`yaml-cpp`.
