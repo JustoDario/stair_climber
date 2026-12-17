@@ -18,4 +18,4 @@ Con los que se imprimió el robot real (2026-12):
 | Boquilla / altura de capa | 0.4 mm / la de por defecto de Bambu Studio |
 | Paredes / relleno | Paredes por defecto; relleno 35 %, patrón giroide (todas las piezas) |
 | Soportes | De árbol |
-| Masa impresa | Cabeza + tapa ≈ 190 g; las dos piernas enteras ≈ 150 g (dato de Justo). Tiempos de impresión: no anotados |
+| Masa impresa | Cabeza + tapa ≈ 190 g; las dos piernas enteras ≈ 150 g (dato de Justo). Tiempos de impresión no anotados |

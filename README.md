@@ -96,7 +96,7 @@ Resultados y cómo regenerarlos: [`docs/envolvente/`](docs/envolvente/README.md)
 | `simulacion/` | Simulación inicial en PyBullet (no es un paquete ROS) | Legacy, se sustituirá por Gazebo |
 | [`cad/`](cad/README.md) | CAD de las piezas impresas: cabeza, tapa y cubierta de la cámara (STEP, **STL para imprimir**, planos con cotas y tornillería) y piernas (STL), con los ajustes de impresión | — |
 | `docs/` | Registro de contribuciones, ensayos y material del informe | — |
-| [`docs/bom.md`](docs/bom.md) | Lista de componentes del robot (BOM) | Faltan precios |
+| [`docs/bom.md`](docs/bom.md) | Lista de componentes del robot (BOM): qué lleva, para qué y dónde se compró | — |
 | [`docs/envolvente/`](docs/envolvente/README.md) | Vídeos de la comprobación del cubo de 25 cm y cómo regenerarlos | — |
 | [`docs/robot_real/`](docs/robot_real/README.md) | **Robot real paso a paso:** compilar en la Pi, calibrar los servos (con capturas de la GUI), arrancar y teleoperar | — |
 | [`docs/cableado/`](docs/cableado/README.md) | Montaje eléctrico: esquemas de potencia y señales, pines de la Raspberry Pi 3B y canales de la PCA9685 | — |
