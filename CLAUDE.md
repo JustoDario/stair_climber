@@ -491,6 +491,20 @@ stair_climber/
 └── docs/                        # ensayos, contribuciones, material del informe
 ```
 
+### Estado del robot y LEDs (contrato para los controllers)
+
+Al programar o cambiar un **controller** (comportamiento autónomo, p. ej. los de `stair_climber_manager`), seguir
+[`docs/estado_robot/README.md`](docs/estado_robot/README.md):
+
+- Publicar el estado en **`/calleja/behavior_state`**, `std_msgs/String`, `QoS(1).reliable().transient_local()`,
+  **en cada cambio** y al arrancar, con el formato **`"ESTADO: motivo"`** (y el mismo texto en el log;
+  `RCLCPP_ERROR` si es `FAILED`).
+- Nombres que entienden los LEDs: `WAIT_START`, `MEASURE`, `*TURN*` / `*ALIGN*` / `*LOOK*` / `FACE*` / `CORRECT`
+  (girando), `CLIMB*` (subiendo), `STOPPED`, `DONE(n)` (n = peldaños), `FAILED(n)` (n = motivo, tabla del doc);
+  cualquier otro = moviéndose.
+- No tocar los GPIO de los LEDs (los usa `status_leds`, paquete `stair_climber_leds`) ni vigilar red, temperatura o
+  nodos (lo hace `robot_supervisor`, paquete `stair_climber_supervisor`, en `/diagnostics` y `/robot_status`).
+
 Decisiones de simulación (recomendaciones):
 
 - Interfaz de comando `position` en los 6 joints. Los `effort`/`velocity` del URDF salen del servo,
