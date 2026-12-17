@@ -1,0 +1,121 @@
+# `calleja`: lanzador del robot real (Raspberry Pi)
+
+Único punto de arranque y parada del robot real. El robot (`robot.launch.py`) corre como servicio de systemd
+(`calleja-robot`) y no se lanza a mano con `ros2 launch`.
+
+Por qué existe (ensayo en la escalera del 2026-12-16; nada de esto se puede repetir con `calleja`):
+
+| Fallo de aquel día | Qué lo impide ahora |
+|---|---|
+| Dos stacks de `ros2_control` a la vez sobre la misma PCA9685 (397 trayectorias `preempted`) | Una sola instancia: es un servicio de systemd. `calleja start` con el robot ya en marcha no lanza otro, y no arranca si queda vivo algún proceso del robot lanzado a mano (`ros2_control_node`, `kinematic_translator`, `camera_node`, `hc_sr04_node`, ...) |
+| Al parar el duplicado, el HC-SR04 se fue con él | `calleja stop` para todo el grupo de procesos del servicio (systemd: SIGINT y, a los 20 s, SIGKILL) y mata los procesos del robot que queden sueltos; acaba comprobando que no queda ninguno |
+| Cámara colgada: `calleja_env.sh` se cargó después de `libcamera_ws` y la tapó la libcamera de apt | `calleja_env.sh` carga siempre ROS → workspace → libcamera de la Pi (la última). Antes de arrancar, `ldd` comprueba que `camera_ros` va a cargar la libcamera de `libcamera_ws`; si no, no arranca |
+| Pi saturada (carga 21) por grabar la imagen en bruto (≈ 7 MB/s) | `calleja bag` graba todo menos `/camera/image_raw*` (≈ 0.8 MB/s), con prioridad baja de CPU y disco, y no arranca con < 2 GB libres |
+
+Además, el robot sigue en marcha aunque se caiga el SSH, y el log queda en el journal (`calleja logs`).
+
+## Uso (en la Pi, como root)
+
+```bash
+calleja start                      # robot + gateo + cámara + HC-SR04; espera a que todo esté listo (≈ 2 min)
+calleja start sensors:=false       # cualquier argumento de robot.launch.py: sensors:=, camera:=, dry_run:=, ...
+calleja status                     # servicio, procesos del robot (avisa si hay duplicados o sueltos), tensión
+calleja check                      # controladores activos, /front_distance y /camera publicando, nodos duplicados
+calleja teleop                     # teclado (i, ',', j, l, k; q/z más o menos velocidad); solo uno a la vez
+calleja tune                       # modo calibración del gait (gait_tuner en vez del gateo, sin sensores);
+                                   # la GUI va en el portátil: README de stair_climber_locomotion
+calleja calib                      # post-calibración de servos: comandos en µs (pulse_mode), sin gateo ni sensores;
+                                   # la GUI va en el portátil
+calleja emote climb_178            # manda un emote y espera a que acabe; solo uno a la vez
+calleja bag start escalera_1       # graba en /root/bags/escalera_1 (sin la imagen en bruto)
+calleja bag stop
+calleja logs -f                    # log del robot en directo
+calleja restart sensors:=false     # cambiar de argumentos
+calleja stop                       # para la grabación y el robot, y comprueba que no queda nada
+calleja build lsrc_mov_control     # compila en segundo plano (o 'all'); nunca con el robot en marcha
+calleja build log -f               # progreso de la compilación ('calleja build stop' para pararla)
+calleja busy                       # qué ocupa la Pi ahora (vacío = libre)
+```
+
+### Varias personas o agentes en la Pi
+
+Reglas en [`reglas_pi.md`](reglas_pi.md), que `install.sh` instala como `/root/CLAUDE.md`. Resumen: antes de lanzar
+nada, `calleja status`; el robot, las compilaciones y la calibración de servos se excluyen entre sí. El lanzador lo
+impone:
+
+- `calleja start`/`tune` no arranca mientras se compila;
+- `calleja build` no compila con el robot en marcha, con la GUI de calibración abierta, con otro `colcon` o con otra
+  compilación (es el servicio `calleja-build`: una sola, en segundo plano, con prioridad baja, `MAKEFLAGS=-j2`,
+  `--symlink-install`).
+
+Cada `ssh root@calleja ...`, también sin terminal (las órdenes de un agente), imprime por stderr un aviso si la Pi está
+ocupada: robot, grabación, compilación, calibración, teleop, emote, `ros2_control_node` o `colcon` lanzados a mano y
+carga ≥ 3. Lo hace `calleja busy --banner` desde el principio del `.bashrc` de root. Con `export CALLEJA_WHO="<nombre>"`
+antes de `calleja start|tune|build`, el aviso dice quién lo lanzó (si no, la IP del SSH).
+
+- `calleja start` sin cambios en los argumentos con el robot ya en marcha no hace nada (sale con 0). Con otros
+  argumentos, se niega: hay que usar `calleja restart`.
+- El servicio **no arranca al encender la Pi**: siempre con `calleja start`.
+- La subtensión de la Pi (`throttled` ≠ 0x0) solo se avisa, no impide arrancar.
+- En las terminales SSH, el `.bashrc` carga el mismo entorno (dominio 42, `ROS_STATIC_PEERS`, libcamera la última),
+  así que `ros2 topic ...` ve el robot sin hacer nada más.
+
+Secuencia para un ensayo en la escalera:
+
+```bash
+calleja start && calleja bag start escalera_$(date +%H%M)
+calleja teleop                     # hasta la contrahuella; salir con Ctrl+C
+calleja emote climb_178
+calleja stop
+```
+
+## Ficheros
+
+| Fichero | Qué es | Dónde queda en la Pi |
+|---|---|---|
+| `calleja` | El lanzador (bash) | `/usr/local/lib/calleja/calleja`, enlazado en `/usr/local/bin/calleja` |
+| `calleja_env.sh` | Entorno de ROS en el orden correcto | `/usr/local/lib/calleja/calleja_env.sh`; `/root/calleja_env.sh` es un enlace a él |
+| `calleja-robot.service` | Servicio del robot (`calleja _run` → `ros2 launch stair_climber_bringup robot.launch.py`) | `/etc/systemd/system/` |
+| `calleja.env.example` | Configuración local: rutas, `ROS_DOMAIN_ID`, IP de los portátiles (`CALLEJA_PEERS`), carpeta de los bags | `/etc/calleja.env` (no se sube al repo) |
+| `reglas_pi.md` | Reglas antes de ejecutar nada en la Pi (personas y agentes) | `/root/CLAUDE.md` |
+| `install.sh` | Instalador; se puede repetir | — |
+
+## Instalar o actualizar
+
+Los scripts no se compilan: hay que volver a ejecutar `install.sh` cada vez que cambien. Desde la Pi, con el repo
+actualizado:
+
+```bash
+calleja stop
+~/calleja_ws/src/stair_climber/stair_climber_bringup/robot/install.sh
+```
+
+O desde el portátil, sin tocar el repo de la Pi:
+
+```bash
+scp -r stair_climber_bringup/robot root@calleja:/root/calleja_robot_install
+ssh root@calleja 'calleja stop; /root/calleja_robot_install/install.sh'
+```
+
+La primera vez, `install.sh` hace lo siguiente:
+
+- crea `/etc/calleja.env` y toma la IP de `ROS_STATIC_PEERS` del `calleja_env.sh` antiguo;
+- mueve los scripts antiguos de `/root` (`calleja_env.sh`, `calleja_robot.sh`, `calleja_teleop.sh`) a
+  `/root/scripts_antiguos/`;
+- añade al final del `.bashrc` de root la carga del entorno y, al principio, el aviso de Pi ocupada.
+
+## Ensayos (2026-12-17, en la Pi, con `dry_run:=true`: sin I2C, sin mover los servos)
+
+| Prueba | Resultado |
+|---|---|
+| Un proceso suelto llamado `kinematic_translator` y `calleja start` | No arranca y lista el proceso; `calleja stop` lo mata y acaba sin procesos del robot |
+| `calleja start dry_run:=true` | Activo en ≈ 2 min. `check`: controladores activos, `/front_distance` y `/camera` OK. Cámara con la libcamera v0.8.0 de `libcamera_ws` |
+| `calleja start` otra vez (mismos args), con otros args y `systemctl start calleja-robot` | Ninguno lanza un segundo stack (1 `ros2_control_node`) |
+| Dos `calleja emote lift_feet` a la vez | El segundo se niega; el primero acaba en `SUCCEEDED` |
+| `calleja bag start` 30 s | Empieza a los ≈ 20 s; 24 MB, con `/front_distance`, `/joint_states`, `/tf` y `/camera/camera_info`, sin `/camera/image_raw`. Un segundo `bag start` se niega |
+| `calleja stop` | 3.5 s; ningún proceso del robot vivo |
+
+2026-12-17, con la Pi real: durante una `calleja build`, el aviso sale en un `ssh root@calleja <orden>` sin terminal y
+`calleja start dry_run:=true` y una segunda `calleja build` se niegan.
+
+Sin probar todavía: con los servos (sin `dry_run`) y `calleja teleop` (necesita una terminal interactiva).

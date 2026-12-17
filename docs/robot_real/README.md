@@ -14,7 +14,7 @@ servos no están calibrados, el robot no debe arrancar con la locomoción.
 | 2 | Permisos (I2C, GPIO) | [README raíz, "En la Raspberry Pi"](../../README.md#en-la-raspberry-pi-robot-real) |
 | 3 | Cableado (potencia, PCA9685, sensores) | [`docs/cableado/`](../cableado/README.md) |
 | 4 | **Calibrar los servos** (una vez, y cada vez que se desmonte un horn) | [Abajo](#4-calibrar-los-servos) |
-| 5 | Arrancar el robot | [Abajo](#5-arrancar-el-robot) |
+| 5 | Instalar el lanzador `calleja` (una vez) y arrancar el robot | [Abajo](#5-arrancar-el-robot) |
 | 6 | Teleoperar con el teclado | [Abajo](#6-teleoperar-con-el-teclado) |
 | 7 | Sensores: HC-SR04 y cámara | [Abajo](#7-sensores) |
 
@@ -124,25 +124,29 @@ scp root@calleja:/root/calleja_ws/src/stair_climber/stair_climber_description/co
 
 ## 5. Arrancar el robot
 
-Con la calibración guardada, en una terminal SSH en la Pi:
+Con la calibración guardada, en una terminal SSH en la Pi, **siempre con el lanzador `calleja`** (instalado con
+[`stair_climber_bringup/robot/install.sh`](../../stair_climber_bringup/robot/README.md)), nunca con `ros2 launch` a
+mano. Impide los fallos del ensayo en la escalera del 2026-12-16: dos stacks de `ros2_control` a la vez, la cámara
+colgada por cargar la libcamera de apt y la Pi saturada por el rosbag.
 
 ```bash
 ssh root@calleja
-source ~/calleja_ws/install/setup.bash
-ros2 launch stair_climber_bringup robot.launch.py sensors:=false
+calleja start                  # con cámara y HC-SR04; sin sensores: calleja start sensors:=false
+calleja status                 # en cualquier momento
+calleja stop                   # al acabar
 ```
 
 Lanza `robot_state_publisher`, `ros2_control` con la PCA9685 (`lsrc_hardware`), `joint_state_broadcaster`,
 `legs_controller` y la locomoción (`lsrc_mov_control` con la configuración de `stair_climber_locomotion`).
 
 - `sensors:=false` no arranca la cámara ni el HC-SR04: así el gateo se prueba aunque los sensores aún no estén
-  listos. Con los sensores, sin ese argumento, y antes del `ros2 launch`: `source ~/libcamera_ws/setup.bash` (la
-  libcamera compilada en la Pi con
-  [`build_libcamera_pi.sh`](../../stair_climber_bringup/tools/build_libcamera_pi.sh), paso 1b del
-  [README principal](../../README.md#en-la-raspberry-pi-robot-real); con la de ROS la cámara no da imágenes). La
-  imagen se gira 180° en el sensor (`camera_orientation`), porque la cámara va boca abajo.
+  listos. Con los sensores hace falta la libcamera compilada en la Pi con
+  [`build_libcamera_pi.sh`](../../stair_climber_bringup/tools/build_libcamera_pi.sh) (paso 1b del
+  [README principal](../../README.md#en-la-raspberry-pi-robot-real); con la de ROS la cámara no da imágenes):
+  `calleja` la carga la última y comprueba con `ldd` que es la que va a usar la cámara. La imagen se gira 180° en
+  el sensor (`camera_orientation`), porque la cámara va boca abajo.
 - Para comprobar el launch en un PC sin servos: `dry_run:=true`.
-- Al activarse el driver, el log dice `Activated: 6 servos on 1 board(s)` y los dos spawners terminan con
+- Al activarse el driver, el log (`calleja logs`) dice `Activated: 6 servos on 1 board(s)` y los dos spawners terminan con
   `Configured and activated`.
 
 ## 6. Teleoperar con el teclado
@@ -151,8 +155,7 @@ Lanza `robot_state_publisher`, `ros2_control` con la PCA9685 (`lsrc_hardware`), 
 
 ```bash
 ssh root@calleja
-source ~/calleja_ws/install/setup.bash
-ros2 run teleop_twist_keyboard teleop_twist_keyboard
+calleja teleop
 ```
 
 Con el foco en esa terminal: `i` avanzar, `,` retroceder, `j`/`l` girar en el sitio, `k` parar. El gateo solo hace

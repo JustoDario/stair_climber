@@ -1,0 +1,16 @@
+[Unit]
+# Sin [Install]: no arranca al encender la Pi, solo con `calleja start`.
+Description=Calleja robot real: ros2_control (PCA9685), controladores, locomocion y sensores
+After=network.target
+
+[Service]
+Type=simple
+User=root
+# Lo lanza `calleja start`, que guarda los argumentos del launch en /run/calleja/robot.args.
+ExecStart=/usr/local/bin/calleja _run
+# Parar = Ctrl+C al ros2 launch, que cierra sus nodos; si a los 20 s queda algún proceso del grupo, SIGKILL a todos
+# (nunca quedan nodos huérfanos).
+KillMode=mixed
+KillSignal=SIGINT
+TimeoutStopSec=20
+Restart=no
