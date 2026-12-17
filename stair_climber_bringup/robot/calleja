@@ -349,8 +349,21 @@ case "${1:-help}" in
   _build)  # lo ejecuta calleja-build, en $CALLEJA_WS
     shift
     set +u; source /opt/ros/jazzy/setup.bash; set -u
-    echo "colcon build --symlink-install --executor sequential $* (MAKEFLAGS=$MAKEFLAGS)"
-    colcon build --symlink-install --executor sequential "$@" --cmake-args -DCMAKE_BUILD_TYPE=Release
+    echo "colcon build --symlink-install --executor sequential $* (MAKEFLAGS=$MAKEFLAGS, sin tests)"
+    # Sin tests (gtest tarda minutos en la Pi; se pasan en el PC y en la CI). No cambia los flags del resto: no
+    # obliga a recompilar lo que ya estaba compilado.
+    # Con --packages-select, colcon exige el install de cada dependencia que esté en el workspace, aunque solo sea de
+    # ejecución (p. ej. stair_climber_sim_sensors, que en la Pi no se compila). Las que no están compiladas se ignoran
+    # (pasan a ser externas): el paquete compila y, si de verdad hacen falta al ejecutar, se compilan con su nombre.
+    skip=()
+    if [ "${1:-}" = --packages-select ]; then
+      for p in $(colcon list -n 2>/dev/null); do
+        [[ " $* " == *" $p "* ]] || [ -d "install/$p" ] || skip+=("$p")
+      done
+    fi
+    if [ ${#skip[@]} -gt 0 ]; then echo "no compilados, se ignoran: ${skip[*]}"; fi
+    colcon build --symlink-install --executor sequential "$@" ${skip[@]:+--packages-ignore "${skip[@]}"} \
+      --cmake-args -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
     rc=$?
     echo "FIN: código $rc, $(date '+%H:%M')"
     exit $rc ;;
