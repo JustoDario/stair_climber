@@ -359,43 +359,95 @@ Comparado con `stairclimber_simple` en Gazebo (2026-12-16, tiempo hasta la prime
   visión mide cada imagen con las dos y el comportamiento elige. Detalle en
   [`stair_climber_manager`](stair_climber_manager/README.md) y ensayos en [`docs/ensayos.md`](docs/ensayos.md).
 
-### 5. Robot real: calibrar los servos, arrancar y teleoperar
+### 5. Robot real: calibrar, arrancar y teleoperar
 
-Guía completa, con capturas de la calibración: **[`docs/robot_real/`](docs/robot_real/README.md)**. Antes: Pi
-preparada y cableada (ver "Instalación → En la Raspberry Pi").
+Guía completa: **[`docs/robot_real/`](docs/robot_real/README.md)**. En la Pi todo se lanza con la orden `calleja`
+([`stair_climber_bringup/robot/`](stair_climber_bringup/robot/README.md)); antes de nada, `calleja busy` (la Pi la
+usan varias personas). Para entrar en la Pi: [`docs/red_pi/ACCESO.md`](docs/red_pi/ACCESO.md).
+
+Hay tres calibraciones, en este orden. Las tres se guardan en el repo y la Pi las lee sin recompilar:
+
+| Calibración | Qué corrige | Dónde se guarda | Cuándo repetirla |
+|---|---|---|---|
+| 1. Montaje | Cero y sentido de cada servo | `stair_climber_description/config/servos.yaml` | Al montar o desmontar un horn |
+| 2. Post-calibración (rangos + ajuste fino) | Recorrido real de cada servo y que los dos pies vayan al mismo punto | `stair_climber_description/config/servo_ranges.yaml` | Después del montaje, o si una pierna no baja como la otra |
+| 3. Gait | Cómo gatea en el suelo real (resbalones, velocidad, rumbo) | `stair_climber_locomotion/config/stair_climber_gait_real.yaml` | Al cambiar de suelo o después de 1-2 |
+
+Las GUI van en el portátil (con RViz, la Pi no puede). En el portátil, antes de cada una:
 
 ```bash
-# 1. Calibrar (una vez, robot sobre un soporte con las piernas en el aire). La ventana se abre en el portátil.
-ssh -X root@calleja
-source ~/calleja_ws/install/setup.bash
-ros2 launch stair_climber_bringup servo_calibration.launch.py
+cd ~/calleja_ws && source install/setup.bash
+unset ROS_LOCALHOST_ONLY; export ROS_DOMAIN_ID=42 ROS_STATIC_PEERS=<IP de Tailscale de la Pi>
+```
 
-# 2. Arrancar el robot (terminal SSH 1 en la Pi): servos + controladores + gateo, sin cámara ni sonar
-ssh root@calleja
-source ~/calleja_ws/install/setup.bash
-ros2 launch stair_climber_bringup robot.launch.py sensors:=false
+**1. Montaje** (robot en un soporte, piernas en el aire): `ssh -X root@calleja` y
+`ros2 launch stair_climber_bringup servo_calibration.launch.py` (con `calleja stop` antes). Detalle y capturas en
+[`docs/robot_real/`](docs/robot_real/README.md).
 
-# 3. Teleoperar (terminal SSH 2 en la Pi): i avanzar, , retroceder, j/l girar, k parar
-ssh root@calleja
-source ~/calleja_ws/install/setup.bash
-ros2 run teleop_twist_keyboard teleop_twist_keyboard
+**2. Post-calibración** ([detalle](stair_climber_bringup/README.md#post-calibración-de-los-servos-robot-real)):
+
+```bash
+calleja calib                                                                     # en la Pi
+ros2 launch stair_climber_bringup servo_post_calibration.launch.py robot:=false   # en el portátil
+```
+
+- *Pestaña 1, rangos* (robot en un soporte): para cada servo, baja el pulso con los botones de µs hasta su tope real
+  (o hasta que zumbe), mueve el gemelo de RViz (semitransparente) hasta que su pierna quede igual que la real, y lo
+  mismo hacia el otro tope. La GUI comprueba el centro. Esos topes pasan a ser los límites del URDF, también en
+  simulación. **Espacio = PARADA** (todos a 1500 µs); SOLTAR deja los servos sin fuerza.
+
+  ![Post-calibración: rangos servo a servo y gemelo digital en RViz](docs/robot_real/img/gui_rangos.png)
+
+- *Pestaña 2, ajuste fino* (cabeza apoyada en una mesa): cada postura lleva los dos pies al mismo punto con la IK. Si
+  un pie toca antes o queda distinto, corrige el servo que toque con ±0.2° / ±1° y comprueba las demás posturas.
+  Al acabar, «Guardar ajuste fino».
+
+  ![Post-calibración: ajuste fino con los dos pies en el mismo punto](docs/robot_real/img/gui_pies.png)
+
+  (Capturas con `fake:=true`: el robot gris es un robot falso con errores inventados, para probar la GUI sin el robot.)
+
+- La GUI guarda en el repo del portátil. Pásalo a la Pi:
+  `scp stair_climber_description/config/servo_ranges.yaml root@calleja:/root/calleja_ws/src/stair_climber/stair_climber_description/config/`
+
+**3. Gait** ([detalle](stair_climber_locomotion/README.md#calibrar-el-gait-en-el-robot-real-gait-tuner)), con el
+robot en el suelo donde va a trabajar:
+
+```bash
+calleja stop; calleja tune                                                        # en la Pi
+ros2 launch stair_climber_locomotion gait_tuner_gui.launch.py robot_ip:=<IP de Tailscale de la Pi>   # en el portátil
+```
+
+![Gait tuner: el robot repite el movimiento y cada cambio se aplica en el paso siguiente](docs/robot_real/img/gui_gait.png)
+
+Cómo calibrarlo:
+
+1. Pulsa `1` (Avanzar): el robot gatea sin parar. **Espacio** lo para; si se cierra la GUI o se cae la red, se para
+   solo en 1 s.
+2. **Si los pies resbalan**, baja la postura (*Pies: altura (z)* más negativa: más carga en los pies) o acorta la
+   *Longitud de paso*.
+3. **Para ir más rápido**, sube la *Frecuencia* poco a poco (máx. 2 Hz). Si el robot avanza menos con más frecuencia,
+   los pies resbalan o los servos no llegan: vuelve atrás. Los avisos del robot salen abajo.
+4. **Si se desvía**, ajusta la *Escala de paso* de la pierna que se queda corta (+ = pasos más largos).
+5. *Altura de paso*: lo justo para que el pie no arrastre en el swing.
+6. Repite con `2`, `3` y `4` (retroceder y girar): cada movimiento tiene sus parámetros.
+7. **Guardar (Ctrl+S)**: lo escribe la Pi en su repo y la GUI en el del portátil. Haz commit del de tu portátil.
+
+Resultado con la calibración del 2026-12-17: [vídeo del gateo](docs/videos/calleja_real_gait_calibrado.mp4).
+
+**Arrancar y teleoperar** (dos terminales SSH en la Pi):
+
+```bash
+calleja start sensors:=false     # terminal 1: servos + controladores + gateo (sin sensores: arranca antes)
+calleja teleop                   # terminal 2: i avanzar, , retroceder, j/l girar, k parar, q/z velocidad
+calleja emote climb_178          # terminal 2, tras salir del teleop: subir un peldaño (robot frente a la contrahuella)
+calleja stop                     # al acabar
 ```
 
 Al arrancar, los servos van **de golpe** a la postura de gateo: robot en el suelo y sujeto. Si el teleop deja de
 mandar comandos 0.6 s (por ejemplo, se cae el SSH), el robot se para.
 
-Desde el portátil, por ROS 2 (mismo `ROS_DOMAIN_ID`; en la red del taller hace falta `ROS_STATIC_PEERS`, ver
-[`docs/robot_real`](docs/robot_real/README.md#6-teleoperar-con-el-teclado)):
-
-```bash
-ros2 run teleop_twist_keyboard teleop_twist_keyboard                            # gatear con el teclado
-ros2 action send_goal /stair_climber/execute_emote lsrc_interfaces/action/ExecuteEmote "{emote_name: climb_178}"
-ros2 launch stair_climber_manager stairclimber_vision.launch.py                 # autonomía con cámara (prueba 2 + 1)
-ros2 launch stair_climber_manager stairclimber_simple.launch.py                 # autonomía solo con el sonar
-```
-
-Los parámetros de la autonomía (velocidades de giro y de avance, y las posturas de la cámara) están medidos en simulación: hay que medirlos de nuevo
-en el robot real (ver [`stair_climber_manager`](stair_climber_manager/README.md)).
+Los parámetros de la autonomía (velocidades de giro y de avance, y las posturas de la cámara) están medidos en
+simulación: hay que medirlos de nuevo en el robot real (ver [`stair_climber_manager`](stair_climber_manager/README.md)).
 
 ### 6. Comprobar el cubo de 25 cm (al cambiar una malla o un límite)
 
