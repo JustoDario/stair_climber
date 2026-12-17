@@ -52,3 +52,27 @@ TEST(Nodes, Ignored)
   EXPECT_FALSE(ignored_node("/hc_sr04", p));
   EXPECT_FALSE(ignored_node("/stairclimber_vision", p));
 }
+
+TEST(Mode, RequirementsFromCallejaArgs)
+{
+  // calleja start (all), start sensors:=false, start camera:=false
+  auto r = requirements_from_args("");
+  EXPECT_TRUE(r.sonar && r.servos && r.locomotion && r.camera);
+  r = requirements_from_args("sensors:=false");
+  EXPECT_FALSE(r.sonar || r.camera);
+  EXPECT_TRUE(r.servos && r.locomotion);
+  r = requirements_from_args("camera:=false dry_run:=true");
+  EXPECT_TRUE(r.sonar && r.locomotion);
+  EXPECT_FALSE(r.camera);
+  // calleja tune / climb / calib: no locomotion (FTG replaced) and no sensors
+  EXPECT_EQ(robot_mode("gait_tuning:=true sensors:=false"), "tune");
+  EXPECT_EQ(robot_mode("climb_tuning:=true sensors:=false"), "climb");
+  const std::string calib = "pulse_mode:=true controller:=legs_position_controller locomotion:=false sensors:=false";
+  EXPECT_EQ(robot_mode(calib), "calib");
+  r = requirements_from_args(calib);
+  EXPECT_TRUE(r.servos);
+  EXPECT_FALSE(r.sonar || r.camera || r.locomotion);
+  EXPECT_FALSE(requirements_from_args("gait_tuning:=true sensors:=false").locomotion);
+  // An arg is matched whole: camera:=falsey is not camera:=false
+  EXPECT_TRUE(requirements_from_args("camera:=falsey").camera);
+}

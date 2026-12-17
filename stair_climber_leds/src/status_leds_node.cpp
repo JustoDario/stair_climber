@@ -37,6 +37,8 @@ struct Check
 {
   Level level{Level::kMissing};
   std::string ip;  // "ip" value (calleja/wifi, calleja/tailscale)
+  std::string state;     // "estado" value (calleja/robot)
+  bool building{false};  // "compilando" value (calleja/actividad)
 };
 }  // namespace
 
@@ -103,6 +105,8 @@ private:
       c.level = static_cast<Level>(s.level);
       for (const auto & kv : s.values) {
         if (kv.key == "ip" && kv.value != "-") {c.ip = kv.value;}
+        if (kv.key == "estado") {c.state = kv.value;}
+        if (kv.key == "compilando") {c.building = kv.value == "si";}
       }
       checks_[s.name] = c;
     }
@@ -146,6 +150,13 @@ private:
     }
     in.controller_state = controller_state_;
     in.manual_motion = since(last_motion_) < manual_timeout_;
+    const auto robot = checks_.find("calleja/robot");
+    if (robot != checks_.end()) {
+      const auto & st = robot->second.state;
+      in.robot = st == "caido" ? Robot::kFailed : st == "parado" ? Robot::kStopped : Robot::kRunning;
+    }
+    const auto act = checks_.find("calleja/actividad");
+    in.building = act != checks_.end() && act->second.building;
 
     frame_ = decide(in);
     const std::string key = frame_.id + "|" + frame_.what + "|" + std::to_string(frame_.warning);

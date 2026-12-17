@@ -20,6 +20,9 @@ def generate_launch_description():
                               description='false without robot.launch.py (no servos and no locomotion)'),
         DeclareLaunchArgument('behavior', default_value='vision',
                               description='vision (camera required), simple or none (no camera)'),
+        DeclareLaunchArgument('run_dir', default_value='',
+                              description='/run/calleja: what is required comes from the calleja launcher '
+                                          '(service calleja-status); then sonar, servos and behavior are ignored'),
         DeclareLaunchArgument('log_level', default_value='info'),
         Node(package='stair_climber_supervisor', executable='robot_supervisor', name='robot_supervisor',
              output='screen',
@@ -28,6 +31,7 @@ def generate_launch_description():
                  'require_servos': is_true(servos),
                  'require_locomotion': is_true(servos),
                  'require_camera': PythonExpression(["'", behavior, "' == 'vision'"]),
+                 'run_dir': LaunchConfiguration('run_dir'),
              }],
              arguments=['--ros-args', '--log-level', LaunchConfiguration('log_level')]),
     ])

@@ -1,0 +1,20 @@
+[Unit]
+# Siempre activo desde que se enciende la Pi (lo habilita install.sh): estado de la Pi y del robot en los LEDs.
+# Independiente de calleja-robot: si el robot se cae, esto sigue y lo muestra.
+Description=Calleja: robot_supervisor + LEDs de estado (siempre activos)
+After=network.target
+
+[Service]
+Type=simple
+User=root
+ExecStart=/usr/local/lib/calleja/calleja _status
+KillMode=mixed
+KillSignal=SIGINT
+TimeoutStopSec=10
+Nice=5
+# Si se cae (o aún no está compilado), vuelve a intentarlo
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

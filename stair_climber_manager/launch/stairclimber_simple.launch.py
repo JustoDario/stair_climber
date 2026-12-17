@@ -17,6 +17,8 @@ def generate_launch_description():
         DeclareLaunchArgument('avoid_side', default_value='right', description='right | left'),
         Node(package='stair_climber_manager', executable='stairclimber_simple', name='stairclimber_simple',
              output='screen',
+             # Contract of docs/estado_robot: the state goes to /calleja/behavior_state (LEDs, log)
+             remappings=[('/stairclimber_simple/state', '/calleja/behavior_state')],
              parameters=[config, {'use_sim_time': LaunchConfiguration('use_sim_time'),
                                   'avoid_side': LaunchConfiguration('avoid_side')}]),
     ])

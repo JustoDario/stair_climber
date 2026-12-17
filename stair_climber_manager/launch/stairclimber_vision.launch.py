@@ -45,6 +45,8 @@ def generate_launch_description():
              condition=IfCondition(LaunchConfiguration('vision'))),
         Node(package='stair_climber_manager', executable='stairclimber_vision', name='stairclimber_vision',
              output='screen',
+             # Contract of docs/estado_robot: the state goes to /calleja/behavior_state (LEDs, log)
+             remappings=[('/stairclimber_vision/state', '/calleja/behavior_state')],
              parameters=[config, {'use_sim_time': LaunchConfiguration('use_sim_time'),
                                   'avoid_side': LaunchConfiguration('avoid_side')}]),
     ])

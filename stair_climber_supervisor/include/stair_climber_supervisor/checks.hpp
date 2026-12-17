@@ -135,6 +135,40 @@ inline std::optional<double> wifi_signal_dbm(const std::string & wireless, const
   return std::nullopt;
 }
 
+// ---- Mode of the robot, from the files of the `calleja` launcher (run_dir) ----
+
+// What has to be running for a given robot.launch.py command line (the args that `calleja start|tune|climb|calib`
+// writes in /run/calleja/robot.args).
+struct Requirements
+{
+  bool sonar{false}, servos{false}, locomotion{false}, camera{false};
+};
+
+inline bool has_arg(const std::string & args, const std::string & a)
+{
+  return (" " + args + " ").find(" " + a + " ") != std::string::npos;
+}
+
+// "normal", "tune" (gait tuner), "climb" (climb tuner) or "calib" (servo post-calibration, pulses in us).
+inline std::string robot_mode(const std::string & args)
+{
+  if (has_arg(args, "pulse_mode:=true")) {return "calib";}
+  if (has_arg(args, "gait_tuning:=true")) {return "tune";}
+  if (has_arg(args, "climb_tuning:=true")) {return "climb";}
+  return "normal";
+}
+
+inline Requirements requirements_from_args(const std::string & args)
+{
+  Requirements r;
+  r.servos = true;  // joint_states comes with every mode, also with dry_run:=true
+  const bool sensors = !has_arg(args, "sensors:=false");
+  r.sonar = sensors;
+  r.camera = sensors && !has_arg(args, "camera:=false");
+  r.locomotion = robot_mode(args) == "normal" && !has_arg(args, "locomotion:=false");
+  return r;
+}
+
 // Nodes that end on their own and must not count as "lost": spawners, ros2 CLI, launch helpers.
 inline bool ignored_node(const std::string & fqn, const std::vector<std::string> & prefixes)
 {

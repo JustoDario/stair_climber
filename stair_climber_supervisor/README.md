@@ -13,8 +13,27 @@ Además escribe en el log **cada cambio** de cada comprobación (`[sonar] sin /f
 del resumen. Solo lee: nunca manda nada al robot. `status_leds` ([`stair_climber_leds`](../stair_climber_leds/README.md))
 muestra lo que dice con los LEDs. Qué tiene que publicar un controller: [`docs/estado_robot`](../docs/estado_robot/README.md).
 
+**En la Pi corre siempre** (servicio `calleja-status`, desde que se enciende; ver
+[`robot/README.md`](../stair_climber_bringup/robot/README.md)) con `run_dir:=/run/calleja`. Entonces lo que es
+obligatorio no sale de los argumentos `sonar`/`servos`/`behavior`, sino del lanzador `calleja`:
+
+- robot parado: nada del robot es obligatorio (sale "no requerido");
+- `calleja start [args]`: servos; locomoción; sonar y cámara salvo `sensors:=false` (cámara, salvo `camera:=false`);
+- `calleja tune`, `climb`, `calib`: solo los servos (la locomoción normal no corre);
+- al arrancar el robot vuelve a empezar el margen de arranque (`startup_timeout_s`); al pararlo con `calleja stop`, no
+  avisa de nodos perdidos.
+
+Con `run_dir` añade dos comprobaciones:
+
+| `calleja/...` | Qué mira | Nivel |
+|---|---|---|
+| `robot` | ¿existe `/sys/fs/cgroup/system.slice/calleja-robot.service`? (unidad activa), `/run/calleja/robot.args`, `/run/calleja/robot.failed` | OK `parado` / `en marcha (modo: args)`; **ERROR** si se ha caído (lo escribe el `ExecStopPost` de `calleja-robot` cuando no lo ha parado `calleja stop`). Valores `estado` (`parado`, `en_marcha`, `caido`), `modo` (`normal`, `tune`, `climb`, `calib`), `args` |
+| `actividad` | unidades `calleja-build` y `calleja-bag` activas | Siempre OK. Valores `compilando`, `grabando` |
+
+A mano (en un PC, o en la Pi con el servicio parado):
+
 ```bash
-# En la Pi, después de robot.launch.py
+# después de robot.launch.py
 ros2 launch stair_climber_supervisor robot_supervisor.launch.py                     # autonomía con cámara
 ros2 launch stair_climber_supervisor robot_supervisor.launch.py behavior:=simple    # sin cámara
 ros2 launch stair_climber_supervisor robot_supervisor.launch.py sonar:=false        # robot.launch.py sensors:=false
@@ -63,4 +82,6 @@ colcon test --packages-select stair_climber_supervisor && colcon test-result --v
 
 Dependencias: `rclcpp`, `diagnostic_msgs`, `rcl_interfaces`, `sensor_msgs`, `std_msgs` (todas vienen con ROS 2
 Jazzy). El test (`test/test_checks.cpp`) comprueba los niveles, el resumen y la lectura de los archivos de `/proc`.
-Sin probar en la Pi todavía (2026-12-17).
+Probado en el PC (2026-12-17) con `run_dir` y unidades falsas (carpetas en `units_dir`) y un robot en `dry_run`:
+parado → compilando → arrancando → listo → caído (`kill -9`) → `calleja stop`, con los LEDs en L10 → L08 → L10 → L03 →
+L04 → E2 → E6 → L10. Sin probar en la Pi todavía.

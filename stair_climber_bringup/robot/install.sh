@@ -3,6 +3,7 @@
 #   sudo ./install.sh
 # - calleja y calleja_env.sh en /usr/local/lib/calleja; /usr/local/bin/calleja
 # - servicio calleja-robot (no arranca solo al encender)
+# - servicio calleja-status (supervisor + LEDs): habilitado, arranca con la Pi
 # - /etc/calleja.env (configuración local) si no existe; toma la IP de ROS_STATIC_PEERS del calleja_env.sh antiguo
 # - los scripts antiguos de /root (calleja_env.sh, calleja_robot.sh, calleja_teleop.sh) pasan a /root/scripts_antiguos;
 #   /root/calleja_env.sh queda como enlace al entorno nuevo
@@ -24,7 +25,11 @@ install -m 755 "$SRC/calleja" "$DST/calleja"
 install -m 644 "$SRC/calleja_env.sh" "$DST/calleja_env.sh"
 ln -sf "$DST/calleja" /usr/local/bin/calleja
 install -m 644 "$SRC/calleja-robot.service" /etc/systemd/system/calleja-robot.service
+install -m 644 "$SRC/calleja-status.service" /etc/systemd/system/calleja-status.service
 systemctl daemon-reload
+# Supervisor + LEDs: activo desde cada arranque de la Pi; se reinicia para cargar lo recién instalado
+systemctl enable -q calleja-status
+systemctl restart calleja-status
 
 if [ ! -e /etc/calleja.env ]; then
   install -m 644 "$SRC/calleja.env.example" /etc/calleja.env

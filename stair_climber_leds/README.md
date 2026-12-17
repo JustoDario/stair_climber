@@ -24,8 +24,14 @@ Tiene su propio driver de GPIO (`libgpiod` v1) y nunca manda nada al robot.
 330 Ω en cada LED, patas − a GND (pin 39): **verde GPIO27 (pin 13)**, **rojo GPIO22 (pin 15)**, **azul GPIO5
 (pin 29)** (`docs/cableado` lo llama amarillo, pero el LED montado es azul; Juan, 2026-12-17).
 
+**En la Pi no se lanza a mano:** el servicio `calleja-status` (lo instala `stair_climber_bringup/robot/install.sh`)
+arranca `robot_supervisor` y `status_leds` en cada encendido de la Pi, con o sin robot, y los reinicia si se caen.
+`calleja leds` dice su estado, `calleja leds log -f` muestra el log (cada cambio de LEDs, con su código) y
+`calleja leds restart` los reinicia. Ver [`robot/README.md`](../stair_climber_bringup/robot/README.md).
+
+A mano (en un PC, o en la Pi con el servicio parado):
+
 ```bash
-# En la Pi, después de robot.launch.py
 ros2 launch stair_climber_supervisor robot_supervisor.launch.py
 ros2 launch stair_climber_leds status_leds.launch.py
 ```
@@ -59,7 +65,19 @@ Los avisos (F) se suman a cualquiera.
 | L02 | V → R → A, 0.3 s cada uno, dos vueltas | | | Prueba de LEDs. Si uno no se enciende: ese LED, su resistencia o su pin |
 | L03 | — | — | lento | Arrancando: el supervisor dice "esperando" (STALE) algo, o aún no ha llegado `/diagnostics` |
 
-## B. Reposo (sin controller)
+## B0. Robot parado (solo con el servicio `calleja-status`)
+
+Con el robot parado (`calleja stop`, o sin arrancar desde que se encendió la Pi) el verde va apagado y el azul dice la
+red, igual que en B. Si los tres LEDs están apagados, ni siquiera corre el servicio (ver L01).
+
+| # | Verde | Rojo | Azul | Significa | De dónde sale |
+|---|---|---|---|---|---|
+| L10 | — | — | fijo | Robot parado, Pi **conectada**: `ssh root@calleja` | `calleja/robot` = parado, Wi-Fi + Tailscale |
+| L11 | — | — | lento | Robot parado, Wi-Fi sin Tailscale: solo desde la misma red | `calleja/tailscale` sin `ip` |
+| L12 | — | — | rápido | Robot parado, **sin conexión** (sin Wi-Fi): no se puede entrar por SSH | `calleja/wifi` sin `ip` |
+| L08 | rápido | — | rápido | **Pi ocupada: compilando** (`calleja build`). No arranca el robot hasta que acabe | `calleja/actividad` |
+
+## B. Reposo (robot en marcha, sin controller)
 
 | # | Verde | Rojo | Azul | Significa | De dónde sale |
 |---|---|---|---|---|---|
@@ -102,7 +120,8 @@ Sin `(n)`, el número sale del texto de `stairclimber_vision` / `stairclimber_si
 | 2 | Servos / PCA9685 | `calleja/servos` en ERROR | `i2cdetect -y 1` → `40`; UBEC a 5 V |
 | 3 | Locomoción | `calleja/locomocion` en ERROR | `ros2 action list`, `ros2 node list` |
 | 4 | Cámara (antes de arrancar el controller) | `calleja/camara` en ERROR | `cam -l` → `ov5647` |
-| 5 | **El supervisor no corre** | `/diagnostics` sin mensajes > 3 s (tras 10 s de margen) | `ros2 launch stair_climber_supervisor robot_supervisor.launch.py` |
+| 5 | **El supervisor no corre** | `/diagnostics` sin mensajes > 3 s (tras 10 s de margen) | `calleja leds log` (servicio `calleja-status`) |
+| 6 | **El robot se ha caído**: `calleja-robot` terminó sin un `calleja stop` | `calleja/robot` en ERROR | `calleja logs`; `calleja stop` borra el aviso |
 
 El detalle de cada error está en `ros2 topic echo /robot_status`.
 

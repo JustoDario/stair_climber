@@ -321,7 +321,7 @@ Dos comportamientos: `stairclimber_vision` (sonar + cámara, recomendado) y `sta
 ros2 launch stair_climber_bringup autonomy_simulation.launch.py behavior:=vision   # o behavior:=simple (por defecto)
 
 # Terminal 2 (opcional): estado del comportamiento, lo que ve la cámara y sensores en RViz
-ros2 topic echo /stairclimber_vision/state          # /stairclimber_simple/state con behavior:=simple
+ros2 topic echo /calleja/behavior_state            # estado del manager (vision o simple)
 ros2 run rqt_image_view rqt_image_view /vision/debug_image
 rviz2 -d $(ros2 pkg prefix stair_climber_bringup)/share/stair_climber_bringup/rviz/sensors.rviz --ros-args -p use_sim_time:=true
 ```

@@ -14,3 +14,5 @@ KillMode=mixed
 KillSignal=SIGINT
 TimeoutStopSec=20
 Restart=no
+# Al terminar: si no lo ha parado `calleja stop`, se ha caído; lo apunta en /run/calleja/robot.failed para los LEDs
+ExecStopPost=/usr/local/lib/calleja/calleja _stopped
