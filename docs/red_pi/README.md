@@ -21,6 +21,8 @@ ssh -X root@calleja       # igual, con ventanas (GUI de calibración de los serv
 
 Para entrar desde otro portátil hacen falta dos cosas:
 
+Guía paso a paso para la persona nueva (y su agente): [ACCESO.md](ACCESO.md).
+
 1. **Su llave SSH en la Pi:** desde un portátil que ya entre, `ssh root@calleja 'cat >> /root/.ssh/authorized_keys' <
    su_llave.pub`.
 2. **Acceso a la Pi en Tailscale.** El dueño de la cuenta la comparte desde https://login.tailscale.com/admin/machines
@@ -62,7 +64,10 @@ Para entrar desde otro portátil hacen falta dos cosas:
 4. **Vigilante `calleja-netwatch`** (servicio de systemd, script [`calleja-netwatch.sh`](calleja-netwatch.sh)). Cada
    10 s comprueba el Wi-Fi:
    - si `wlan0` deja de estar disponible durante 60 s, recarga el driver `brcmfmac`;
-   - si está conectado pero no llega ni al gateway ni a internet durante 180 s, apaga y enciende la radio.
+   - si está conectado pero no llega ni al gateway ni a internet durante 180 s, apaga y enciende la radio;
+   - si lleva 60 s sin red, activa a mano la red conocida visible con más prioridad, y lo repite cada 60 s. Hace
+     falta porque, cuando el 802.1X de eduroam caduca, NetworkManager lo trata como "no-secrets" y bloquea su
+     autoconexión hasta que alguien lo active a mano, aunque `autoconnect-retries` sea 0 (infinito).
 
    Log: `journalctl -u calleja-netwatch`.
 5. **Red de rescate `Calleja-AP` (desactivada):** ver "Limitaciones".
@@ -83,6 +88,8 @@ Para entrar desde otro portátil hacen falta dos cosas:
 | `ssh root@calleja.local` en el taller (portátil en `Robotech_5G`, Pi en `Robotech`) | Funciona |
 | eduroam con la contraseña guardada como hash NT | **Falla**: NetworkManager la manda como texto y el servidor la rechaza (2 intentos). Se guarda en claro (ver "Seguridad") |
 | eduroam con la contraseña en claro | Funciona (servidor `europa.urjc.es`, certificado verificado), con salida a internet |
+| eduroam junto a la escalera del Lab III (2026-12-16, 20:01) | **Falla**: se asocia (señal 37 %) y empieza PEAP, pero el TLS no avanza en 25 s, con avisos de subtensión en la Pi. 3 intentos y NetworkManager deja el perfil bloqueado ("no-secrets"): la Pi se queda sin red hasta que aparece el hotspot |
+| eduroam con `auth-timeout` 90 s y el vigilante nuevo (2026-12-17, otra ubicación) | Funciona: de hotspot a eduroam en 7 s, EAP en < 1 s, ping a internet 25 ms, `ssh root@calleja` por Tailscale |
 | Red de rescate `Calleja-AP` | **Falla**: la Pi crea la red, pero el portátil no consigue asociarse |
 | Hotspot del iPhone ("Maximizar compatibilidad"), portátil en `Robotech_5G` | `ssh root@calleja` funciona. La Pi sale por los datos móviles; Tailscale pasa por el servidor de relevo (Madrid), sin conexión directa |
 

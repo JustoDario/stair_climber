@@ -27,6 +27,9 @@ ros2 launch stair_climber_bringup autonomy_simulation.launch.py behavior:=vision
 
 # Real robot (Raspberry Pi): ros2_control with the PCA9685 servos + controllers + crawl + sensors.
 # dry_run:=true (no I2C, to test on a PC)  locomotion:=false  sensors:=false  servo_config:=<yaml>
+# The crawl uses the real-robot gait (stair_climber_locomotion/config/stair_climber_gait_real.yaml).
+# gait_tuning:=true: gait_tuner instead of the crawl, to tune that gait live (on the Pi: `calleja tune`;
+# GUI on the laptop: see "Calibrar el gait en el robot real" in the stair_climber_locomotion README)
 ros2 launch stair_climber_bringup robot.launch.py
 
 # Servo calibration of the real robot (GUI, on the Raspberry with a screen or VNC). See "Calibración de los servos"
@@ -68,6 +71,8 @@ ros2 action send_goal /legs_controller/follow_joint_trajectory control_msgs/acti
 | `src/servo_calibration.cpp` | GUI de calibración (C++, Qt5): montaje, sentido de giro, offset y recorrido de cada servo; escribe `offset_rad` e `inverted` en `servo_config` |
 | `calibration/images/` | Imágenes de la GUI (renders del URDF) y `poses.yaml` (ángulos de cada imagen, los que manda la GUI). Se regeneran con `tools/render_calibration_images.py` al cambiar una malla, un origen o un límite |
 | `launch/robot_sensors.launch.py` | **Robot real:** driver de la cámara (`camera_ros`, 640 × 480, modo del sensor `1296:972` para el campo de visión completo, `frame_id` `camera_optical_frame`) y del HC-SR04 (`stair_climber_sensors`). Mismos topics que la simulación. La cámara va montada del revés en la cabeza: `camera_orientation:=180` (por defecto) gira la imagen en el propio sensor, sin gastar CPU. Argumentos: `camera:=` `ultrasonic:=` `camera_info_url:=` `camera_orientation:=` (0, 90, 180 o 270). Necesita `camera_ros` y `stair_climber_sensors` en la Raspberry |
+| `launch/servo_post_calibration.launch.py` | **Robot real:** post-calibración de los servos (rangos reales → límites del URDF, y ajuste fino con los dos pies en el mismo punto). GUI y gemelo en el portátil; `fake:=true` para probarla sin robot. Ver [abajo](#post-calibración-de-los-servos-robot-real) |
+| `robot/` | **En la Raspberry:** lanzador `calleja` (`start`, `stop`, `status`, `check`, `teleop`, `emote`, `bag`). Es la única forma de arrancar el robot real: servicio de systemd `calleja-robot` con una sola instancia, entorno con la libcamera de la Pi la última y comprobado con `ldd`, rosbag sin la imagen en bruto. Se instala con `robot/install.sh`. Ver [`robot/README.md`](robot/README.md) |
 | `tools/build_libcamera_pi.sh` | **En la Raspberry:** instala las dependencias y compila libcamera 0.8.0 solo con `rpi/vc4` y los IPA firmados, en `~/libcamera_ws`. Sin ella `camera_ros` no publica imágenes (el IPA de `ros-jazzy-libcamera` tiene la firma rota y se cae). Después: `source ~/libcamera_ws/setup.bash` tras el de ROS. ≈ 50 min en la Pi 3B. Ver el paso 1b del [README principal](../README.md#en-la-raspberry-pi-robot-real) |
 | `config/camera_info/rpi_camera_v13.yaml` | Calibración **real** de la cámara del robot (2026-12-16, RMS 0.17 px): intrínsecos y distorsión `plumb_bob`. Gazebo sigue con los nominales del datasheet |
 | `tools/calibracion_camara/` | **Robot real:** calibración de la cámara (intrínsecos) y medida de la postura de reposo con un tablero en una tablet; la Pi manda las imágenes y el portátil las procesa. Guía: [`tools/calibracion_camara`](tools/calibracion_camara/README.md) |
@@ -229,6 +234,89 @@ python3 src/stair_climber/stair_climber_bringup/tools/render_calibration_images.
 - confirmar el rango de pulso del DS3225 (500-2500 µs, estimado) y el cableado de los canales;
 - el `ros2_control_node` avisa de que no puede usar prioridad de tiempo real. En la Raspberry hay que dar permisos de
   `rtprio` al usuario, según la documentación de `ros2_control`.
+
+## Post-calibración de los servos (robot real)
+
+Se hace **después** de la calibración de montaje (sección anterior) y corrige dos cosas que se vieron al gatear con el
+robot real (2026-12-17): la pierna derecha no baja tanto como la izquierda, aunque el controlador las manda al mismo
+punto, y los servos no recorren los 180° teóricos de 500-2500 µs. Tiene dos fases, en este orden (decidido por Justo):
+
+1. **Rangos, servo a servo.** Todos los servos a 1500 µs (90°). Para cada uno:
+   - se baja el pulso poco a poco (−50/−10/−2 µs) hasta el tope real, o hasta que deje de zumbar si choca (extremo A);
+   - se mueve el gemelo digital (URDF en RViz) hasta que su pierna esté igual que la del robot;
+   - lo mismo subiendo el pulso (extremo B);
+   - se comprueba el centro: el servo vuelve a 1500 µs y el gemelo va a donde dice la recta medida. Si no coinciden, el
+     servo no es lineal y la GUI dice cuánto se desvía.
+
+   La recta que pasa por los dos extremos sustituye a la suposición de 500-2500 µs = 180°, y los extremos pasan a ser los
+   **límites del URDF**, en el robot real y también en simulación: el gemelo se mueve como el robot.
+2. **Pies (ajuste fino), cuando ya están los 6 rangos.** Cabeza apoyada en una mesa plana. La GUI lleva las dos piernas a la
+   misma posición del pie, con la IK de `stair_climber_locomotion` y la derecha en espejo. Hay varias posturas, en
+   `calibration/fine_poses.yaml`: gateo, pies adelante, atrás, abiertos, y piernas abajo con el robot en el aire. Los dos
+   pies tienen que tocar la mesa a la vez y quedar igual. Si no, se corrige con el ajuste (`trim`) del servo que toque,
+   en pasos de 0.2° o de 1°, y se comprueba en las demás posturas.
+
+Todo se guarda en `stair_climber_description/config/servo_ranges.yaml` (ver el
+[README de description](../stair_climber_description/README.md#rangos-medidos-de-los-servos-configservo_rangesyaml)).
+
+**Seguridad:**
+
+- En `pulse_mode` el comando de cada joint es el pulso en µs. Lo recorta `lsrc_hardware` a **300-2700 µs** (límite duro:
+  ni la GUI ni otro nodo pueden pasarlo).
+- La GUI mueve los servos con una rampa de 200 µs/s (unos 18°/s) y no los hace saltar.
+- **PARADA** (botón rojo o barra espaciadora) manda todos los servos a 1500 µs al instante. **SOLTAR** apaga la salida de
+  todos: el servo deja de hacer fuerza, por si se queda bloqueado contra un tope. **Reanudar** los vuelve a 1500 µs.
+- La GUI publica a 20 Hz a través de `pulse_watchdog`, que corre en el robot. Si pasa 1 s sin pulsos (GUI cerrada o
+  Wi-Fi caído), manda todos los servos a 1500 µs.
+- Robot en un soporte con las piernas en el aire para la fase 1, y la mano cerca de PARADA.
+
+```bash
+# En la Raspberry: el robot en pulse_mode (legs_position_controller + pulse_watchdog)
+calleja calib
+# En el portátil (mismo ROS_DOMAIN_ID y ROS_STATIC_PEERS = IP de la Pi): GUI + gemelo + RViz
+ros2 launch stair_climber_bringup servo_post_calibration.launch.py robot:=false
+# Al acabar: copiar el resultado a la Pi y volver al robot normal
+scp stair_climber_description/config/servo_ranges.yaml \
+    root@calleja:/root/calleja_ws/src/stair_climber/stair_climber_description/config/
+ssh root@calleja 'calleja restart'
+```
+
+La GUI escribe en el `servo_ranges.yaml` del workspace del portátil: es el del repo, con `--symlink-install`. Hay que
+subirlo al repo, porque es la calibración de este robot.
+
+**Sin el robot (prueba en este PC):**
+
+```bash
+ros2 launch stair_climber_bringup servo_post_calibration.launch.py fake:=true
+```
+
+Hardware en `dry_run` más un **robot falso** (`fake_servo_robot`, en gris en RViz, debajo del gemelo semitransparente),
+con errores inventados en cada servo (`calibration/fake_robot_truth.yaml`: escala del 90 al 105 % y desfases de unos
+grados) y topes que no puede pasar. La GUI no conoce esos errores. Con `fake:=true` se guarda en
+`/tmp/calleja_servo_ranges_fake.yaml`, nunca en el del repo.
+
+| Fichero | Qué es |
+|---|---|
+| `src/servo_post_calibration.cpp` | GUI (C++, Qt5) |
+| `src/pulse_watchdog.cpp` | Nodo del robot entre la GUI (`/servo_post_calibration/pulses`) y `/legs_position_controller/commands`; lo lanza `robot.launch.py pulse_mode:=true` |
+| `src/fake_servo_robot.cpp` | Robot falso para las pruebas (`/fake_robot/joint_states`) |
+| `include/stair_climber_bringup/servo_range.hpp` | Cálculos (recta, trim, rampa) y lectura/escritura de `servo_ranges.yaml`; tests en `test/servo_range_test.cpp` |
+| `launch/servo_post_calibration.launch.py` | `robot:=` `gui:=` `fake:=` `dry_run:=` `servo_ranges:=` `servo_config:=` |
+| `calibration/fine_poses.yaml` | Posturas del ajuste fino (desplazamientos respecto al standby de cada pierna) |
+| `rviz/servo_post_calibration.rviz` | Gemelo (`/twin/robot_description`, frames `twin/...`) y robot falso |
+
+**Ensayos (2026-12-17, en este PC con `fake:=true`, GUI manejada con clics en una pantalla virtual):**
+
+| Prueba | Resultado |
+|---|---|
+| Fase 1, tibia izquierda (verdad: 10.22 µs/°, topes 5.0° y 129.0°) | A 566 µs = 5.5°, B 1828 µs = 128.9°: 10.23 µs/°, error en el centro 0.0°. Guardado en el fichero de `/tmp`; el del repo, sin tocar |
+| Fase 2 con rangos exactos salvo +3° en el fémur derecho (error de ojo simulado) | Postura de gateo: real − gemelo = −3.00° en el fémur derecho y < 0.05° en los demás. Con trim +3°: 0.00°. Sigue en 0.00° en «pies abiertos» |
+| Matar la GUI (`kill -9`) | A 1 s el watchdog manda los 6 servos a 1500 µs |
+| Espacio / SOLTAR / Reanudar | 1500 µs al instante / 0 (salida apagada) / 1500 µs |
+| `servo_range_test` (gtest, 7 tests) | Recupera la recta con servos normales e invertidos, trim, rampa, ida y vuelta del YAML siguiendo el enlace de `--symlink-install` |
+| xacro con un `servo_ranges.yaml` de prueba | Los parámetros de `lsrc_hardware` dan el mismo pulso que la recta (también invertida) en todo el rango; límites del URDF = extremos − trim; `check_urdf` y `gz sdf` OK |
+
+Sin probar todavía con el robot real.
 
 ## Topics e interfaces
 

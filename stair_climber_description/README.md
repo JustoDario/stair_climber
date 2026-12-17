@@ -25,11 +25,34 @@ xacro robots/stair_climber.urdf.xacro hardware:=real [servo_config:=<yaml>] [cal
 | `robots/stair_climber.urdf.xacro` (`front_ballast_kg`) | Lastre pegado a la pared frontal de la cabeza: caja de 20 × 60 × 15 mm en (21, 0, −24.4) mm de `base_link`. Justo pondrá 100 g (valor por defecto, 0.1 kg); **posición y tamaño estimados**. La subida lo necesita |
 | `urdf/ros2_control.urdf.xacro` | 6 joints con interfaz de posición y postura inicial. Argumento `hardware`: `gazebo` (por defecto, plugin `gz_ros2_control`) o `real` (`lsrc_hardware/Pca9685SystemHardware`, PCA9685 en la Raspberry, con los canales, pulsos y calibración de `servo_config`). Con `hardware:=real`: `calibration_mode:=true` ignora offsets y sentidos y arranca todos los servos a 90° (lo usa la calibración de bringup); `dry_run:=true` no abre el I2C |
 | `config/servos.yaml` | **Robot real:** canal, placa (0x40), pulsos (500-2500 µs, **estimado**), `offset_rad` e `inverted` de cada servo, más `calibrated` y `calibration_date`. Cableado del equipo (2026-12-16): canales 0-2 pierna derecha, 3-5 izquierda. Calibrado con el robot montado el 2026-12-16. Lo escribe la calibración de servos de [`stair_climber_bringup`](../stair_climber_bringup/README.md#calibración-de-los-servos-robot-real) |
+| `config/servo_ranges.yaml` | **Robot real:** rango medido de cada servo (topes, recta pulso-ángulo y ajuste fino). Si un joint está calibrado, sus límites del URDF (también en simulación) y su mapeo de pulsos salen de aquí. Ver [abajo](#rangos-medidos-de-los-servos-configservo_rangesyaml) |
 | `config/stair_climber_controllers_real.yaml` | Controladores del robot real: los mismos que en simulación, pero el `legs_controller` solo lee la posición (los servos no informan de la velocidad), más `legs_position_controller` (`JointGroupPositionController`, para la calibración) |
 | `urdf/phobos/stair_climber_phobos.urdf` | Exportación de Phobos con los mismos cambios que el xacro (límites, convención de ángulos, servo de cadera, tibia larga, cabeza nueva, DS3225). **No la usa ningún launch**; se abre en el visor de URDF de VS Code (rutas relativas) |
 | `config/stair_climber_controllers.yaml` | `joint_state_broadcaster` + `legs_controller` (`JointTrajectoryController`, 6 joints, posición) a 100 Hz |
 | `meshes/dae/` | Mallas exportadas del CAD (metros); la tibia larga y los calcetines salen de los STL de Justo (ver abajo). `*_bar_linkage` y `*_tibia_servo_horn` no se usan todavía |
 | `rviz/robot.rviz` | Configuración de RViz (RobotModel + TF, frame fijo `base_link`) |
+
+## Rangos medidos de los servos (`config/servo_ranges.yaml`)
+
+Lo escribe la post-calibración de [`stair_climber_bringup`](../stair_climber_bringup/README.md#post-calibración-de-los-servos-robot-real).
+Para cada joint guarda los dos topes reales (`pulse_a_us`/`angle_a_rad` con pulsos bajos y `pulse_b_us`/`angle_b_rad`
+con pulsos altos), el ángulo que corresponde a 1500 µs (`center_rad`, solo para comprobar la linealidad) y el ajuste fino
+`trim_rad`. Cuando un joint tiene `calibrated: true`:
+
+- **límites del URDF** (simulación y robot real): `[min(angle_a, angle_b), max(angle_a, angle_b)] − trim_rad`. El
+  argumento `servo_ranges:=<yaml>` del xacro cambia el fichero. **Ojo:** los emotes de subida y el gateo se calibraron con los
+  límites antiguos. El KT recorta a los nuevos, así que después de la post-calibración hay que repetir en Gazebo
+  `climb_178` y el gateo;
+- **robot real:** el pulso es la recta que pasa por los dos topes, evaluada en `q + trim_rad`. El xacro la convierte a
+  los parámetros de `lsrc_hardware` (`min/max_pulse_us`, `range_rad`, `offset_rad`, `inverted`), así que no hace falta
+  ningún cambio en el driver. De `servos.yaml` solo se usan el canal y la placa.
+
+Con `calibrated: false` (lo que hay ahora en el repo) el joint sigue con los límites de este README y el mapeo de
+`servos.yaml`.
+
+`pulse_mode:=true` (con `hardware:=real`) hace que el comando de cada joint sea el pulso en µs, recortado a 300-2700 µs.
+Arranca en 1500 µs y, por debajo de 100, apaga la salida (parámetro `release_below` de `lsrc_hardware`). Lo usa la
+post-calibración.
 
 ## Joints
 

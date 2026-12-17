@@ -1,0 +1,448 @@
+{
+  "controller": "erik/subida_rapida",
+  "categoria": "subida",
+  "bateria": "oficial",
+  "valida_para_entregar": true,
+  "fecha": "2026-12-17T18:08:03",
+  "maquina": {
+    "host": "ubuntu-workstation",
+    "cpu": "x86_64",
+    "nucleos": 24
+  },
+  "repo": {
+    "commit": "6c05f79",
+    "rama": "torneo/erik",
+    "cambios_sin_commit": false,
+    "modelo": "b939848",
+    "modelo_con_cambios": false
+  },
+  "velocidad": 0.0,
+  "paralelo": 2,
+  "escenarios": [
+    "nominal",
+    "giro_izq",
+    "giro_der",
+    "lejos",
+    "par_bajo",
+    "lastre_50g",
+    "resbala"
+  ],
+  "repeticiones": 2,
+  "resumen": {
+    "puntuacion": 100.0,
+    "fiabilidad_pct": 100,
+    "peldanos_medios": 3.0,
+    "tiempo_medio_peldano_s": 54.8,
+    "caidas": 0,
+    "intentos_validos": 14,
+    "intentos_invalidos": 0
+  },
+  "intentos": [
+    {
+      "escenario": "nominal",
+      "valido": true,
+      "peldanos": 3,
+      "tiempo_peldanos_s": [
+        54.5,
+        54.5,
+        54.7
+      ],
+      "puntos_peldanos": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "caida": null,
+      "penalizaciones": {},
+      "puntuacion": 3.0,
+      "puntuacion_max": 3.0,
+      "max_roll_deg": 3.1,
+      "max_pitch_deg": 36.0,
+      "yaw_final_deg": 10.9,
+      "y_final_m": 0.106,
+      "duracion_sim_s": 166.8,
+      "rtf": 2.36,
+      "cpu_controller_pct": 18.3,
+      "avisos": [],
+      "repeticion": 1,
+      "logs": "/tmp/torneo_erik_subida_rapida_20261217_175137_0k0sfa5e/nominal_1/nominal_1"
+    },
+    {
+      "escenario": "giro_izq",
+      "valido": true,
+      "peldanos": 3,
+      "tiempo_peldanos_s": [
+        54.6,
+        54.8,
+        54.7
+      ],
+      "puntos_peldanos": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "caida": null,
+      "penalizaciones": {},
+      "puntuacion": 3.0,
+      "puntuacion_max": 3.0,
+      "max_roll_deg": 3.1,
+      "max_pitch_deg": 36.0,
+      "yaw_final_deg": 11.1,
+      "y_final_m": 0.093,
+      "duracion_sim_s": 167.4,
+      "rtf": 2.36,
+      "cpu_controller_pct": 18.4,
+      "avisos": [],
+      "repeticion": 1,
+      "logs": "/tmp/torneo_erik_subida_rapida_20261217_175137_0k0sfa5e/giro_izq_1/giro_izq_1"
+    },
+    {
+      "escenario": "giro_der",
+      "valido": true,
+      "peldanos": 3,
+      "tiempo_peldanos_s": [
+        54.5,
+        54.1,
+        54.9
+      ],
+      "puntos_peldanos": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "caida": null,
+      "penalizaciones": {},
+      "puntuacion": 3.0,
+      "puntuacion_max": 3.0,
+      "max_roll_deg": 3.1,
+      "max_pitch_deg": 36.0,
+      "yaw_final_deg": 10.8,
+      "y_final_m": 0.104,
+      "duracion_sim_s": 166.6,
+      "rtf": 2.36,
+      "cpu_controller_pct": 18.5,
+      "avisos": [],
+      "repeticion": 1,
+      "logs": "/tmp/torneo_erik_subida_rapida_20261217_175137_0k0sfa5e/giro_der_1/giro_der_1"
+    },
+    {
+      "escenario": "lejos",
+      "valido": true,
+      "peldanos": 3,
+      "tiempo_peldanos_s": [
+        60.3,
+        54.4,
+        54.3
+      ],
+      "puntos_peldanos": [
+        0.997,
+        1.0,
+        1.0
+      ],
+      "caida": null,
+      "penalizaciones": {},
+      "puntuacion": 2.997,
+      "puntuacion_max": 3.0,
+      "max_roll_deg": 3.1,
+      "max_pitch_deg": 35.9,
+      "yaw_final_deg": 11.1,
+      "y_final_m": 0.105,
+      "duracion_sim_s": 172.3,
+      "rtf": 2.4,
+      "cpu_controller_pct": 18.7,
+      "avisos": [],
+      "repeticion": 1,
+      "logs": "/tmp/torneo_erik_subida_rapida_20261217_175137_0k0sfa5e/lejos_1/lejos_1"
+    },
+    {
+      "escenario": "par_bajo",
+      "valido": true,
+      "peldanos": 3,
+      "tiempo_peldanos_s": [
+        54.2,
+        54.2,
+        54.6
+      ],
+      "puntos_peldanos": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "caida": null,
+      "penalizaciones": {},
+      "puntuacion": 3.0,
+      "puntuacion_max": 3.0,
+      "max_roll_deg": 3.1,
+      "max_pitch_deg": 35.9,
+      "yaw_final_deg": 9.4,
+      "y_final_m": 0.106,
+      "duracion_sim_s": 166.0,
+      "rtf": 2.37,
+      "cpu_controller_pct": 18.7,
+      "avisos": [],
+      "repeticion": 1,
+      "logs": "/tmp/torneo_erik_subida_rapida_20261217_175137_0k0sfa5e/par_bajo_1/par_bajo_1"
+    },
+    {
+      "escenario": "lastre_50g",
+      "valido": true,
+      "peldanos": 3,
+      "tiempo_peldanos_s": [
+        54.3,
+        54.6,
+        53.7
+      ],
+      "puntos_peldanos": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "caida": null,
+      "penalizaciones": {},
+      "puntuacion": 3.0,
+      "puntuacion_max": 3.0,
+      "max_roll_deg": 3.1,
+      "max_pitch_deg": 36.0,
+      "yaw_final_deg": 9.8,
+      "y_final_m": 0.106,
+      "duracion_sim_s": 165.7,
+      "rtf": 2.39,
+      "cpu_controller_pct": 18.8,
+      "avisos": [],
+      "repeticion": 1,
+      "logs": "/tmp/torneo_erik_subida_rapida_20261217_175137_0k0sfa5e/lastre_50g_1/lastre_50g_1"
+    },
+    {
+      "escenario": "resbala",
+      "valido": true,
+      "peldanos": 3,
+      "tiempo_peldanos_s": [
+        57.7,
+        55.4,
+        54.3
+      ],
+      "puntos_peldanos": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "caida": null,
+      "penalizaciones": {},
+      "puntuacion": 3.0,
+      "puntuacion_max": 3.0,
+      "max_roll_deg": 3.1,
+      "max_pitch_deg": 36.0,
+      "yaw_final_deg": 9.3,
+      "y_final_m": 0.086,
+      "duracion_sim_s": 170.6,
+      "rtf": 2.27,
+      "cpu_controller_pct": 17.9,
+      "avisos": [],
+      "repeticion": 1,
+      "logs": "/tmp/torneo_erik_subida_rapida_20261217_175137_0k0sfa5e/resbala_1/resbala_1"
+    },
+    {
+      "escenario": "nominal",
+      "valido": true,
+      "peldanos": 3,
+      "tiempo_peldanos_s": [
+        54.2,
+        54.7,
+        54.7
+      ],
+      "puntos_peldanos": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "caida": null,
+      "penalizaciones": {},
+      "puntuacion": 3.0,
+      "puntuacion_max": 3.0,
+      "max_roll_deg": 3.1,
+      "max_pitch_deg": 36.0,
+      "yaw_final_deg": 8.2,
+      "y_final_m": 0.099,
+      "duracion_sim_s": 166.6,
+      "rtf": 2.37,
+      "cpu_controller_pct": 18.4,
+      "avisos": [],
+      "repeticion": 2,
+      "logs": "/tmp/torneo_erik_subida_rapida_20261217_175137_0k0sfa5e/nominal_2/nominal_1"
+    },
+    {
+      "escenario": "giro_izq",
+      "valido": true,
+      "peldanos": 3,
+      "tiempo_peldanos_s": [
+        54.0,
+        54.7,
+        55.3
+      ],
+      "puntos_peldanos": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "caida": null,
+      "penalizaciones": {},
+      "puntuacion": 3.0,
+      "puntuacion_max": 3.0,
+      "max_roll_deg": 3.1,
+      "max_pitch_deg": 36.0,
+      "yaw_final_deg": 11.8,
+      "y_final_m": 0.082,
+      "duracion_sim_s": 167.1,
+      "rtf": 2.37,
+      "cpu_controller_pct": 18.5,
+      "avisos": [],
+      "repeticion": 2,
+      "logs": "/tmp/torneo_erik_subida_rapida_20261217_175137_0k0sfa5e/giro_izq_2/giro_izq_1"
+    },
+    {
+      "escenario": "giro_der",
+      "valido": true,
+      "peldanos": 3,
+      "tiempo_peldanos_s": [
+        53.9,
+        54.8,
+        54.6
+      ],
+      "puntos_peldanos": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "caida": null,
+      "penalizaciones": {},
+      "puntuacion": 3.0,
+      "puntuacion_max": 3.0,
+      "max_roll_deg": 3.1,
+      "max_pitch_deg": 35.9,
+      "yaw_final_deg": 11.2,
+      "y_final_m": 0.084,
+      "duracion_sim_s": 166.4,
+      "rtf": 2.38,
+      "cpu_controller_pct": 18.5,
+      "avisos": [],
+      "repeticion": 2,
+      "logs": "/tmp/torneo_erik_subida_rapida_20261217_175137_0k0sfa5e/giro_der_2/giro_der_1"
+    },
+    {
+      "escenario": "lejos",
+      "valido": true,
+      "peldanos": 3,
+      "tiempo_peldanos_s": [
+        60.1,
+        54.3,
+        54.3
+      ],
+      "puntos_peldanos": [
+        0.999,
+        1.0,
+        1.0
+      ],
+      "caida": null,
+      "penalizaciones": {},
+      "puntuacion": 2.999,
+      "puntuacion_max": 3.0,
+      "max_roll_deg": 3.1,
+      "max_pitch_deg": 35.9,
+      "yaw_final_deg": 9.3,
+      "y_final_m": 0.105,
+      "duracion_sim_s": 171.7,
+      "rtf": 2.37,
+      "cpu_controller_pct": 18.6,
+      "avisos": [],
+      "repeticion": 2,
+      "logs": "/tmp/torneo_erik_subida_rapida_20261217_175137_0k0sfa5e/lejos_2/lejos_1"
+    },
+    {
+      "escenario": "par_bajo",
+      "valido": true,
+      "peldanos": 3,
+      "tiempo_peldanos_s": [
+        53.9,
+        54.8,
+        53.8
+      ],
+      "puntos_peldanos": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "caida": null,
+      "penalizaciones": {},
+      "puntuacion": 3.0,
+      "puntuacion_max": 3.0,
+      "max_roll_deg": 3.1,
+      "max_pitch_deg": 35.8,
+      "yaw_final_deg": 11.1,
+      "y_final_m": 0.097,
+      "duracion_sim_s": 165.7,
+      "rtf": 2.33,
+      "cpu_controller_pct": 18.1,
+      "avisos": [],
+      "repeticion": 2,
+      "logs": "/tmp/torneo_erik_subida_rapida_20261217_175137_0k0sfa5e/par_bajo_2/par_bajo_1"
+    },
+    {
+      "escenario": "lastre_50g",
+      "valido": true,
+      "peldanos": 3,
+      "tiempo_peldanos_s": [
+        54.3,
+        54.4,
+        54.7
+      ],
+      "puntos_peldanos": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "caida": null,
+      "penalizaciones": {},
+      "puntuacion": 3.0,
+      "puntuacion_max": 3.0,
+      "max_roll_deg": 3.1,
+      "max_pitch_deg": 36.0,
+      "yaw_final_deg": 10.6,
+      "y_final_m": 0.091,
+      "duracion_sim_s": 166.6,
+      "rtf": 2.39,
+      "cpu_controller_pct": 18.5,
+      "avisos": [],
+      "repeticion": 2,
+      "logs": "/tmp/torneo_erik_subida_rapida_20261217_175137_0k0sfa5e/lastre_50g_2/lastre_50g_1"
+    },
+    {
+      "escenario": "resbala",
+      "valido": true,
+      "peldanos": 3,
+      "tiempo_peldanos_s": [
+        53.9,
+        56.0,
+        54.8
+      ],
+      "puntos_peldanos": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "caida": null,
+      "penalizaciones": {},
+      "puntuacion": 3.0,
+      "puntuacion_max": 3.0,
+      "max_roll_deg": 3.1,
+      "max_pitch_deg": 36.0,
+      "yaw_final_deg": 10.0,
+      "y_final_m": 0.091,
+      "duracion_sim_s": 167.8,
+      "rtf": 2.35,
+      "cpu_controller_pct": 18.3,
+      "avisos": [],
+      "repeticion": 2,
+      "logs": "/tmp/torneo_erik_subida_rapida_20261217_175137_0k0sfa5e/resbala_2/resbala_1"
+    }
+  ]
+}

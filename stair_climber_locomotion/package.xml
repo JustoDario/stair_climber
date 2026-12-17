@@ -15,6 +15,8 @@
 
   <exec_depend>launch_ros</exec_depend>
   <exec_depend>teleop_twist_keyboard</exec_depend>
+  <!-- launch/gait_tuner_gui.launch.py also needs lsrc_gait_tuner_gui, only on the laptop: it is not a dependency
+       so that the Raspberry Pi (no Qt GUI) can build this package. -->
 
   <export>
     <build_type>ament_cmake</build_type>

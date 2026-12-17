@@ -37,3 +37,16 @@ El GIF de la README raíz (`docs/gifs/robot_real_gateo.gif`) junta los 4 a x4.
 | [`calleja_real_gateo_2.mp4`](calleja_real_gateo_2.mp4) | Avanzar (`i`) | 21 s |
 | [`calleja_real_gateo_3.mp4`](calleja_real_gateo_3.mp4) | Girar a la derecha (`l`) | 15 s |
 | [`calleja_real_gateo_4.mp4`](calleja_real_gateo_4.mp4) | Girar a la izquierda (`j`) | 25 s |
+
+### Gait calibrado (2026-12-17)
+
+Grabado con el móvil el 2026-12-17: gateo con teleop (`calleja start sensors:=false` + `calleja teleop`) después de la
+post-calibración de los servos (`servo_ranges.yaml`) y de ajustar el gait en vivo con el gait tuner
+(`stair_climber_gait_real.yaml`). Velocidad real, sin audio, 1024 × 576.
+
+| Vídeo | Contenido | Duración |
+|---|---|---|
+| [`calleja_real_gait_calibrado.mp4`](calleja_real_gait_calibrado.mp4?raw=true) | Gateo con el gait calibrado | 58 s |
+
+GitHub no previsualiza los MP4 del repo: el enlace lo descarga. En la README raíz va como GIF a x4
+(`docs/gifs/robot_real_gait_calibrado.gif`).

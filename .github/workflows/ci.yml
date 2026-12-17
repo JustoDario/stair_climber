@@ -93,7 +93,8 @@ jobs:
       - name: colcon build
         run: |
           source /opt/ros/jazzy/setup.bash
-          colcon build --event-handlers console_cohesion+
+          # CONTROLLERS=all: compila todos los controllers del torneo, no solo el seleccionado (controllers/TORNEO.md)
+          colcon build --event-handlers console_cohesion+ --cmake-args -DCONTROLLERS=all
 
       - name: colcon test
         run: |

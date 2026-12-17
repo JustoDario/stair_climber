@@ -358,6 +358,39 @@ simulación; si no da, hay que cambiar el diseño (casters empotrados o piernas 
   **Funcionan en el robot real:** gateo con teleop (Justo: "va perfecta"), HC-SR04 (27.6 cm, correcto) y cámara
   (`camera_ros` de apt + libcamera v0.8 compilada en `/root/libcamera_ws`, `source` de su `setup.bash`). Pendiente:
   vídeos, comprobar `camera_info` (aviso de nombre), subtensión de la Pi.
+- **Lanzador del robot real `calleja` (2026-12-17) [V en la Pi, dry_run]:** tras el ensayo fallido en la escalera del
+  2026-12-16 (dos stacks a la vez, cámara colgada por el orden de los `source`, Pi saturada por el rosbag), el robot
+  real solo se arranca con `calleja start|stop|status|check|teleop|emote|bag` (`stair_climber_bringup/robot/`,
+  servicio de systemd `calleja-robot`, `install.sh`; config local en `/etc/calleja.env`). Instalado en la Pi; scripts
+  antiguos en `/root/scripts_antiguos/`. Falta probarlo con los servos.
+  **Antes de ejecutar nada en la Pi (agentes incluidos):** `ssh root@calleja calleja status` y respetar
+  `/root/CLAUDE.md` (fuente: `stair_climber_bringup/robot/reglas_pi.md`). Compilar solo con `calleja build`; robot,
+  compilación y calibración de servos se excluyen entre sí. Cada SSH avisa si la Pi está ocupada.
+- **Post-calibración de servos (2026-12-17) [V en sim con robot falso, sin probar en el robot real]:** la pierna
+  derecha no baja tanto como la izquierda y los servos no hacen 180° con 500-2500 µs (Justo). Fase 1: topes reales
+  servo a servo (pulsos sin clamp hasta 300-2700 µs) y gemelo de RViz ajustado a mano → recta pulso-ángulo y límites del
+  URDF (también en sim) en `stair_climber_description/config/servo_ranges.yaml`. Fase 2: los dos pies al mismo xyz (IK,
+  posturas sobre la mesa) y trim por servo. `calleja calib` en la Pi + `servo_post_calibration.launch.py robot:=false`
+  en el portátil; `fake:=true` para probar sin robot. Nuevo `release_below` en `lsrc_hardware` (**hay que compilarlo en
+  la Pi antes de `calleja calib`**: sin él, SOLTAR mandaría 300 µs). Tras calibrar: repetir `climb_178` y el gateo en
+  Gazebo con los límites nuevos.
+- **Velocidad regulable + gait tuner (2026-12-17) [V en sim, sin probar en el robot real]:** en el suelo del laboratorio
+  los pies resbalan y el gateo es lento. Más `cmd_vel` = más frecuencia del gait (`speed.*`, factor 0.5-2.5, máx. 2 Hz,
+  rampa; límites estimados) y el KT frena los pasos que pasarían del 90 % de la velocidad del servo. Calibración en
+  vivo al estilo del `cpg_params_tester` de COCO: `calleja tune` en la Pi + GUI Qt `lsrc_gait_tuner_gui` en el
+  portátil (`gait_tuner_gui.launch.py robot_ip:=`); guarda en `config/stair_climber_gait_real.yaml`, que solo carga
+  el robot real. Ese fichero es ahora una copia del gait de simulación. En Gazebo, más de 1.4 Hz apenas acelera.
+  Falta: compilar en la Pi (lsrc nuevo) y calibrar con el robot.
+- **Torneo de controllers (decidido por Justo, 2026-12-17):** con el URDF calibrado, cada integrante (Erik, Justo,
+  Juan, Rosi) desarrolla con su agente sus versiones del controller en `controllers/<persona>/<controller>/`, dentro
+  del paquete `stair_climber_controllers` (no se crean paquetes; solo nodos, emotes, gaits y launch). Dos categorías:
+  `subida` (prueba 1) y `autonomia` (prueba 2 + 1). Se evalúan con `controllers/torneo/evaluar.py`, igual para todos.
+  Entregas hasta el 19-dic, 23:59. Los 2 mejores de cada categoría se prueban el 20-dic en la escalera real, y decide
+  el real. Solo se compila lo de `controllers/seleccion.txt` (variable `CONTROLLERS`). **Agentes: leer
+  `controllers/TORNEO.md` antes de tocar nada del torneo, y trabajar solo en la carpeta de su persona.**
+  **Modelo congelado (2026-12-17): commit `2649e04`, modelo `b939848`.** Punto de partida: referencia `climb_178`
+  39.3 / 100 en la batería oficial (cae en `resbala`). Evaluar con `--velocidad 0 --paralelo 4` (21-24 min en vez de 2 h);
+  nunca por debajo de tiempo real: el watchdog del KT cuenta en tiempo de pared y corta los emotes (un emote = un paso).
 - **Pendiente tras la cabeza nueva:** alineación desde la izquierda (o que la cuadre la autonomía), ≤ 1 min por
   peldaño, regenerar el PDF de contexto con el hardware nuevo.
 
@@ -460,6 +493,20 @@ stair_climber/
 ├── stair_climber_manager/       # (M5) comportamiento de alto nivel (stairclimber_simple)
 └── docs/                        # ensayos, contribuciones, material del informe
 ```
+
+### Estado del robot y LEDs (contrato para los controllers)
+
+Al programar o cambiar un **controller** (comportamiento autónomo, p. ej. los de `stair_climber_manager`), seguir
+[`docs/estado_robot/README.md`](docs/estado_robot/README.md):
+
+- Publicar el estado en **`/calleja/behavior_state`**, `std_msgs/String`, `QoS(1).reliable().transient_local()`,
+  **en cada cambio** y al arrancar, con el formato **`"ESTADO: motivo"`** (y el mismo texto en el log;
+  `RCLCPP_ERROR` si es `FAILED`).
+- Nombres que entienden los LEDs: `WAIT_START`, `MEASURE`, `*TURN*` / `*ALIGN*` / `*LOOK*` / `FACE*` / `CORRECT`
+  (girando), `CLIMB*` (subiendo), `STOPPED`, `DONE(n)` (n = peldaños), `FAILED(n)` (n = motivo, tabla del doc);
+  cualquier otro = moviéndose.
+- No tocar los GPIO de los LEDs (los usa `status_leds`, paquete `stair_climber_leds`) ni vigilar red, temperatura o
+  nodos (lo hace `robot_supervisor`, paquete `stair_climber_supervisor`, en `/diagnostics` y `/robot_status`).
 
 Decisiones de simulación (recomendaciones):
 

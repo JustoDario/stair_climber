@@ -14,6 +14,9 @@
   <depend>rclcpp</depend>
   <depend>std_msgs</depend>
   <depend>yaml-cpp</depend>
+  <depend>sensor_msgs</depend>
+  <depend>pluginlib</depend>
+  <depend>lsrc_mov_control</depend>
   <build_depend>qtbase5-dev</build_depend>
   <exec_depend>libqt5-widgets</exec_depend>
 
@@ -38,6 +41,8 @@
        tools/build_libcamera_pi.sh -->
   <exec_depend>camera_ros</exec_depend>
   <exec_depend>stair_climber_sensors</exec_depend>
+
+  <test_depend>ament_cmake_gtest</test_depend>
 
   <export>
     <build_type>ament_cmake</build_type>

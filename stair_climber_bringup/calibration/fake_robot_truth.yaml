@@ -1,0 +1,10 @@
+# Hidden "truth" of fake_servo_robot (servo_post_calibration.launch.py fake:=true): INVENTED errors to test the
+# post-calibration, not data of the robot. Each servo moves along the line through (pulse_a, angle_a) and (pulse_b, angle_b)
+# (scale 0.90-1.05 and offsets of a few degrees with respect to servos.yaml) and cannot pass stop_lo/stop_hi.
+joints:
+  left_hip_joint: {pulse_a_us: 458.2, angle_a_rad: 0.0, pulse_b_us: 2338.2, angle_b_rad: 3.14159, stop_lo_rad: 0.0524, stop_hi_rad: 2.0210}
+  left_femur_joint: {pulse_a_us: 424.1, angle_a_rad: 0.0, pulse_b_us: 2524.1, angle_b_rad: 3.14159, stop_lo_rad: 0.1047, stop_hi_rad: 3.0020}
+  left_tibia_joint: {pulse_a_us: 510.2, angle_a_rad: 0.0, pulse_b_us: 2350.2, angle_b_rad: 3.14159, stop_lo_rad: 0.0873, stop_hi_rad: 2.2524}
+  right_hip_joint: {pulse_a_us: 451.5, angle_a_rad: 0.0, pulse_b_us: 2391.5, angle_b_rad: 3.14159, stop_lo_rad: 1.1206, stop_hi_rad: 3.1067}
+  right_femur_joint: {pulse_a_us: 540.0, angle_a_rad: 0.0, pulse_b_us: 2340.0, angle_b_rad: 3.14159, stop_lo_rad: 0.1571, stop_hi_rad: 3.0543}
+  right_tibia_joint: {pulse_a_us: 465.7, angle_a_rad: 0.0, pulse_b_us: 2525.7, angle_b_rad: 3.14159, stop_lo_rad: 0.8718, stop_hi_rad: 3.0369}

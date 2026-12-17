@@ -1,0 +1,4 @@
+# Controller seleccionado de cada categoría: <categoría> <persona>/<controller>, o "ninguno".
+# Solo lo cambia el árbitro (TORNEO.md). La Pi compila solo estos.
+subida referencia/climb_178
+autonomia ninguno

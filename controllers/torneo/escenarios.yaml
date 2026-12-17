@@ -1,0 +1,42 @@
+# Escenarios del torneo (TORNEO.md, sección 6). Valores de las perturbaciones: estimado.
+# Cada escenario: argumentos del launch de la simulación + mu (fricción de suelo y escalera; null = la del mundo).
+# El frente del robot está 0.058 m por delante de base_link; la primera contrahuella en x = 0.5:
+#   20 cm -> x = 0.242, 30 cm -> x = 0.142.
+geometria:
+  contrahuella_x0: 0.500
+  huella: 0.2982
+  alturas: [0.179, 0.357, 0.535]
+  frente_robot: 0.058
+  peldanos: 3
+
+categorias:
+  subida:
+    launch: simulation.launch.py
+    limite_s: 450
+    escenarios:
+      nominal:    {x: 0.242, yaw_deg: 0}
+      giro_izq:   {x: 0.242, yaw_deg: 10}
+      giro_der:   {x: 0.242, yaw_deg: -10}
+      lejos:      {x: 0.142, yaw_deg: 0}
+      par_bajo:   {x: 0.242, yaw_deg: 0, servo_effort: 2.0}
+      lastre_50g: {x: 0.242, yaw_deg: 0, front_ballast_kg: 0.05}
+      resbala:    {x: 0.242, yaw_deg: 0, mu: 0.5}
+  autonomia:
+    launch: autonomy_simulation.launch.py
+    limite_s: 600
+    escenarios:
+      tubo_centro:  {x: 0.242, yaw_deg: 0, obstacle_y: 0.0}
+      tubo_izq:     {x: 0.242, yaw_deg: 0, obstacle_y: 0.08}
+      tubo_der:     {x: 0.242, yaw_deg: 0, obstacle_y: -0.08}
+      girado:       {x: 0.242, yaw_deg: 10, obstacle_y: 0.0}
+      tubo_resbala: {x: 0.242, yaw_deg: 0, obstacle_y: 0.0, mu: 0.5}
+
+baterias:
+  rapida:
+    repeticiones: 1
+    subida: [nominal, giro_der]
+    autonomia: [tubo_centro]
+  oficial:
+    repeticiones: 2
+    subida: [nominal, giro_izq, giro_der, lejos, par_bajo, lastre_50g, resbala]
+    autonomia: [tubo_centro, tubo_izq, tubo_der, girado, tubo_resbala]

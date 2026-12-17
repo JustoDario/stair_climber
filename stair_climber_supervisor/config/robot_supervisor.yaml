@@ -1,0 +1,26 @@
+# robot_supervisor: what it checks and the limits. Meaning of each check: README.
+robot_supervisor:
+  ros__parameters:
+    # What has to be running (the launch file sets them from its arguments sonar, servos, behavior).
+    require_sonar: true
+    require_servos: true
+    require_locomotion: true
+    require_camera: true
+    sonar_timeout_s: 0.5          # the same as sensor_timeout_s of the managers
+    joint_states_timeout_s: 1.0
+    camera_timeout_s: 2.0
+    vision_timeout_s: 1.0         # the same as vision_timeout_s of stairclimber_vision
+    startup_timeout_s: 60.0       # "esperando" (STALE) until then; afterwards, ERROR
+    hot_temperature_c: 80.0       # the Pi 3B starts to throttle at 80 C
+    max_load: 4.0                 # 4 cores
+    min_free_memory_mb: 100.0     # the Pi 3B has 1 GB
+    min_free_disk_mb: 500.0
+    weak_wifi_dbm: -75.0
+    node_lost_hold_s: 60.0        # how long a lost node is reported
+    ros_error_hold_s: 30.0        # how long an ERROR/FATAL of /rosout is reported
+    wifi_interface: wlan0
+    tailscale_interface: tailscale0
+    emote_action: /stair_climber/execute_emote
+    cmd_vel_topic: /cmd_vel
+    # Nodes that end on their own (not reported as lost)
+    ignore_node_prefixes: [spawner, _ros2cli, launch_ros, transform_listener_impl]

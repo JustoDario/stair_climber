@@ -1,0 +1,14 @@
+# status_leds (package stair_climber_leds). What each combination means: README.
+# What is checked comes from robot_supervisor (/diagnostics); what the robot is doing, from the controller.
+status_leds:
+  ros__parameters:
+    gpio_chip: gpiochip0
+    green_gpio: 27          # pin 13 (docs/cableado)
+    red_gpio: 22            # pin 15
+    blue_gpio: 5            # pin 29 (docs/cableado still calls it yellow: it is blue, Juan 2026-12-17)
+    diagnostics_timeout_s: 3.0   # no /diagnostics for this long: the supervisor is not running (E5)
+    supervisor_grace_s: 10.0     # blue slow while the supervisor starts
+    manual_motion_timeout_s: 1.0
+    cmd_vel_topic: /cmd_vel
+    # State of the controller, "STATE: reason" (docs/estado_robot/README.md). New controllers: /calleja/behavior_state
+    controller_state_topics: [/calleja/behavior_state, /stairclimber_vision/state, /stairclimber_simple/state]

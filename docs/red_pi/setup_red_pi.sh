@@ -57,6 +57,7 @@ install)
   # eduroam (URJC): PEAP/MSCHAPv2, CA del instalador oficial (cat.eduroam.org) y solo servidores *.urjc.es.
   # NetworkManager no acepta la contraseña como hash NT (probado el 2026-12-16): va en claro, en /etc/netplan (600).
   # Sin EDU_PASSWORD el perfil se crea sin contraseña y sin autoconexión: luego, edu-plain.
+  # auth-timeout 90 s (por defecto 25): el 2026-12-16 el TLS de PEAP no terminaba en 25 s con señal débil.
   if [ -n "${EDU_IDENTITY:-}" ]; then
     install -m 600 eduroam-ca.pem /etc/NetworkManager/eduroam-ca.pem
     nmcli con delete eduroam >/dev/null 2>&1 || true
@@ -64,7 +65,7 @@ install)
       wifi-sec.key-mgmt wpa-eap 802-1x.eap peap 802-1x.phase2-auth mschapv2 \
       802-1x.identity "$EDU_IDENTITY" 802-1x.anonymous-identity "$EDU_ANON" \
       802-1x.ca-cert /etc/NetworkManager/eduroam-ca.pem 802-1x.domain-suffix-match urjc.es \
-      802-1x.password-flags 0 \
+      802-1x.password-flags 0 802-1x.auth-timeout 90 \
       connection.autoconnect no connection.autoconnect-priority 10 connection.autoconnect-retries 0 \
       wifi.powersave 2 >/dev/null
     if [ -n "${EDU_PASSWORD:-}" ]; then

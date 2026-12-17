@@ -1,0 +1,11 @@
+# Poses of the fine tuning of the servo post-calibration (servo_post_calibration GUI, tab 2). Both legs go to the
+# same foot position: offset_mm from each leg's standby (stair_climber_locomotion.yaml, the walking pose: the foot on
+# the floor with the head resting on it), dx forward, dy outwards (mirrored for the right leg), dz up.
+# "Mesa" poses: head resting on a flat table, both feet must touch it. "Aire": robot on a stand.
+# estimado: chosen inside the reach of the IK and the URDF limits (the GUI logs whether each one is reachable).
+poses:
+  - {name: "Mesa: gateo", offset_mm: [0.0, 0.0, 0.0]}
+  - {name: "Mesa: pies adelante", offset_mm: [25.0, 0.0, 0.0]}
+  - {name: "Mesa: pies atrás", offset_mm: [-25.0, 0.0, 0.0]}
+  - {name: "Mesa: pies abiertos", offset_mm: [0.0, 25.0, 0.0]}
+  - {name: "Aire: piernas abajo", offset_mm: [0.0, -40.0, -100.0]}
