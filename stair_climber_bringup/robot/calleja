@@ -349,8 +349,10 @@ case "${1:-help}" in
   _build)  # lo ejecuta calleja-build, en $CALLEJA_WS
     shift
     set +u; source /opt/ros/jazzy/setup.bash; set -u
-    echo "colcon build --symlink-install --executor sequential $* (MAKEFLAGS=$MAKEFLAGS)"
-    colcon build --symlink-install --executor sequential "$@" --cmake-args -DCMAKE_BUILD_TYPE=Release
+    echo "colcon build --symlink-install --executor sequential $* (MAKEFLAGS=$MAKEFLAGS, sin tests)"
+    # Sin tests (gtest tarda minutos en la Pi; se pasan en el PC y en la CI). No cambia los flags del resto: no
+    # obliga a recompilar lo que ya estaba compilado.
+    colcon build --symlink-install --executor sequential "$@" --cmake-args -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
     rc=$?
     echo "FIN: código $rc, $(date '+%H:%M')"
     exit $rc ;;
