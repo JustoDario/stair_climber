@@ -46,4 +46,7 @@ post-calibración de los servos (`servo_ranges.yaml`) y de ajustar el gait en vi
 
 | Vídeo | Contenido | Duración |
 |---|---|---|
-| [`calleja_real_gait_calibrado.mp4`](calleja_real_gait_calibrado.mp4) | Gateo con el gait calibrado | 58 s |
+| [`calleja_real_gait_calibrado.mp4`](calleja_real_gait_calibrado.mp4?raw=true) | Gateo con el gait calibrado | 58 s |
+
+GitHub no previsualiza los MP4 del repo: el enlace lo descarga. En la README raíz va como GIF a x4
+(`docs/gifs/robot_real_gait_calibrado.gif`).

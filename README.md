@@ -39,7 +39,10 @@ real ([`docs/videos/`](docs/videos/README.md#robot-real)): [retroceder](docs/vid
 [girar a la izquierda](docs/videos/calleja_real_gateo_4.mp4).
 
 **Con la calibración nueva (2026-12-17):** gateo con teleop después de la post-calibración de los servos y de ajustar
-el gait en vivo con el gait tuner ([vídeo](docs/videos/calleja_real_gait_calibrado.mp4), 58 s).
+el gait en vivo con el gait tuner. GIF a x4; vídeo a velocidad real (58 s):
+[descargar](docs/videos/calleja_real_gait_calibrado.mp4?raw=true).
+
+<img src="docs/gifs/robot_real_gait_calibrado.gif" alt="Calleja gateando con el gait calibrado en el robot real" width="320">
 
 ### Subida de la escalera del Lab III y showcase de movimientos
 
@@ -432,7 +435,9 @@ Cómo calibrarlo:
 6. Repite con `2`, `3` y `4` (retroceder y girar): cada movimiento tiene sus parámetros.
 7. **Guardar (Ctrl+S)**: lo escribe la Pi en su repo y la GUI en el del portátil. Haz commit del de tu portátil.
 
-Resultado con la calibración del 2026-12-17: [vídeo del gateo](docs/videos/calleja_real_gait_calibrado.mp4).
+Resultado con la calibración del 2026-12-17 (GIF a x4; [vídeo](docs/videos/calleja_real_gait_calibrado.mp4?raw=true)):
+
+<img src="docs/gifs/robot_real_gait_calibrado.gif" alt="Gateo con el gait calibrado" width="320">
 
 **Arrancar y teleoperar** (dos terminales SSH en la Pi):
 
