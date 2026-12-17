@@ -38,6 +38,9 @@ real ([`docs/videos/`](docs/videos/README.md#robot-real)): [retroceder](docs/vid
 [avanzar](docs/videos/calleja_real_gateo_2.mp4), [girar a la derecha](docs/videos/calleja_real_gateo_3.mp4) y
 [girar a la izquierda](docs/videos/calleja_real_gateo_4.mp4).
 
+**Con la calibración nueva (2026-12-17):** gateo con teleop después de la post-calibración de los servos y de ajustar
+el gait en vivo con el gait tuner ([vídeo](docs/videos/calleja_real_gait_calibrado.mp4), 58 s).
+
 ### Subida de la escalera del Lab III y showcase de movimientos
 
 | Subida: `climb_178` × 3 ([vídeo x4](docs/videos/calleja_escalera_lab3_178mm_x4.mp4)) | Showcase: avanzar, retroceder, giros, `lift_feet` y subida ([vídeo x4](docs/videos/calleja_showcase_movimientos_x4.mp4)) |
