@@ -21,6 +21,8 @@ ssh -X root@calleja       # igual, con ventanas (GUI de calibración de los serv
 
 Para entrar desde otro portátil hacen falta dos cosas:
 
+Guía paso a paso para la persona nueva (y su agente): [ACCESO.md](ACCESO.md).
+
 1. **Su llave SSH en la Pi:** desde un portátil que ya entre, `ssh root@calleja 'cat >> /root/.ssh/authorized_keys' <
    su_llave.pub`.
 2. **Acceso a la Pi en Tailscale.** El dueño de la cuenta la comparte desde https://login.tailscale.com/admin/machines
