@@ -21,7 +21,9 @@ calleja start                      # robot + gateo + cámara + HC-SR04; espera a
 calleja start sensors:=false       # cualquier argumento de robot.launch.py: sensors:=, camera:=, dry_run:=, ...
 calleja status                     # servicio, procesos del robot (avisa si hay duplicados o sueltos), tensión
 calleja check                      # controladores activos, /front_distance y /camera publicando, nodos duplicados
-calleja teleop                     # teclado (i, ',', j, l, k); solo uno a la vez
+calleja teleop                     # teclado (i, ',', j, l, k; q/z más o menos velocidad); solo uno a la vez
+calleja tune                       # modo calibración del gait (gait_tuner en vez del gateo, sin sensores);
+                                   # la GUI va en el portátil: README de stair_climber_locomotion
 calleja emote climb_178            # manda un emote y espera a que acabe; solo uno a la vez
 calleja bag start escalera_1       # graba en /root/bags/escalera_1 (sin la imagen en bruto)
 calleja bag stop

@@ -8,6 +8,8 @@
 #   calleja status          estado del servicio, procesos del robot (y si hay duplicados) y tensión de la Pi
 #   calleja check           controladores activos, sensores publicando y nodos duplicados en la red
 #   calleja logs [-f]       log del robot (journalctl)
+#   calleja tune [args]     arranca el robot para calibrar el gait (gait_tuner en vez de la locomoción, sin
+#                           sensores); la GUI va en el portátil: stair_climber_locomotion gait_tuner_gui.launch.py
 #   calleja teleop          teclado (solo uno a la vez)
 #   calleja emote <nombre>  manda un emote (p. ej. climb_178) y espera a que acabe (solo uno a la vez)
 #   calleja bag start [nombre] | bag stop   rosbag de todo menos las imágenes en bruto, con prioridad baja
@@ -31,7 +33,7 @@ BAG_DIR=${CALLEJA_BAG_DIR:-/root/bags}
 
 # Procesos del robot que solo pueden existir una vez (nombre del ejecutable o del script de Python).
 UNIQUE="ros2_control_node robot_state_publisher camera_node hc_sr04_node hc_sr04_probe front_distance_monitor
-kinematic_translator foot_trajectory_generator servo_calibration spawner stairclimber_simple stairclimber_vision
+kinematic_translator foot_trajectory_generator gait_tuner servo_calibration spawner stairclimber_simple stairclimber_vision
 stair_vision_node"
 
 die() { echo "calleja: $*" >&2; exit 1; }
@@ -247,6 +249,7 @@ cmd_bag() {
 
 case "${1:-help}" in
   start)   shift; cmd_start "$@" ;;
+  tune)    shift; cmd_start gait_tuning:=true sensors:=false "$@" ;;
   stop)    cmd_stop ;;
   restart) shift; cmd_stop; exec 9>&-; cmd_start "$@" ;;
   status)  cmd_status ;;

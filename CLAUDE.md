@@ -360,6 +360,13 @@ simulación; si no da, hay que cambiar el diseño (casters empotrados o piernas 
   real solo se arranca con `calleja start|stop|status|check|teleop|emote|bag` (`stair_climber_bringup/robot/`,
   servicio de systemd `calleja-robot`, `install.sh`; config local en `/etc/calleja.env`). Instalado en la Pi; scripts
   antiguos en `/root/scripts_antiguos/`. Falta probarlo con los servos.
+- **Velocidad regulable + gait tuner (2026-12-17) [V en sim, sin probar en el robot real]:** en el suelo del laboratorio
+  los pies resbalan y el gateo es lento. Más `cmd_vel` = más frecuencia del gait (`speed.*`, factor 0.5-2.5, máx. 2 Hz,
+  rampa; límites estimados) y el KT frena los pasos que pasarían del 90 % de la velocidad del servo. Calibración en
+  vivo al estilo del `cpg_params_tester` de COCO: `calleja tune` en la Pi + GUI Qt `lsrc_gait_tuner_gui` en el
+  portátil (`gait_tuner_gui.launch.py robot_ip:=`); guarda en `config/stair_climber_gait_real.yaml`, que solo carga
+  el robot real. Ese fichero es ahora una copia del gait de simulación. En Gazebo, más de 1.4 Hz apenas acelera.
+  Falta: compilar en la Pi (lsrc nuevo) y calibrar con el robot.
 - **Pendiente tras la cabeza nueva:** alineación desde la izquierda (o que la cuadre la autonomía), ≤ 1 min por
   peldaño, regenerar el PDF de contexto con el hardware nuevo.
 

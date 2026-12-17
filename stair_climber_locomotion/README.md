@@ -28,10 +28,76 @@ ros2 launch stair_climber_bringup simulation.launch.py x:=0.30
 ros2 action send_goal --feedback /stair_climber/execute_emote lsrc_interfaces/action/ExecuteEmote "{emote_name: climb_178}"
 # Lo mismo en la escalera de prueba de 150 mm (y = 2 m): x:=0.30 y:=2.0 ... y emote climb_150
 
-# En el robot real la lanza stair_climber_bringup robot.launch.py (locomotion:=false para no lanzarla)
+# En el robot real la lanza stair_climber_bringup robot.launch.py (locomotion:=false para no lanzarla), con gait:=real
 # Solo la locomoción (con la simulación o el robot ya en marcha)
 ros2 launch stair_climber_locomotion stair_climber_locomotion.launch.py use_sim_time:=true
 ```
+
+## Velocidad regulable
+
+La velocidad que se pide en `/cmd_vel` cambia la **frecuencia** del gait. Lo hace el FTG de lsrc con `speed.*` de
+`config/stair_climber_locomotion.yaml`. La longitud de paso y la postura no cambian, así que los pies siguen apoyando
+donde se calibraron.
+
+- A 0.5 m/s (giros: 1 rad/s), el gait va tal cual se calibró (factor 1). Es la velocidad con la que arranca
+  `teleop_twist_keyboard`: **`q`/`z` suben o bajan la velocidad un 10 %** (`w`/`x` solo la lineal, `e`/`c` la de giro).
+- Límites (estimados, 2026-12-17): factor entre 0.5 y 2.5, nunca más de 2 Hz.
+- Cambio gradual: al arrancar empieza a 0.6 como mucho y sube 0.6 por segundo; los cambios de velocidad andando se
+  notan en el paso siguiente.
+- Freno de seguridad: el KT estira cualquier paso que haría girar un servo a más del 90 % de su velocidad del URDF
+  (DS3225 a 5 V: 6.54 rad/s) y avisa con `Step slowed down`.
+
+Ensayo en Gazebo (2026-12-17, gait de simulación, avanzar, medido en los 12 s finales de 22 s):
+
+| `linear.x` (m/s) | Factor | Frecuencia | Avance | Rumbo |
+|---|---|---|---|---|
+| 0.25 | 0.5 | 0.35 Hz | 7.1 mm/s | −0.5° |
+| 0.5 | 1.0 | 0.7 Hz | 11.6 mm/s | +0.9° |
+| 1.0 | 2.0 | 1.4 Hz | 18.7 mm/s | +4.6° |
+| 1.25 | 2.5 | 1.75 Hz | 19.0 mm/s | +9.2° |
+
+En Gazebo, más allá de 1.4 Hz casi no se gana velocidad y el robot gira más. En el robot real hay que medirlo.
+
+## Calibrar el gait en el robot real (gait tuner)
+
+El gait de `config/stair_climber_locomotion.yaml` se ajustó en Gazebo. En el suelo del laboratorio los pies
+resbalan y el gateo es lento. El **gait tuner** (de lsrc, basado en el `cpg_params_tester` de COCO) mantiene el robot
+haciendo un movimiento mientras cambias su gait desde una GUI en el portátil. Cada cambio se aplica en el paso
+siguiente, así que se ve en el suelo real. Al guardar, el gait va a `config/stair_climber_gait_real.yaml`, que solo carga
+el robot real (`robot.launch.py`, `gait:=real`). La simulación sigue con el gait del YAML principal.
+
+```bash
+# 1. En la Pi (ssh root@calleja): robot en modo calibración. gait_tuner + KT en vez de la locomoción, sin sensores
+calleja tune
+# 2. En el portátil (repo compilado, con lsrc_gait_tuner_gui): la GUI
+ros2 launch stair_climber_locomotion gait_tuner_gui.launch.py robot_ip:=<IP de Tailscale de la Pi>
+# 3. Calibra (ver abajo), pulsa Guardar, y vuelve al robot normal con el gait nuevo
+calleja stop && calleja start
+```
+
+![GUI del gait tuner](doc/gait_tuner_gui.png)
+
+- **Movimiento:** los botones `1`-`4` (Avanzar, Retroceder, Girar izq., Girar der.) lo arrancan y el robot lo repite
+  sin parar. **Espacio** lo para. Si la GUI se cierra o se corta la red, el robot se para solo en 1 s.
+- **Parámetros** del movimiento en pantalla (teclas o `−`/`+`, Mayúsculas = x5):
+  - duty factor, frecuencia, longitud y altura de paso, apertura en el swing;
+  - postura: pies delante/detrás (x), abiertos (|y|) y altura (z). Bajar z carga más los pies, que empujan más y
+    resbalan menos;
+  - escala de paso por pierna, para corregir el rumbo.
+- El robot rechaza los valores fuera de rango (en rojo). Ejemplo: frecuencia por encima de 2 Hz.
+- **Guardar (Ctrl+S):** la Pi escribe `config/stair_climber_gait_real.yaml` en su repo y la GUI escribe el mismo fichero
+  en el repo del portátil, listo para hacer commit.
+- **Avisos del robot:** pies que la IK no alcanza, pasos frenados por la velocidad de los servos...
+- Sin GUI: `ros2 topic pub -r 5 /stair_climber/gait_tuner/command std_msgs/msg/String "{data: forward}"` y
+  `ros2 param set /stair_climber/gait_tuner movement.forward.frequency_hz 1.0` (ver el README de lsrc_mov_control).
+
+La GUI necesita ver la Pi por DDS. El launch pone, solo para la GUI, `ROS_DOMAIN_ID=42`, descubrimiento por subred y
+`ROS_STATIC_PEERS=<robot_ip>`. La Pi tiene que conocer la IP del portátil (`CALLEJA_PEERS` en `/etc/calleja.env`).
+
+Probado en Gazebo (2026-12-17): el robot anda con el tuner como con el FTG (+152 mm en 16 s). Los cambios se aplican
+andando (0.7 → 1.4 Hz: de 12.4 a 14.2 mm/s), los valores fuera de rango se rechazan y se guardan en el robot. La GUI se
+probó con teclas en una pantalla virtual. Al matar la GUI andando, el robot se para en 1 s. Falta probarlo en el robot
+real.
 
 ## Topics e interfaces
 
@@ -42,6 +108,7 @@ Los nodos van en el namespace `/stair_climber` (argumento `robot_name`).
 | `/cmd_vel` (sub) | `geometry_msgs/Twist`: avanzar, retroceder, avanzar en arco y girar sobre sí mismo. Otros movimientos se ignoran. |
 | `/stair_climber/execute_emote` (action) | `lsrc_interfaces/ExecuteEmote` |
 | `/stair_climber/shutdown` (srv) | `std_srvs/Trigger`: vuelve al standby y deja de mover |
+| `/stair_climber/gait_tuner/command`, `/state`, `/save` | Solo en modo calibración (gait tuner, ver abajo) |
 | `/legs_controller/follow_joint_trajectory` (action client) | Trayectorias de los 6 joints |
 | `/robot_description` (sub) | Límites de los joints (del URDF) |
 
@@ -49,7 +116,11 @@ Los nodos van en el namespace `/stair_climber` (argumento `robot_name`).
 
 | Archivo | Contenido |
 |---|---|
-| `config/stair_climber_locomotion.yaml` | Patas, joints, origen de cada pata (eje de la cadera), postura de standby, parámetros de la IK y del gait |
+| `config/stair_climber_locomotion.yaml` | Patas, joints, origen de cada pata (eje de la cadera), postura de standby, parámetros de la IK y del gait (simulación), velocidad (`speed.*`) y gait tuner (`tuner.*`) |
+| `config/stair_climber_gait_real.yaml` | Gait del robot real: se carga encima del anterior en `robot.launch.py`. Lo escribe el gait tuner al guardar. Ahora es una copia del de simulación (estimado) |
+| `launch/stair_climber_locomotion.launch.py` | FTG + KT (`gait:=sim` por defecto, `gait:=real` en el robot real) |
+| `launch/gait_tuner.launch.py` | gait_tuner + KT, para calibrar (`calleja tune`; `gait:=sim use_sim_time:=true` para probarlo en Gazebo) |
+| `launch/gait_tuner_gui.launch.py` | GUI del gait tuner en el portátil (`robot_ip:=`) |
 | `config/stair_climber_emotes.yaml` | Emotes (trayectorias de los pies). Aquí irá la subida F1-F6 |
 | `src/stair_climber_leg_ik.cpp` | IK analítica de la pierna (cadera + fémur + tibia) |
 

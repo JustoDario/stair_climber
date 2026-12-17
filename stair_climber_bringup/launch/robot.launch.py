@@ -7,13 +7,15 @@ Arguments:
   calibration_mode:=true ignore the calibration and start every servo at 90 deg (used by servo_calibration.launch.py)
   controller:=<name>     leg controller to start: legs_controller (default) or legs_position_controller
   locomotion:=false      only ros2_control and the controllers
+  gait_tuning:=true      gait_tuner + KT instead of the crawl locomotion, to tune the gait live from the GUI on the
+                         computer (stair_climber_locomotion gait_tuner_gui.launch.py). Started by `calleja tune`.
   sensors:=false         do not start the camera and HC-SR04 drivers (robot_sensors.launch.py)
 """
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
 from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.substitutions import Command, FindExecutable, LaunchConfiguration, PathJoinSubstitution
+from launch.substitutions import Command, FindExecutable, LaunchConfiguration, PathJoinSubstitution, PythonExpression
 from launch_ros.actions import Node
 from launch_ros.descriptions import ParameterValue
 from launch_ros.substitutions import FindPackageShare
@@ -44,6 +46,8 @@ def generate_launch_description():
         DeclareLaunchArgument('controller', default_value='legs_controller',
                               description='legs_controller (trajectories, locomotion) or legs_position_controller'),
         DeclareLaunchArgument('locomotion', default_value='true'),
+        DeclareLaunchArgument('gait_tuning', default_value='false',
+                              description='true: gait_tuner instead of the normal locomotion (calleja tune)'),
         DeclareLaunchArgument('sensors', default_value='true'),
         Node(package='robot_state_publisher', executable='robot_state_publisher', output='screen',
              parameters=[{'robot_description': robot_description}]),
@@ -55,8 +59,15 @@ def generate_launch_description():
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(PathJoinSubstitution([
                 FindPackageShare('stair_climber_locomotion'), 'launch', 'stair_climber_locomotion.launch.py'])),
-            launch_arguments={'use_sim_time': 'false'}.items(),
-            condition=IfCondition(LaunchConfiguration('locomotion'))),
+            launch_arguments={'use_sim_time': 'false', 'gait': 'real'}.items(),
+            condition=IfCondition(PythonExpression([
+                "'", LaunchConfiguration('locomotion'), "' == 'true' and '", LaunchConfiguration('gait_tuning'),
+                "' != 'true'"]))),
+        IncludeLaunchDescription(
+            PythonLaunchDescriptionSource(PathJoinSubstitution([
+                FindPackageShare('stair_climber_locomotion'), 'launch', 'gait_tuner.launch.py'])),
+            launch_arguments={'use_sim_time': 'false', 'gait': 'real'}.items(),
+            condition=IfCondition(LaunchConfiguration('gait_tuning'))),
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(PathJoinSubstitution([
                 FindPackageShare('stair_climber_bringup'), 'launch', 'robot_sensors.launch.py'])),

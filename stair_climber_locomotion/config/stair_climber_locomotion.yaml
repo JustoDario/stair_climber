@@ -69,4 +69,29 @@
       spin_left: {duty_factor: 0.5, frequency_hz: 0.7, step_length_mm: 35.0, step_height_mm: 27.0}
       spin_right: {duty_factor: 0.5, frequency_hz: 0.7, step_length_mm: 35.0, step_height_mm: 27.0}
 
+    # Speed (lsrc_mov_control FTG): the size of cmd_vel scales the gait frequency of each movement. At
+    # reference_linear m/s (spins: reference_angular rad/s) the gait runs as tuned above; teleop_twist_keyboard starts
+    # at 0.5 / 1.0, so its q/z (and w/x, e/c) keys make the robot faster or slower. estimado: limits chosen on
+    # 2026-12-17 before testing them on the real robot. The real cap is the servo speed: the KT slows down any step
+    # that would move a joint faster than joint_velocity_scale x its URDF velocity (DS3225 at 5 V: 6.54 rad/s).
+    speed:
+      enabled: true
+      reference_linear: 0.5
+      reference_angular: 1.0
+      min_factor: 0.5          # slowest: half the tuned frequency
+      max_factor: 2.5          # fastest: 2.5x the tuned frequency, but never above max_frequency_hz
+      start_factor: 0.6        # from standby or a new movement, start at this factor (or lower) and speed up
+      ramp_per_s: 0.6          # the factor changes by at most 0.6 per second
+      max_frequency_hz: 2.0
+    joint_velocity_scale: 0.9  # KT: at most 90 % of the URDF joint velocity
+
+    # Gait tuner (lsrc_mov_control/gait_tuner, gait_tuner.launch.py): the robot stops if the GUI goes silent for
+    # command_timeout_s; the standby of a movement may move at most max_standby_offset_mm from the leg standby.
+    tuner:
+      command_timeout_s: 1.0
+      max_standby_offset_mm: 60.0
+      transition_step_s: 0.4
+      output_header: "Gait of the REAL robot (stair_climber), loaded after stair_climber_locomotion.yaml by
+        robot.launch.py.\nTune it with: calleja tune (robot) + gait_tuner_gui.launch.py (computer). See the README."
+
     emotes_file: ""   # set by the launch file (stair_climber_emotes.yaml)

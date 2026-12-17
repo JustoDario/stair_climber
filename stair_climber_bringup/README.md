@@ -27,6 +27,9 @@ ros2 launch stair_climber_bringup autonomy_simulation.launch.py behavior:=vision
 
 # Real robot (Raspberry Pi): ros2_control with the PCA9685 servos + controllers + crawl + sensors.
 # dry_run:=true (no I2C, to test on a PC)  locomotion:=false  sensors:=false  servo_config:=<yaml>
+# The crawl uses the real-robot gait (stair_climber_locomotion/config/stair_climber_gait_real.yaml).
+# gait_tuning:=true: gait_tuner instead of the crawl, to tune that gait live (on the Pi: `calleja tune`;
+# GUI on the laptop: see "Calibrar el gait en el robot real" in the stair_climber_locomotion README)
 ros2 launch stair_climber_bringup robot.launch.py
 
 # Servo calibration of the real robot (GUI, on the Raspberry with a screen or VNC). See "Calibración de los servos"
