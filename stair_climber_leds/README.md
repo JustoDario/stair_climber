@@ -129,7 +129,7 @@ El detalle de cada error está en `ros2 topic echo /robot_status`.
 
 | k | Aviso | De dónde sale |
 |---|---|---|
-| 1 | Bajo voltaje en la Pi (pista de batería baja) | `calleja/alimentacion` |
+| 1 | Bajo voltaje en la Pi. **Desactivado** (Justo, 2026-12-17: salía con la batería cargada); queda libre | `calleja/alimentacion` (desactivada en el supervisor) |
 | 2 | CPU > 80 °C | `calleja/temperatura` |
 | 3 | Controller en marcha sin cámara (sigue solo con el sonar) | `calleja/camara` no OK |
 | 4 | Otro aviso del supervisor: nodo caído, error en `/rosout`, CPU, memoria, disco, visión | `ros2 topic echo /robot_status` |

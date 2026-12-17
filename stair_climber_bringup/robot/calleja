@@ -5,7 +5,7 @@
 #                           args = los del launch, p. ej. sensors:=false, camera:=false, dry_run:=true
 #   calleja stop            para el robot y la grabación, y mata cualquier proceso del robot que quede suelto
 #   calleja restart [args]  stop + start
-#   calleja status          estado del servicio, procesos del robot (y si hay duplicados) y tensión de la Pi
+#   calleja status          estado del servicio, procesos del robot (y si hay duplicados) y carga de la Pi
 #   calleja check           controladores activos, sensores publicando y nodos duplicados en la red
 #   calleja logs [-f]       log del robot (journalctl)
 #   calleja tune [args]     arranca el robot para calibrar el gait (gait_tuner en vez de la locomoción, sin
@@ -116,10 +116,6 @@ preflight() {
   if camera_on; then
     s=$(check_libcamera) || { echo "calleja: $s" >&2; err=1; }
   fi
-  if command -v vcgencmd >/dev/null; then
-    s=$(vcgencmd get_throttled 2>/dev/null)
-    [ "$s" = "throttled=0x0" ] || say "aviso: $s (subtensión o throttling en la Pi)"
-  fi
   return $err
 }
 
@@ -228,7 +224,9 @@ cmd_status() {
   [ -n "$(stray_procs)" ] && echo "AVISO: hay procesos del robot fuera del servicio: 'calleja stop' los para"
   dup=$(echo "$procs" | awk 'NF {print $3}' | grep -v '^spawner$' | sort | uniq -d)
   [ -n "$dup" ] && echo "AVISO: procesos DUPLICADOS: $(echo $dup)"
-  command -v vcgencmd >/dev/null && echo "pi:     $(vcgencmd get_throttled), carga $(cut -d' ' -f1-3 /proc/loadavg)"
+  # La subtensión no se muestra (decisión de Justo, 2026-12-17): con la Pi alimentada aparte se avisaba siempre.
+  # Para verla: vcgencmd get_throttled
+  echo "pi:     carga $(cut -d' ' -f1-3 /proc/loadavg)"
   return 0
 }
 

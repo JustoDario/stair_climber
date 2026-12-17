@@ -1,0 +1,83 @@
+# Receta de la subida del robot real (stair_climber_locomotion climb_tuner), guardada el 2026-12-17 19:39:50.
+# Fases y significado de cada parámetro: README de stair_climber_locomotion (calibrador de la subida).
+/**:
+  ros__parameters:
+    comun:
+      standby_x: 2.5
+      standby_apertura: 80.0
+      standby_z: -45.4
+      ref_y_izq: 37.57
+      ref_y_der: -38.09
+      dt: 0.1
+    fase:
+      aproximacion:
+        ciclos: 5.0
+        x_apoyo: 20.0
+        x_final: -15.0
+        apertura: 80.0
+        z: -35.4
+        z_aire: -17.9
+        t_subir: 0.4
+        t_adelantar: 0.5
+        t_bajar: 0.3
+        t_empuje: 0.4
+      pies_delante:
+        x: -10.0
+        apertura: 60.0
+        z_aire: -14.9
+        z_apoyo: -36.9
+        t_subir: 0.4
+        t_adelantar: 0.8
+        t_bajar: 0.5
+      empuje_cadera:
+        x: -50.0
+        aperturas: [62.0, 52.0, 35.0, 15.0, 0.0]
+        z: [-59.9, -71.9, -83.9, -95.9, -107.9]
+        tiempos: [2.0, 2.0, 2.0, 2.0, 1.5]
+      empuje_fondo:
+        z_fondo: -239.0
+        deriva_x: -10.0
+        duracion: 4.31
+      avance:
+        x_avance: -90.0
+        z_avance: -239.0
+        s_por_mm: 0.08
+        x_bajo: -115.0
+        z_bajo: -220.9
+        t_bajar: 2.0
+        t_espera: 1.0
+      repisar:
+        empujes: 3.0
+        x_repisar: -15.0
+        z_levantar: -202.9
+        z_repisar: -220.9
+        t_levantar: 0.8
+        t_adelantar: 1.2
+        t_bajar: 0.8
+        t_espera: 1.0
+        x_empuje: [-30.0, -60.0, -90.0]
+        x_fin: -100.0
+        z_empuje: -226.9
+        s_por_mm: 0.08
+      recoger:
+        z_cuerpo: -195.9
+        t_bajar_cuerpo: 2.0
+        apertura_subir: 20.0
+        z_aire: -24.9
+        x_colocar: 15.0
+        apertura_colocar: 80.0
+        z_apoyo: -45.4
+        t_subir: 1.5
+        t_adelantar: 1.5
+        t_bajar: 1.0
+      final:
+        ciclos: 4.0
+        x_apoyo: 15.0
+        x_final: -10.0
+        apertura: 80.0
+        z: -45.4
+        z_aire: -17.9
+        t_subir: 0.4
+        t_adelantar: 0.5
+        t_bajar: 0.3
+        t_empuje: 0.8

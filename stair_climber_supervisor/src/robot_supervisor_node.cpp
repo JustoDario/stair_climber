@@ -270,7 +270,7 @@ private:
     // Network and Pi.
     items.push_back(wifi());
     items.push_back(tailscale());
-    items.push_back(power());
+    // power(): disabled (Justo, 2026-12-17), see the README
     items.push_back(temperature());
     items.push_back(cpu());
     items.push_back(memory());

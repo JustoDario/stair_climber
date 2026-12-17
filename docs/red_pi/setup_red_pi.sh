@@ -66,11 +66,11 @@ install)
       802-1x.identity "$EDU_IDENTITY" 802-1x.anonymous-identity "$EDU_ANON" \
       802-1x.ca-cert /etc/NetworkManager/eduroam-ca.pem 802-1x.domain-suffix-match urjc.es \
       802-1x.password-flags 0 802-1x.auth-timeout 90 \
-      connection.autoconnect no connection.autoconnect-priority 10 connection.autoconnect-retries 0 \
+      connection.autoconnect no connection.autoconnect-priority 40 connection.autoconnect-retries 0 \
       wifi.powersave 2 >/dev/null
     if [ -n "${EDU_PASSWORD:-}" ]; then
       nmcli con modify eduroam 802-1x.password "$EDU_PASSWORD" connection.autoconnect yes
-      echo "perfil eduroam (prioridad 10)"
+      echo "perfil eduroam (prioridad 40, la máxima)"
     else
       echo "perfil eduroam SIN contraseña: echo '<contraseña>' | ./setup_red_pi.sh edu-plain"
     fi

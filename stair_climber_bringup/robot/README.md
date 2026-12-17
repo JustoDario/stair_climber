@@ -19,7 +19,7 @@ Además, el robot sigue en marcha aunque se caiga el SSH, y el log queda en el j
 ```bash
 calleja start                      # robot + gateo + cámara + HC-SR04; espera a que todo esté listo (≈ 2 min)
 calleja start sensors:=false       # cualquier argumento de robot.launch.py: sensors:=, camera:=, dry_run:=, ...
-calleja status                     # servicio, procesos del robot (avisa si hay duplicados o sueltos), LEDs, tensión
+calleja status                     # servicio, procesos del robot (avisa si hay duplicados o sueltos), LEDs, carga
 calleja leds [restart|log -f]      # supervisor + LEDs (servicio calleja-status, siempre activo)
 calleja check                      # controladores activos, /front_distance y /camera publicando, nodos duplicados
 calleja teleop                     # teclado (i, ',', j, l, k; q/z más o menos velocidad); solo uno a la vez
@@ -60,7 +60,8 @@ antes de `calleja start|tune|build`, el aviso dice quién lo lanzó (si no, la I
 - `calleja start` sin cambios en los argumentos con el robot ya en marcha no hace nada (sale con 0). Con otros
   argumentos, se niega: hay que usar `calleja restart`.
 - El servicio **no arranca al encender la Pi**: siempre con `calleja start`.
-- La subtensión de la Pi (`throttled` ≠ 0x0) solo se avisa, no impide arrancar.
+- La subtensión de la Pi no se muestra ni se avisa (2026-12-17; `install.sh` también quita sus mensajes del log del
+  kernel). Para verla: `vcgencmd get_throttled` (0x0 = bien).
 - En las terminales SSH, el `.bashrc` carga el mismo entorno (dominio 42, `ROS_STATIC_PEERS`, libcamera la última),
   así que `ros2 topic ...` ve el robot sin hacer nada más.
 

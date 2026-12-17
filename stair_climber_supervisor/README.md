@@ -58,7 +58,7 @@ esperando"; pasados `startup_timeout_s`, 60 s, se convierte en ERROR). Lo no req
 | `vision` | `/vision/stairs/angle` | WARN: el nodo de visión existe pero no publica > 1 s. Si no está lanzado, OK (arranca con el manager) |
 | `wifi` | `/sys/class/net/wlan0/operstate`, IP, señal de `/proc/net/wireless` | WARN: sin Wi-Fi o señal < −75 dBm. Valores `ip`, `senal_dbm` |
 | `tailscale` | IPv4 de `tailscale0` | WARN: sin IP (Tailscale caído). Valor `ip` |
-| `alimentacion` | `in0_lcrit_alarm` del hwmon `rpi_volt` | WARN: bajo voltaje en la Pi (pista de batería baja) |
+| ~~`alimentacion`~~ | **Desactivada** (decisión de Justo, 2026-12-17): el aviso de subtensión de la Pi salía también con la batería cargada, y la Pi lleva el módulo `raspberrypi_hwmon` desactivado (`install.sh`), así que no hay sensor. El código (`power()`) sigue, sin llamarse | — |
 | `temperatura` | `/sys/class/thermal/thermal_zone0/temp` | WARN: > 80 °C |
 | `cpu` | `/proc/loadavg` | WARN: carga > 4 |
 | `memoria` | `MemAvailable` de `/proc/meminfo` | WARN: < 100 MB |
