@@ -360,6 +360,9 @@ simulación; si no da, hay que cambiar el diseño (casters empotrados o piernas 
   real solo se arranca con `calleja start|stop|status|check|teleop|emote|bag` (`stair_climber_bringup/robot/`,
   servicio de systemd `calleja-robot`, `install.sh`; config local en `/etc/calleja.env`). Instalado en la Pi; scripts
   antiguos en `/root/scripts_antiguos/`. Falta probarlo con los servos.
+  **Antes de ejecutar nada en la Pi (agentes incluidos):** `ssh root@calleja calleja status` y respetar
+  `/root/CLAUDE.md` (fuente: `stair_climber_bringup/robot/reglas_pi.md`). Compilar solo con `calleja build`; robot,
+  compilación y calibración de servos se excluyen entre sí. Cada SSH avisa si la Pi está ocupada.
 - **Velocidad regulable + gait tuner (2026-12-17) [V en sim, sin probar en el robot real]:** en el suelo del laboratorio
   los pies resbalan y el gateo es lento. Más `cmd_vel` = más frecuencia del gait (`speed.*`, factor 0.5-2.5, máx. 2 Hz,
   rampa; límites estimados) y el KT frena los pasos que pasarían del 90 % de la velocidad del servo. Calibración en

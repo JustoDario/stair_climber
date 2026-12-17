@@ -6,7 +6,9 @@
 # - /etc/calleja.env (configuración local) si no existe; toma la IP de ROS_STATIC_PEERS del calleja_env.sh antiguo
 # - los scripts antiguos de /root (calleja_env.sh, calleja_robot.sh, calleja_teleop.sh) pasan a /root/scripts_antiguos;
 #   /root/calleja_env.sh queda como enlace al entorno nuevo
-# - el .bashrc de root carga el entorno nuevo al final (orden correcto también en las terminales SSH)
+# - el .bashrc de root carga el entorno nuevo al final (orden correcto también en las terminales SSH) y, al principio,
+#   avisa en cada SSH si la Pi está ocupada (calleja busy --banner)
+# - /root/CLAUDE.md: reglas antes de ejecutar nada en la Pi (reglas_pi.md)
 # Se puede repetir sin problema.
 set -eu
 [ "$(id -u)" -eq 0 ] || { echo "install.sh: hay que ser root" >&2; exit 1; }
@@ -39,6 +41,17 @@ for f in calleja_env.sh calleja_robot.sh calleja_teleop.sh; do
   fi
 done
 ln -sf "$DST/calleja_env.sh" /root/calleja_env.sh
+
+install -m 644 "$SRC/reglas_pi.md" /root/CLAUDE.md
+
+# Aviso en cada SSH (también sin terminal, p. ej. 'ssh root@calleja <orden>' de un agente) si la Pi está ocupada.
+# Va al principio del .bashrc, antes de su 'return' para las shells no interactivas, y por stderr (no rompe scp/git).
+BANNER='# calleja: aviso si la Pi está ocupada (install.sh)'
+if ! grep -qF "$BANNER" /root/.bashrc; then
+  { echo "$BANNER"
+    echo '[ -n "${SSH_CONNECTION:-}" ] && [ -x /usr/local/bin/calleja ] && /usr/local/bin/calleja busy --banner >&2'
+    cat /root/.bashrc; } > /root/.bashrc.calleja && mv /root/.bashrc.calleja /root/.bashrc
+fi
 
 MARK='# calleja: entorno del robot (install.sh)'
 grep -qF "$MARK" /root/.bashrc || printf '\n%s\nsource %s/calleja_env.sh\n' "$MARK" "$DST" >> /root/.bashrc

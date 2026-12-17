@@ -10,9 +10,17 @@
 #   calleja logs [-f]       log del robot (journalctl)
 #   calleja tune [args]     arranca el robot para calibrar el gait (gait_tuner en vez de la locomoción, sin
 #                           sensores); la GUI va en el portátil: stair_climber_locomotion gait_tuner_gui.launch.py
+#   calleja calib [args]    post-calibración de servos: comandos en µs (pulse_mode), sin locomoción ni sensores;
+#                           la GUI va en el portátil
 #   calleja teleop          teclado (solo uno a la vez)
 #   calleja emote <nombre>  manda un emote (p. ej. climb_178) y espera a que acabe (solo uno a la vez)
 #   calleja bag start [nombre] | bag stop   rosbag de todo menos las imágenes en bruto, con prioridad baja
+#   calleja build <paquete>... | all   compila en segundo plano (una sola compilación, nunca con el robot en marcha)
+#   calleja build log [-f] | stop      progreso o parada de la compilación
+#   calleja busy            qué ocupa la Pi ahora (robot, grabación, compilación, calibración, carga); vacío = libre
+#
+# Reglas para personas y agentes antes de ejecutar nada en la Pi: /root/CLAUDE.md (lo instala install.sh). Cada
+# conexión SSH avisa por stderr si la Pi está ocupada (calleja busy --banner, desde el .bashrc de root).
 #
 # Por qué (informe de la escalera, 2026-12-16): dos stacks de ros2_control a la vez sobre la misma PCA9685, el
 # HC-SR04 muerto al parar el duplicado, la cámara colgada por cargar la libcamera de apt y la Pi saturada por grabar
@@ -24,6 +32,9 @@ set -u
 LIB=$(dirname "$(readlink -f "$0")")
 UNIT=calleja-robot
 BAG_UNIT=calleja-bag
+BUILD_UNIT=calleja-build
+# Paquetes que no se compilan en la Pi (GUI del portátil, sin Qt en la Pi)
+PC_ONLY_PKGS="lsrc_gait_tuner_gui"
 RUN=/run/calleja
 ARGS_FILE=$RUN/robot.args
 [ -r /etc/calleja.env ] && . /etc/calleja.env
@@ -33,10 +44,11 @@ BAG_DIR=${CALLEJA_BAG_DIR:-/root/bags}
 
 # Procesos del robot que solo pueden existir una vez (nombre del ejecutable o del script de Python).
 UNIQUE="ros2_control_node robot_state_publisher camera_node hc_sr04_node hc_sr04_probe front_distance_monitor
-kinematic_translator foot_trajectory_generator gait_tuner servo_calibration spawner stairclimber_simple stairclimber_vision
+kinematic_translator foot_trajectory_generator gait_tuner pulse_watchdog servo_calibration spawner stairclimber_simple stairclimber_vision
 stair_vision_node"
 
 die() { echo "calleja: $*" >&2; exit 1; }
+who_am() { echo "${CALLEJA_WHO:-ssh desde ${SSH_CLIENT%% *}}"; }   # CALLEJA_WHO=<nombre> para identificarse
 say() { echo "calleja: $*"; }
 
 load_env() { set +u; source "$LIB/calleja_env.sh"; set -u; }
@@ -147,7 +159,9 @@ cmd_start() {
   fi
   load_env
   preflight || die "no arranco"
+  systemctl is-active -q $BUILD_UNIT && die "se está compilando ($(cat $RUN/build.what 2>/dev/null)): espera a que acabe (calleja build log -f)"
   echo "$ARGS" > "$ARGS_FILE"
+  echo "$(who_am), $(date '+%H:%M')" > "$RUN/robot.who"
   systemctl reset-failed $UNIT 2>/dev/null
   systemctl start $UNIT || die "systemctl start ha fallado"
   say "arrancando robot.launch.py $ARGS (log: calleja logs -f)"
@@ -192,7 +206,11 @@ cmd_status() {
   printf 'robot:  %s' "$(systemctl is-active $UNIT)"
   systemctl is-active -q $UNIT && printf ' (args: %s, desde %s)' "$(cat "$ARGS_FILE" 2>/dev/null)" \
     "$(systemctl show -p ActiveEnterTimestamp --value $UNIT)"
+  systemctl is-active -q $UNIT && printf ' [%s]' "$(cat "$RUN/robot.who" 2>/dev/null)"
   printf '\nbag:    %s\n' "$(systemctl is-active $BAG_UNIT)"
+  printf 'build:  %s' "$(systemctl is-active $BUILD_UNIT)"
+  systemctl is-active -q $BUILD_UNIT && printf ' (%s)' "$(cat "$RUN/build.what" 2>/dev/null)"
+  echo
   procs=$(robot_procs)
   if [ -n "$procs" ]; then echo "procesos del robot (pid servicio nombre):"; echo "$procs" | sed 's/^/    /'; fi
   [ -n "$(stray_procs)" ] && echo "AVISO: hay procesos del robot fuera del servicio: 'calleja stop' los para"
@@ -200,6 +218,66 @@ cmd_status() {
   [ -n "$dup" ] && echo "AVISO: procesos DUPLICADOS: $(echo $dup)"
   command -v vcgencmd >/dev/null && echo "pi:     $(vcgencmd get_throttled), carga $(cut -d' ' -f1-3 /proc/loadavg)"
   return 0
+}
+
+held() { [ -e "$RUN/$1.lock" ] && ! flock -n "$RUN/$1.lock" true 2>/dev/null; }   # held <lock>: lo tiene otro
+
+# Lo que ocupa la Pi ahora, una línea por cosa (nada si está libre). Es barato porque lo ejecuta cada SSH.
+busy_list() {
+  local load
+  systemctl is-active -q $UNIT && echo "robot en marcha (args: '$(cat "$ARGS_FILE" 2>/dev/null)'; $(cat "$RUN/robot.who" 2>/dev/null))"
+  systemctl is-active -q $BAG_UNIT && echo "grabando un rosbag"
+  systemctl is-active -q $BUILD_UNIT && echo "compilando: $(cat "$RUN/build.what" 2>/dev/null) (calleja build log -f)"
+  # Procesos por nombre (comm, máx. 15 caracteres) que no van por los servicios de calleja
+  if ! systemctl is-active -q $UNIT; then
+    pgrep -x ros2_control_no >/dev/null && echo "ros2_control_node vivo FUERA de calleja (¿lanzado a mano?): controla los servos"
+  fi
+  pgrep -x servo_calibrati >/dev/null && echo "GUI de calibración de servos abierta (servo_calibration): controla los servos"
+  if ! systemctl is-active -q $BUILD_UNIT; then
+    pgrep -x colcon >/dev/null && echo "colcon lanzado a mano (fuera de 'calleja build')"
+  fi
+  held teleop && echo "teleop abierto"
+  held emote && echo "emote en curso"
+  load=$(cut -d' ' -f1 /proc/loadavg)
+  awk -v l="$load" 'BEGIN {exit !(l >= 3.0)}' && echo "carga alta ($load en 1 min, 4 núcleos)"
+  return 0
+}
+
+cmd_busy() {
+  local out; out=$(busy_list)
+  if [ -z "$out" ]; then [ "${1:-}" = --banner ] || say "la Pi está libre"; return 0; fi
+  if [ "${1:-}" = --banner ]; then
+    echo "=== calleja: la Pi está OCUPADA. Antes de lanzar nada, lee /root/CLAUDE.md ==="
+    echo "$out" | sed 's/^/  - /'
+    echo "==="
+  else
+    echo "$out"
+  fi
+}
+
+cmd_build() {
+  case "${1:-}" in
+    log)  shift; exec journalctl -u $BUILD_UNIT --no-pager -o cat "$@" ;;
+    stop) systemctl is-active -q $BUILD_UNIT || die "no se está compilando"
+          systemctl stop $BUILD_UNIT && say "compilación parada"; return ;;
+    ""|-h|--help) die "uso: calleja build <paquete>... | all   (y 'calleja build log -f' | 'calleja build stop')" ;;
+  esac
+  [ "$(id -u)" -eq 0 ] || die "hay que ser root (ssh root@calleja)"
+  lock cli
+  systemctl is-active -q $BUILD_UNIT && die "ya se está compilando: $(cat "$RUN/build.what" 2>/dev/null) (calleja build log -f)"
+  systemctl is-active -q $UNIT && die "el robot está en marcha: compilar a la vez satura la Pi (1 GB de RAM). Antes: calleja stop"
+  pgrep -x colcon >/dev/null && die "hay un colcon lanzado a mano; espera a que acabe"
+  pgrep -x servo_calibrati >/dev/null && die "la GUI de calibración de servos está abierta; ciérrala antes"
+  local sel
+  if [ "$1" = all ]; then sel="--packages-ignore $PC_ONLY_PKGS"; else sel="--packages-select $*"; fi
+  echo "$* [$(who_am), desde las $(date '+%H:%M')]" > "$RUN/build.what"
+  systemctl reset-failed $BUILD_UNIT 2>/dev/null
+  # Prioridad baja, 2 hilos de make y un paquete cada vez: lo que aguanta la Pi 3B sin quedarse sin memoria.
+  # shellcheck disable=SC2086
+  systemd-run --quiet --unit=$BUILD_UNIT --collect -p Nice=10 -p IOSchedulingClass=idle \
+    -p WorkingDirectory="$CALLEJA_WS" -E MAKEFLAGS=-j2 "$LIB/calleja" _build $sel \
+    || die "no se pudo lanzar la compilación"
+  say "compilando $* en segundo plano (lsrc_mov_control tarda ≈ 20 min). Progreso: calleja build log -f"
 }
 
 cmd_teleop() {
@@ -250,6 +328,7 @@ cmd_bag() {
 case "${1:-help}" in
   start)   shift; cmd_start "$@" ;;
   tune)    shift; cmd_start gait_tuning:=true sensors:=false "$@" ;;
+  calib)   shift; cmd_start pulse_mode:=true controller:=legs_position_controller locomotion:=false sensors:=false "$@" ;;
   stop)    cmd_stop ;;
   restart) shift; cmd_stop; exec 9>&-; cmd_start "$@" ;;
   status)  cmd_status ;;
@@ -258,6 +337,8 @@ case "${1:-help}" in
   teleop)  cmd_teleop ;;
   emote)   shift; cmd_emote "$@" ;;
   bag)     shift; cmd_bag "$@" ;;
+  build)   shift; cmd_build "$@" ;;
+  busy)    shift; cmd_busy "$@" ;;
   _run)    # lo ejecuta el servicio calleja-robot: comprueba otra vez y se convierte en el ros2 launch
     ARGS=$(cat "$ARGS_FILE" 2>/dev/null || true)
     load_env
@@ -265,9 +346,17 @@ case "${1:-help}" in
     say "ros2 launch stair_climber_bringup robot.launch.py $ARGS"
     # shellcheck disable=SC2086  # los args del launch van separados por espacios
     exec ros2 launch stair_climber_bringup robot.launch.py $ARGS ;;
+  _build)  # lo ejecuta calleja-build, en $CALLEJA_WS
+    shift
+    set +u; source /opt/ros/jazzy/setup.bash; set -u
+    echo "colcon build --symlink-install --executor sequential $* (MAKEFLAGS=$MAKEFLAGS)"
+    colcon build --symlink-install --executor sequential "$@" --cmake-args -DCMAKE_BUILD_TYPE=Release
+    rc=$?
+    echo "FIN: código $rc, $(date '+%H:%M')"
+    exit $rc ;;
   _bag)    # lo ejecuta calleja-bag
     load_env
     exec ros2 bag record -a --exclude-regex '^/camera/image_raw' -o "$2" ;;
-  help|-h|--help) sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//' ;;
+  help|-h|--help) sed -n '2,23p' "$0" | sed 's/^# \{0,1\}//' ;;
   *) die "orden desconocida '$1' (calleja help)" ;;
 esac
