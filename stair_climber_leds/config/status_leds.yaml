@@ -1,0 +1,25 @@
+# status_leds (package stair_climber_leds): what each combination of LEDs means is in the README.
+status_leds:
+  ros__parameters:
+    gpio_chip: gpiochip0
+    green_gpio: 27          # pin 13 (docs/cableado)
+    red_gpio: 22            # pin 15
+    blue_gpio: 5            # pin 29 (docs/cableado still calls it yellow: it is blue, Juan 2026-12-17)
+    # What has to be running. If something is not required, its error code is never shown.
+    # The launch file sets them from its arguments (sonar, servos, behavior).
+    require_sonar: true
+    require_servos: true
+    require_locomotion: true
+    require_vision: true    # camera before the run (E4) and vision during it (warning 3)
+    sonar_timeout_s: 0.5    # the same as sensor_timeout_s of the managers
+    joint_states_timeout_s: 1.0
+    camera_timeout_s: 2.0
+    vision_timeout_s: 1.0   # the same as vision_timeout_s of stairclimber_vision
+    startup_timeout_s: 60.0 # blue slow while waiting; after this, the error code of what is missing
+    manual_motion_timeout_s: 1.0
+    hot_temperature_c: 80.0 # the Pi 3B starts to throttle at 80 C
+    wifi_interface: wlan0
+    tailscale_interface: tailscale0
+    emote_action: /stair_climber/execute_emote
+    cmd_vel_topic: /cmd_vel
+    manager_state_topics: [/stairclimber_vision/state, /stairclimber_simple/state]
