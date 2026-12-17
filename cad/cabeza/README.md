@@ -4,7 +4,7 @@ Cabeza, tapa y cubierta de la cámara del robot, diseñadas por Andrés (Rosi) e
 Es la **última versión, la que se imprimió** (15-dic-2026): cabeza alargada 5.09 mm para el DS3225, huecos de la
 cámara, del HC-SR04, de los LEDs, del interruptor y de la batería.
 
-Las piernas (de Justo) y el soporte del servo (de Juan) **no** están aquí.
+Las piernas y la conexión de los motores están en [`../piernas/`](../piernas/README.md).
 
 | Carpeta / fichero | Qué es |
 |---|---|
@@ -24,27 +24,27 @@ Las piernas (de Justo) y el soporte del servo (de Juan) **no** están aquí.
 
 ## Imprimir
 
-> **Pendiente (Justo):** rellenar con los ajustes con los que se imprimió la cabeza real.
+Ajustes con los que se imprimió la cabeza real (los de todas las piezas: [`../README.md`](../README.md#ajustes-de-impresión)):
 
 | Ajuste | Valor |
 |---|---|
-| Impresora | _(Justo)_ |
-| Material | _(Justo)_ |
-| Boquilla / altura de capa | _(Justo)_ |
-| Paredes / relleno | _(Justo)_ |
-| Soportes | _(Justo)_ |
-| Tiempo y gramos (cabeza / tapa / cubierta) | _(Justo)_ |
+| Impresora | Bambu Lab H2D (de la asociación RoboTech) |
+| Material | PLA Aero |
+| Boquilla / altura de capa | 0.4 mm / la de por defecto de Bambu Studio |
+| Paredes / relleno | Paredes por defecto; relleno 35 %, patrón giroide |
+| Soportes | De árbol |
+| Gramos | Cabeza + tapa ≈ 190 g (dato de Justo). Tiempo de impresión: no anotado |
 
 Orientación: tal como vienen los STL. La cabeza se imprime con el suelo sobre la cama (sus aristas de abajo no
 llevan redondeo para no hacer voladizos) y la tapa plana, con la cara de los bloques del servo hacia arriba.
 
-Antes de montar: el **rodamiento** entra a presión en su alojamiento (Ø 12 × 5 mm; con Ø 11 la pieza se agrietó al
-meterlo).
+Antes de montar: los **2 rodamientos** del eje de las piernas (Ø 11 mm exterior, Ø 5 mm interior, 5 mm de ancho;
+dato de Justo) entran a presión en su alojamiento (Ø 12 × 5 mm en el CAD; con Ø 11 la pieza se agrietó al meterlo).
 
 ## Tornillería
 
 Elegida por el tamaño de cada agujero (tabla de `planos_cabeza.pdf`). Para los agujeros ciegos en el plástico se usan
-tornillos de rosca chapa, que se hacen la rosca al entrar. Justo corrige lo que no coincida con lo montado.
+tornillos de rosca chapa, que se hacen la rosca al entrar. Justo dio por buena esta lista (2026-12-17): coincide con lo montado.
 
 | Dónde | Agujeros | Tornillo | Cant. |
 |---|---|---|---|
