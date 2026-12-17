@@ -26,7 +26,9 @@ cuadrarse, y luego la subida (≈ 90 s con sus esperas). Este controller:
 
    Lo genera [`tools/generar_emotes.py`](tools/generar_emotes.py) a partir del YAML del repo (`config/emotes.yaml`
    no se edita a mano). El KT separa los puntos si algún servo fuera a pasar del 90 % de su velocidad.
-3. **Giro corrector entre peldaños.** Tras cada subida el robot queda girado ≈ 10-12° a la izquierda (lo deja así el
+3. **Vigilante de la aproximación.** Si gateando la distancia no baja 1.5 cm en `stall_s` (8 s), para `kick_s` (1 s)
+   y vuelve a andar: al parar, el FTG pasa a standby y el pipeline de la locomoción arranca de nuevo (ver ensayos).
+4. **Giro corrector entre peldaños.** Tras cada subida el robot queda girado ≈ 10-12° a la izquierda (lo deja así el
    último empuje del re-paso). Con μ = 0.5 empujar contra la siguiente contrahuella no lo endereza y vuelca al subir
    el 2.º peldaño. Antes de la siguiente aproximación gira a la derecha 2.5 s en lazo abierto (`turn_after_climb_s`).
 
@@ -44,39 +46,39 @@ ros2 topic echo /stair_climber/controller_state      # APPROACH k/3, CLIMB k/3, 
 | Fichero | |
 |---|---|
 | `controller.cmake` | `controller_node(climb src/climb.cpp)` → `erik_subida_rapida_climb` |
-| `src/climb.cpp` | Máquina de estados: `APPROACH` → `PUSH` → `SETTLE` → `CLIMB` → (`TURN`) → ... → `DONE` |
+| `src/climb.cpp` | Máquina de estados: `APPROACH` (→ `KICK` si no avanza) → `PUSH` → `SETTLE` → `CLIMB` → (`TURN`) → ... → `DONE` |
 | `launch/erik_subida_rapida.launch.py` | Locomoción (lsrc, YAML del robot sin cambiar + `config/emotes.yaml`) + el nodo |
 | `config/emotes.yaml` | Emotes generados (`erik_climb_x10`/`x07`/`x05`/`a`/`b`) |
 | `tools/generar_emotes.py` | Generador (herramienta, no se instala) |
 
 Parámetros (argumentos del launch): `climb_emote` (`erik_climb_b`), `approach_speed` (1.0), `stop_distance_m`
 (0.035), `push_s` (1.0), `turn_after_climb_s` (2.5); del nodo además `steps` (3), `approach_max_s` (30: si el sensor no
-ve nada, sube igual), `settle_s` (0.8), `turn_speed` (−1.0).
+ve nada, sube igual), `settle_s` (0.8), `turn_speed` (−1.0), `stall_s` (8.0), `kick_s` (1.0).
 
 ## Resultados
 
 ### Batería oficial
 
-`evaluar.py erik/subida_rapida subida --bateria oficial` (evaluador sin cambios), 2026-12-17, en el portátil de Erik (Docker `osrf/ros:jazzy-desktop-full` + `gz_ros2_control`, 24 núcleos), commit `df2a595`, **modelo `baf0606`** (URDF con la calibración de servos del 2026-12-17). JSON: [`resultados/`](resultados/).
+`evaluar.py erik/subida_rapida subida --bateria oficial --velocidad 0 --paralelo 2` (evaluador sin cambios), 2026-12-17, en el portátil de Erik (Docker `osrf/ros:jazzy-desktop-full` + `gz_ros2_control`, 24 núcleos), commit `6c05f79` sin cambios, **modelo congelado `b939848`**. JSON: [`resultados/`](resultados/).
 
-**Puntuación 100.0 / 100**, fiabilidad 100 %, 3.0 peldaños de media, 54.2 s por peldaño, 0 caídas, 14 intentos válidos (RTF 1.0).
+**Puntuación 100.0 / 100**, fiabilidad 100 %, 3.0 peldaños de media, 54.8 s por peldaño, 0 caídas, 14 intentos válidos y 0 inválidos (RTF ≥ 2.27). CPU del controller ≤ 18.8 % (a RTF ≈ 2; a tiempo real, ≈ 7 %).
 
 | Escenario | Intento | Peldaños | Tiempo por peldaño [s] | Puntos | Roll / pitch máx. [°] | Yaw final [°] | CPU [%] |
 |---|---|---|---|---|---|---|---|
-| `nominal` | 1 | 3 | 53.8 / 54.2 / 54.1 | 3.0 | 3.1 / 36.0 | 8.3 | 7.0 |
-| `giro_izq` | 1 | 3 | 53.6 / 54.0 / 54.2 | 3.0 | 3.1 / 36.0 | 8.2 | 6.9 |
-| `giro_der` | 1 | 3 | 53.6 / 54.0 / 54.1 | 3.0 | 3.1 / 36.0 | 8.4 | 6.8 |
-| `lejos` | 1 | 3 | 59.2 / 54.1 / 54.1 | 3.0 | 3.1 / 36.0 | 10.8 | 6.9 |
-| `par_bajo` | 1 | 3 | 53.7 / 54.1 / 54.0 | 3.0 | 3.1 / 36.0 | 10.7 | 7.0 |
-| `lastre_50g` | 1 | 3 | 53.4 / 54.1 / 53.7 | 3.0 | 3.1 / 36.0 | 8.1 | 6.7 |
-| `resbala` | 1 | 3 | 52.7 / 54.1 / 54.8 | 3.0 | 3.1 / 36.0 | 11.1 | 6.9 |
-| `nominal` | 2 | 3 | 53.5 / 53.7 / 54.1 | 3.0 | 3.1 / 36.0 | 9.2 | 6.8 |
-| `giro_izq` | 2 | 3 | 53.5 / 54.2 / 54.6 | 3.0 | 3.1 / 36.0 | 11.0 | 6.9 |
-| `giro_der` | 2 | 3 | 53.5 / 54.5 / 54.1 | 3.0 | 3.1 / 36.0 | 11.2 | 6.9 |
-| `lejos` | 2 | 3 | 59.1 / 53.6 / 54.6 | 3.0 | 3.1 / 36.0 | 10.6 | 6.9 |
-| `par_bajo` | 2 | 3 | 53.6 / 54.1 / 54.1 | 3.0 | 3.1 / 36.0 | 11.5 | 6.9 |
-| `lastre_50g` | 2 | 3 | 53.5 / 54.3 / 54.2 | 3.0 | 3.1 / 36.0 | 7.8 | 6.8 |
-| `resbala` | 2 | 3 | 52.8 / 54.0 / 54.1 | 3.0 | 3.1 / 36.0 | 9.5 | 7.0 |
+| `nominal` | 1 | 3 | 54.5 / 54.5 / 54.7 | 3.0 | 3.1 / 36.0 | 10.9 | 18.3 |
+| `giro_izq` | 1 | 3 | 54.6 / 54.8 / 54.7 | 3.0 | 3.1 / 36.0 | 11.1 | 18.4 |
+| `giro_der` | 1 | 3 | 54.5 / 54.1 / 54.9 | 3.0 | 3.1 / 36.0 | 10.8 | 18.5 |
+| `lejos` | 1 | 3 | 60.3 / 54.4 / 54.3 | 2.997 | 3.1 / 35.9 | 11.1 | 18.7 |
+| `par_bajo` | 1 | 3 | 54.2 / 54.2 / 54.6 | 3.0 | 3.1 / 35.9 | 9.4 | 18.7 |
+| `lastre_50g` | 1 | 3 | 54.3 / 54.6 / 53.7 | 3.0 | 3.1 / 36.0 | 9.8 | 18.8 |
+| `resbala` | 1 | 3 | 57.7 / 55.4 / 54.3 | 3.0 | 3.1 / 36.0 | 9.3 | 17.9 |
+| `nominal` | 2 | 3 | 54.2 / 54.7 / 54.7 | 3.0 | 3.1 / 36.0 | 8.2 | 18.4 |
+| `giro_izq` | 2 | 3 | 54.0 / 54.7 / 55.3 | 3.0 | 3.1 / 36.0 | 11.8 | 18.5 |
+| `giro_der` | 2 | 3 | 53.9 / 54.8 / 54.6 | 3.0 | 3.1 / 35.9 | 11.2 | 18.5 |
+| `lejos` | 2 | 3 | 60.1 / 54.3 / 54.3 | 2.999 | 3.1 / 35.9 | 9.3 | 18.6 |
+| `par_bajo` | 2 | 3 | 53.9 / 54.8 / 53.8 | 3.0 | 3.1 / 35.8 | 11.1 | 18.1 |
+| `lastre_50g` | 2 | 3 | 54.3 / 54.4 / 54.7 | 3.0 | 3.1 / 36.0 | 10.6 | 18.5 |
+| `resbala` | 2 | 3 | 53.9 / 56.0 / 54.8 | 3.0 | 3.1 / 36.0 | 10.0 | 18.3 |
 
 ### Ensayos de desarrollo (copia de `evaluar.py` con traza de la pose, 1 intento por escenario)
 
@@ -92,7 +94,11 @@ de la calibración de servos), salvo la última fila de nominal con `baf0606` (3
 | `erik_climb_b` | giro_izq, giro_der, lejos, par_bajo, lastre_50g | 3 peldaños en todos, 50.8-58.4 s |
 | `erik_climb_b` | resbala | **Vuelca en el 2.º peldaño:** llega girado 17° y 1 cm corto; empujar resbala y no lo cuadra |
 | + `push_s` 4 s | resbala / nominal | Igual (vuelca) / 3 en ≈ 55 s: el empuje largo no ayuda |
-| + giro a la derecha 2.5 s tras cada subida (**versión entregada**) | los 7 | **3 peldaños en los 7**, 53.1-59.0 s por peldaño → 100 |
+| + giro a la derecha 2.5 s tras cada subida | los 7 | **3 peldaños en los 7**, 53.1-59.0 s por peldaño → 100 |
+| Ídem, batería oficial (×2) con el modelo `baf0606` (calibración de servos previa a la congelada), a tiempo real | los 7 × 2 | 100 / 100, 14 de 14, 54.2 s por peldaño |
+| Ídem, modelo congelado `b939848`, `--velocidad 0 --paralelo 4` | los 7 × 2 | 100 / 100 en los válidos, pero 3 intentos inválidos (Gazebo y los controladores no arrancan en 180 s con 4 simulaciones a la vez): batería incompleta |
+| Ídem, `--paralelo 2` | los 7 × 2 | 96.7: en `lejos` (2), tras un intento invalidado por el watchdog del KT, la repetición **no anda en la aproximación** (el KT recibió tarde el `robot_description` y el gateo ignoró `/cmd_vel`); a los 30 s sube igual desde 20 cm, 1.er peldaño en 103.9 s y solo 2 peldaños |
+| + vigilante de la aproximación (**versión entregada**) | lejos, nominal | 3 + 3 peldaños; luego la batería oficial de arriba |
 
 ## Limitaciones
 

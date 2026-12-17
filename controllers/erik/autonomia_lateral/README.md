@@ -18,8 +18,8 @@ la subida. Girar en el sitio es lento (≈ 4-5°/s) y con el tubo a 4.5 cm la pi
    `side_cmd` 1.0.
 2. **Giro compensador.** De lado el robot se tuerce hacia donde va (≈ −17° en 0.43 m; con μ = 0.5, ≈ −33°): al acabar
    gira hacia el otro lado `side_turn_s_per_m` × distancia (9 s/m → 3.3 s).
-3. **Subida igual que `erik/subida_rapida`:** gatea hacia la contrahuella con `/front_distance`, empuja 1 s para
-   cuadrarse, emote `erik_climb_b` (copia de `config/emotes.yaml` de `subida_rapida`), y entre peldaños un giro a la
+3. **Subida igual que `erik/subida_rapida`:** gatea hacia la contrahuella con `/front_distance` (con el mismo vigilante:
+   si en 8 s no avanza, para 1 s y vuelve a andar), empuja 1 s para cuadrarse, emote `erik_climb_b` (copia de `config/emotes.yaml` de `subida_rapida`), y entre peldaños un giro a la
    derecha de 2.5 s.
 
 El nodo también mira el tubo con la visión (`side:=auto`, `/vision/obstacle/angle`) para ir al lado contrario y
@@ -48,30 +48,28 @@ ros2 topic echo /stair_climber/controller_state   # SENSE, SIDE right, APPROACH 
 
 Argumentos del launch: `vision` (`false`), y los parámetros del nodo `side` (`right`; `left`, `auto` necesita `vision:=true`), `clearance_m` (0.37), `side_cmd` (1.0),
 `side_speed_mps` (0.015), `side_turn_s_per_m` (9.0) y los de `erik/subida_rapida` (`climb_emote`, `approach_speed`,
-`stop_distance_m`, `push_s`, `turn_after_climb_s`).
+`stop_distance_m`, `push_s`, `turn_after_climb_s`; del nodo `stall_s`, `kick_s`).
 
 ## Resultados
 
 ### Batería oficial
 
-`evaluar.py erik/autonomia_lateral autonomia --bateria oficial` (evaluador sin cambios), 2026-12-17, en el portátil de Erik (Docker `osrf/ros:jazzy-desktop-full` + `gz_ros2_control`, 24 núcleos), commit `df2a595`, **modelo `baf0606`** (URDF con la calibración de servos del 2026-12-17), sin visión (`vision:=false`). JSON: [`resultados/`](resultados/).
+`evaluar.py erik/autonomia_lateral autonomia --bateria oficial --velocidad 0 --paralelo 2` (evaluador sin cambios), 2026-12-17, en el portátil de Erik (Docker `osrf/ros:jazzy-desktop-full` + `gz_ros2_control`, 24 núcleos), commit `6c05f79` sin cambios, **modelo congelado `b939848`**. JSON: [`resultados/`](resultados/).
 
-**Puntuación 100.0 / 100**, fiabilidad 100 %, 3.0 peldaños de media, 50.3 s por peldaño (el 1.º desde la contrahuella), 0 caídas, 10 intentos válidos (RTF 1.0). Nunca toca el tubo.
+**Puntuación 100.0 / 100**, fiabilidad 100 %, 3.0 peldaños de media, 50.4 s por peldaño (el 1.º desde la contrahuella), 0 caídas, 10 intentos válidos y 0 inválidos (RTF ≥ 2.07). CPU del controller ≤ 17.1 % (a RTF ≈ 2; a tiempo real, ≈ 7 %). Nunca toca el tubo.
 
 | Escenario | Intento | Contrahuella [s] | Toca el tubo | Peldaños | Tiempo por peldaño [s] | Puntos | Yaw final [°] | CPU [%] |
 |---|---|---|---|---|---|---|---|---|
-| `tubo_centro` | 1 | 45.6 | no | 3 | 42.1 / 54.2 / 54.5 | 2.5 | 8.4 | 7.0 |
-| `tubo_izq` | 1 | 45.6 | no | 3 | 42.0 / 54.2 / 54.2 | 2.5 | 10.3 | 6.9 |
-| `tubo_der` | 1 | 45.1 | no | 3 | 42.5 / 54.1 / 54.1 | 2.5 | 11.6 | 6.8 |
-| `girado` | 1 | 42.8 | no | 3 | 42.5 / 54.0 / 54.1 | 2.5 | 11.3 | 6.9 |
-| `tubo_resbala` | 1 | 50.4 | no | 3 | 42.1 / 54.5 / 54.9 | 2.5 | 11.6 | 6.9 |
-| `tubo_centro` | 2 | 45.2 | no | 3 | 42.0 / 54.2 / 53.7 | 2.5 | 8.5 | 7.0 |
-| `tubo_izq` | 2 | 45.9 | no | 3 | 41.9 / 54.0 / 54.2 | 2.5 | 11.6 | 6.9 |
-| `tubo_der` | 2 | 45.0 | no | 3 | 42.6 / 54.2 / 54.1 | 2.5 | 8.9 | 6.9 |
-| `girado` | 2 | 43.5 | no | 3 | 42.0 / 54.3 / 54.1 | 2.5 | 11.5 | 6.9 |
-| `tubo_resbala` | 2 | 50.6 | no | 3 | 42.2 / 54.6 / 55.8 | 2.5 | 11.9 | 6.9 |
-
-Con la visión lanzada (versión anterior del launch, misma batería y modelo) también salió 100 / 100, pero con la CPU del controller al 39-42 % (> 25 %): la visión procesa todas las imágenes sin aportar nada (no ve el tubo). Por eso va desactivada por defecto.
+| `tubo_centro` | 1 | 44.8 | no | 3 | 41.8 / 54.8 / 53.9 | 2.5 | 9.1 | 16.9 |
+| `tubo_izq` | 1 | 45.7 | no | 3 | 42.0 / 54.4 / 54.2 | 2.5 | 10.6 | 17.1 |
+| `tubo_der` | 1 | 45.2 | no | 3 | 42.0 / 54.4 / 54.3 | 2.5 | 8.5 | 16.7 |
+| `girado` | 1 | 43.7 | no | 3 | 42.3 / 54.4 / 54.4 | 2.5 | 8.5 | 16.7 |
+| `tubo_resbala` | 1 | 49.6 | no | 3 | 42.2 / 54.3 / 54.4 | 2.5 | 11.8 | 16.6 |
+| `tubo_centro` | 2 | 45.5 | no | 3 | 42.7 / 53.9 / 54.5 | 2.5 | 9.9 | 16.8 |
+| `tubo_izq` | 2 | 45.4 | no | 3 | 42.2 / 54.4 / 54.5 | 2.5 | 9.1 | 16.7 |
+| `tubo_der` | 2 | 45.4 | no | 3 | 42.8 / 54.2 / 54.1 | 2.5 | 10.7 | 16.5 |
+| `girado` | 2 | 43.9 | no | 3 | 42.3 / 54.5 / 53.9 | 2.5 | 10.6 | 16.7 |
+| `tubo_resbala` | 2 | 50.2 | no | 3 | 41.7 / 55.9 / 55.2 | 2.5 | 11.4 | 16.4 |
 
 ### Ensayos de desarrollo (copia de `evaluar.py` con traza de la pose, 1 intento por escenario)
 
@@ -83,7 +81,11 @@ de servos).
 | `side:=auto`, 0.29 m supuestos a 10 mm/s | tubo_centro | La visión no ve el tubo → derecha por defecto; se desplaza 0.47 m (va a 15 mm/s), −17° de yaw, contrahuella a 48 s, 3 peldaños → 100 |
 | `side:=right`, 0.37 m a 15 mm/s | tubo_centro, tubo_izq, tubo_der, girado | Sin tocar el tubo, contrahuella a 34-52 s, 3 peldaños en los 4 → 100 |
 | ídem | tubo_resbala | Se tuerce −33° de lado, llega a la contrahuella con −12° y vuelca al subir |
-| + giro compensador 9 s/m (**versión entregada**) | tubo_resbala, tubo_centro | 3 peldaños en los 2, contrahuella a 51 / 45 s → 100 |
+| + giro compensador 9 s/m | tubo_resbala, tubo_centro | 3 peldaños en los 2, contrahuella a 51 / 45 s → 100 |
+| Ídem, batería oficial (×2) con el modelo `baf0606`, a tiempo real, **con la visión lanzada** | los 5 × 2 | 100 / 100, pero CPU del controller 39-42 % (> 25 %): la visión procesa todas las imágenes sin aportar nada. Desde aquí `vision:=false` por defecto |
+| Ídem sin visión | los 5 × 2 | 100 / 100, contrahuella a 43-51 s, CPU 7 % |
+| Modelo congelado `b939848`, `--velocidad 0 --paralelo 4` / `--paralelo 2` | los 5 × 2 | 100 / 100; con 4 a la vez, 2 intentos inválidos (no arrancan) |
+| + vigilante de la aproximación (**versión entregada**) | tubo_centro; luego la batería oficial de arriba | 3 peldaños |
 
 ## Limitaciones
 

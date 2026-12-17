@@ -1,0 +1,360 @@
+{
+  "controller": "erik/autonomia_lateral",
+  "categoria": "autonomia",
+  "bateria": "oficial",
+  "valida_para_entregar": true,
+  "fecha": "2026-12-17T18:21:24",
+  "maquina": {
+    "host": "ubuntu-workstation",
+    "cpu": "x86_64",
+    "nucleos": 24
+  },
+  "repo": {
+    "commit": "6c05f79",
+    "rama": "torneo/erik",
+    "cambios_sin_commit": false,
+    "modelo": "b939848",
+    "modelo_con_cambios": false
+  },
+  "velocidad": 0.0,
+  "paralelo": 2,
+  "escenarios": [
+    "tubo_centro",
+    "tubo_izq",
+    "tubo_der",
+    "girado",
+    "tubo_resbala"
+  ],
+  "repeticiones": 2,
+  "resumen": {
+    "puntuacion": 100.0,
+    "fiabilidad_pct": 100,
+    "peldanos_medios": 3.0,
+    "tiempo_medio_peldano_s": 50.4,
+    "caidas": 0,
+    "intentos_validos": 10,
+    "intentos_invalidos": 0
+  },
+  "intentos": [
+    {
+      "escenario": "tubo_centro",
+      "valido": true,
+      "contrahuella_s": 44.8,
+      "puntos_contrahuella": 1.0,
+      "contacto_tubo": false,
+      "peldanos": 3,
+      "tiempo_peldanos_s": [
+        41.8,
+        54.8,
+        53.9
+      ],
+      "puntos_peldanos": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "caida": null,
+      "penalizaciones": {},
+      "puntuacion": 2.5,
+      "puntuacion_max": 2.5,
+      "max_roll_deg": 3.1,
+      "max_pitch_deg": 35.9,
+      "yaw_final_deg": 9.1,
+      "y_final_m": -0.256,
+      "duracion_sim_s": 198.5,
+      "rtf": 2.14,
+      "cpu_controller_pct": 16.9,
+      "avisos": [],
+      "repeticion": 1,
+      "logs": "/tmp/torneo_erik_autonomia_lateral_20261217_180804_66r2ni8d/tubo_centro_1/tubo_centro_1"
+    },
+    {
+      "escenario": "tubo_izq",
+      "valido": true,
+      "contrahuella_s": 45.7,
+      "puntos_contrahuella": 1.0,
+      "contacto_tubo": false,
+      "peldanos": 3,
+      "tiempo_peldanos_s": [
+        42.0,
+        54.4,
+        54.2
+      ],
+      "puntos_peldanos": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "caida": null,
+      "penalizaciones": {},
+      "puntuacion": 2.5,
+      "puntuacion_max": 2.5,
+      "max_roll_deg": 3.1,
+      "max_pitch_deg": 36.0,
+      "yaw_final_deg": 10.6,
+      "y_final_m": -0.26,
+      "duracion_sim_s": 199.4,
+      "rtf": 2.17,
+      "cpu_controller_pct": 17.1,
+      "avisos": [],
+      "repeticion": 1,
+      "logs": "/tmp/torneo_erik_autonomia_lateral_20261217_180804_66r2ni8d/tubo_izq_1/tubo_izq_1"
+    },
+    {
+      "escenario": "tubo_der",
+      "valido": true,
+      "contrahuella_s": 45.2,
+      "puntos_contrahuella": 1.0,
+      "contacto_tubo": false,
+      "peldanos": 3,
+      "tiempo_peldanos_s": [
+        42.0,
+        54.4,
+        54.3
+      ],
+      "puntos_peldanos": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "caida": null,
+      "penalizaciones": {},
+      "puntuacion": 2.5,
+      "puntuacion_max": 2.5,
+      "max_roll_deg": 3.1,
+      "max_pitch_deg": 35.9,
+      "yaw_final_deg": 8.5,
+      "y_final_m": -0.262,
+      "duracion_sim_s": 199.2,
+      "rtf": 2.12,
+      "cpu_controller_pct": 16.7,
+      "avisos": [],
+      "repeticion": 1,
+      "logs": "/tmp/torneo_erik_autonomia_lateral_20261217_180804_66r2ni8d/tubo_der_1/tubo_der_1"
+    },
+    {
+      "escenario": "girado",
+      "valido": true,
+      "contrahuella_s": 43.7,
+      "puntos_contrahuella": 1.0,
+      "contacto_tubo": false,
+      "peldanos": 3,
+      "tiempo_peldanos_s": [
+        42.3,
+        54.4,
+        54.4
+      ],
+      "puntos_peldanos": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "caida": null,
+      "penalizaciones": {},
+      "puntuacion": 2.5,
+      "puntuacion_max": 2.5,
+      "max_roll_deg": 3.1,
+      "max_pitch_deg": 35.9,
+      "yaw_final_deg": 8.5,
+      "y_final_m": -0.28,
+      "duracion_sim_s": 198.0,
+      "rtf": 2.13,
+      "cpu_controller_pct": 16.7,
+      "avisos": [],
+      "repeticion": 1,
+      "logs": "/tmp/torneo_erik_autonomia_lateral_20261217_180804_66r2ni8d/girado_1/girado_1"
+    },
+    {
+      "escenario": "tubo_resbala",
+      "valido": true,
+      "contrahuella_s": 49.6,
+      "puntos_contrahuella": 1.0,
+      "contacto_tubo": false,
+      "peldanos": 3,
+      "tiempo_peldanos_s": [
+        42.2,
+        54.3,
+        54.4
+      ],
+      "puntos_peldanos": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "caida": null,
+      "penalizaciones": {},
+      "puntuacion": 2.5,
+      "puntuacion_max": 2.5,
+      "max_roll_deg": 3.1,
+      "max_pitch_deg": 36.0,
+      "yaw_final_deg": 11.8,
+      "y_final_m": -0.325,
+      "duracion_sim_s": 203.6,
+      "rtf": 2.07,
+      "cpu_controller_pct": 16.6,
+      "avisos": [],
+      "repeticion": 1,
+      "logs": "/tmp/torneo_erik_autonomia_lateral_20261217_180804_66r2ni8d/tubo_resbala_1/tubo_resbala_1"
+    },
+    {
+      "escenario": "tubo_centro",
+      "valido": true,
+      "contrahuella_s": 45.5,
+      "puntos_contrahuella": 1.0,
+      "contacto_tubo": false,
+      "peldanos": 3,
+      "tiempo_peldanos_s": [
+        42.7,
+        53.9,
+        54.5
+      ],
+      "puntos_peldanos": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "caida": null,
+      "penalizaciones": {},
+      "puntuacion": 2.5,
+      "puntuacion_max": 2.5,
+      "max_roll_deg": 3.1,
+      "max_pitch_deg": 35.9,
+      "yaw_final_deg": 9.9,
+      "y_final_m": -0.264,
+      "duracion_sim_s": 199.7,
+      "rtf": 2.16,
+      "cpu_controller_pct": 16.8,
+      "avisos": [],
+      "repeticion": 2,
+      "logs": "/tmp/torneo_erik_autonomia_lateral_20261217_180804_66r2ni8d/tubo_centro_2/tubo_centro_1"
+    },
+    {
+      "escenario": "tubo_izq",
+      "valido": true,
+      "contrahuella_s": 45.4,
+      "puntos_contrahuella": 1.0,
+      "contacto_tubo": false,
+      "peldanos": 3,
+      "tiempo_peldanos_s": [
+        42.2,
+        54.4,
+        54.5
+      ],
+      "puntos_peldanos": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "caida": null,
+      "penalizaciones": {},
+      "puntuacion": 2.5,
+      "puntuacion_max": 2.5,
+      "max_roll_deg": 3.1,
+      "max_pitch_deg": 36.0,
+      "yaw_final_deg": 9.1,
+      "y_final_m": -0.257,
+      "duracion_sim_s": 199.5,
+      "rtf": 2.13,
+      "cpu_controller_pct": 16.7,
+      "avisos": [],
+      "repeticion": 2,
+      "logs": "/tmp/torneo_erik_autonomia_lateral_20261217_180804_66r2ni8d/tubo_izq_2/tubo_izq_1"
+    },
+    {
+      "escenario": "tubo_der",
+      "valido": true,
+      "contrahuella_s": 45.4,
+      "puntos_contrahuella": 1.0,
+      "contacto_tubo": false,
+      "peldanos": 3,
+      "tiempo_peldanos_s": [
+        42.8,
+        54.2,
+        54.1
+      ],
+      "puntos_peldanos": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "caida": null,
+      "penalizaciones": {},
+      "puntuacion": 2.5,
+      "puntuacion_max": 2.5,
+      "max_roll_deg": 3.1,
+      "max_pitch_deg": 36.0,
+      "yaw_final_deg": 10.7,
+      "y_final_m": -0.268,
+      "duracion_sim_s": 199.6,
+      "rtf": 2.12,
+      "cpu_controller_pct": 16.5,
+      "avisos": [],
+      "repeticion": 2,
+      "logs": "/tmp/torneo_erik_autonomia_lateral_20261217_180804_66r2ni8d/tubo_der_2/tubo_der_1"
+    },
+    {
+      "escenario": "girado",
+      "valido": true,
+      "contrahuella_s": 43.9,
+      "puntos_contrahuella": 1.0,
+      "contacto_tubo": false,
+      "peldanos": 3,
+      "tiempo_peldanos_s": [
+        42.3,
+        54.5,
+        53.9
+      ],
+      "puntos_peldanos": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "caida": null,
+      "penalizaciones": {},
+      "puntuacion": 2.5,
+      "puntuacion_max": 2.5,
+      "max_roll_deg": 3.1,
+      "max_pitch_deg": 35.8,
+      "yaw_final_deg": 10.6,
+      "y_final_m": -0.257,
+      "duracion_sim_s": 197.6,
+      "rtf": 2.14,
+      "cpu_controller_pct": 16.7,
+      "avisos": [],
+      "repeticion": 2,
+      "logs": "/tmp/torneo_erik_autonomia_lateral_20261217_180804_66r2ni8d/girado_2/girado_1"
+    },
+    {
+      "escenario": "tubo_resbala",
+      "valido": true,
+      "contrahuella_s": 50.2,
+      "puntos_contrahuella": 1.0,
+      "contacto_tubo": false,
+      "peldanos": 3,
+      "tiempo_peldanos_s": [
+        41.7,
+        55.9,
+        55.2
+      ],
+      "puntos_peldanos": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "caida": null,
+      "penalizaciones": {},
+      "puntuacion": 2.5,
+      "puntuacion_max": 2.5,
+      "max_roll_deg": 3.1,
+      "max_pitch_deg": 36.0,
+      "yaw_final_deg": 11.4,
+      "y_final_m": -0.334,
+      "duracion_sim_s": 206.3,
+      "rtf": 2.09,
+      "cpu_controller_pct": 16.4,
+      "avisos": [],
+      "repeticion": 2,
+      "logs": "/tmp/torneo_erik_autonomia_lateral_20261217_180804_66r2ni8d/tubo_resbala_2/tubo_resbala_1"
+    }
+  ]
+}
