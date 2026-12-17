@@ -46,7 +46,8 @@ impone:
 - `calleja start`/`tune` no arranca mientras se compila;
 - `calleja build` no compila con el robot en marcha, con la GUI de calibración abierta, con otro `colcon` o con otra
   compilación (es el servicio `calleja-build`: una sola, en segundo plano, con prioridad baja, `MAKEFLAGS=-j2`,
-  `--symlink-install` y sin tests: los tests se pasan en el PC y en la CI).
+  `--symlink-install` y sin tests: los tests se pasan en el PC y en la CI). Las dependencias del workspace que no están
+  compiladas en la Pi (p. ej. `stair_climber_sim_sensors`) se ignoran en vez de hacer fallar la compilación.
 
 Cada `ssh root@calleja ...`, también sin terminal (las órdenes de un agente), imprime por stderr un aviso si la Pi está
 ocupada: robot, grabación, compilación, calibración, teleop, emote, `ros2_control_node` o `colcon` lanzados a mano y
