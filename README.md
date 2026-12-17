@@ -94,7 +94,9 @@ Resultados y cómo regenerarlos: [`docs/envolvente/`](docs/envolvente/README.md)
 | [`stair_climber_vision/`](stair_climber_vision/README.md) | Paquete ROS 2: visión con OpenCV (tarea 6). Publica el ángulo respecto a la perpendicular de la escalera (`/vision/stairs/angle`) y el rumbo del obstáculo (`/vision/obstacle/angle`) | v0.1 |
 | `thirdparty.repos` | Dependencias que se compilan desde el código fuente: `legged_servo_robot_control` (gateo y hardware interface de los servos) y `camera_ros` (driver de la cámara) | — |
 | `simulacion/` | Simulación inicial en PyBullet (no es un paquete ROS) | Legacy, se sustituirá por Gazebo |
+| [`cad/cabeza/`](cad/cabeza/README.md) | CAD de la cabeza, la tapa y la cubierta de la cámara: STEP, **STL para imprimir**, planos con cotas y tornillería | — |
 | `docs/` | Registro de contribuciones, ensayos y material del informe | — |
+| [`docs/bom.md`](docs/bom.md) | Lista de componentes del robot (BOM) | Faltan precios |
 | [`docs/envolvente/`](docs/envolvente/README.md) | Vídeos de la comprobación del cubo de 25 cm y cómo regenerarlos | — |
 | [`docs/robot_real/`](docs/robot_real/README.md) | **Robot real paso a paso:** compilar en la Pi, calibrar los servos (con capturas de la GUI), arrancar y teleoperar | — |
 | [`docs/cableado/`](docs/cableado/README.md) | Montaje eléctrico: esquemas de potencia y señales, pines de la Raspberry Pi 3B y canales de la PCA9685 | — |
