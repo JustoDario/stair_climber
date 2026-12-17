@@ -1,0 +1,25 @@
+- fecha: '2026-12-17 19:21:20'
+  fase: aproximacion
+  velocidad: 1
+  nota: 'OK: '
+  parametros: {ciclos: [6], x_apoyo: [20], x_final: [-15], apertura: [80], z: [-40.4], z_aire: [-17.9], t_subir: [0.4], t_adelantar: [0.5], t_bajar: [0.3], t_empuje: [0.8]}
+- fecha: '2026-12-17 19:29:08'
+  fase: empuje_cadera
+  velocidad: 1
+  nota: 'OK: '
+  parametros: {x: [-50], aperturas: [62, 52, 35, 15, 0], z: [-59.9, -71.9, -83.9, -95.9, -107.9], tiempos: [2, 2, 2, 2, 1.5]}
+- fecha: '2026-12-17 19:34:58'
+  fase: aproximacion
+  velocidad: 1
+  nota: 'OK: '
+  parametros: {ciclos: [5], x_apoyo: [20], x_final: [-15], apertura: [80], z: [-35.4], z_aire: [-17.9], t_subir: [0.4], t_adelantar: [0.5], t_bajar: [0.3], t_empuje: [0.4]}
+- fecha: '2026-12-17 19:35:51'
+  fase: pies_delante
+  velocidad: 1
+  nota: 'OK: '
+  parametros: {x: [-10], apertura: [60], z_aire: [-14.9], z_apoyo: [-36.9], t_subir: [0.4], t_adelantar: [0.8], t_bajar: [0.5]}
+- fecha: '2026-12-17 19:36:08'
+  fase: empuje_cadera
+  velocidad: 1
+  nota: 'OK: '
+  parametros: {x: [-50], aperturas: [62, 52, 35, 15, 0], z: [-59.9, -71.9, -83.9, -95.9, -107.9], tiempos: [2, 2, 2, 2, 1.5]}
