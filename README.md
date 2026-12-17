@@ -451,8 +451,10 @@ calleja stop                     # al acabar
 Al arrancar, los servos van **de golpe** a la postura de gateo: robot en el suelo y sujeto. Si el teleop deja de
 mandar comandos 0.6 s (por ejemplo, se cae el SSH), el robot se para.
 
-Los parámetros de la autonomía (velocidades de giro y de avance, y las posturas de la cámara) están medidos en
-simulación: hay que medirlos de nuevo en el robot real (ver [`stair_climber_manager`](stair_climber_manager/README.md)).
+La autonomía con cámara en el robot real se lanza con `real_robot:=true` (postura de reposo del robot real: cuerpo
+plano en el suelo, cámara 3° hacia abajo; ver [la calibración de la cámara](stair_climber_bringup/tools/calibracion_camara/README.md)).
+Las velocidades de giro y de avance de la autonomía siguen medidas en simulación: hay que medirlas de nuevo en el
+robot real (ver [`stair_climber_manager`](stair_climber_manager/README.md)).
 
 ### 6. Comprobar el cubo de 25 cm (al cambiar una malla o un límite)
 

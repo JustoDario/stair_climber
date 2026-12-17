@@ -68,7 +68,7 @@ imágenes reales.
 
 ```bash
 cd ~/calleja_ws && colcon build --packages-select stair_climber_vision && source install/setup.bash
-ros2 launch stair_climber_vision vision.launch.py                     # robot real
+ros2 launch stair_climber_vision vision.launch.py real_robot:=true    # robot real (postura medida)
 ros2 launch stair_climber_vision vision.launch.py use_sim_time:=true  # con la simulación en marcha
 ros2 topic echo /vision/stairs/angle
 ros2 run rqt_image_view rqt_image_view /vision/debug_image            # para ajustar
@@ -84,8 +84,10 @@ ros2 launch stair_climber_vision vision.launch.py use_sim_time:=true
 ## Cámara y resolución
 
 - **Cámara:** Raspberry Pi Camera v1.3 (OV5647) a 640 × 480, en el modo 2×2 *binned* (campo de visión completo).
-- **Intrínsecos:** nominales del datasheet. FoV horizontal 53.5° → fx = fy = 634.8 px
-  (`stair_climber_bringup/config/camera_info/rpi_camera_v13.yaml`). Hay que sustituirlos por una calibración real.
+- **Intrínsecos:** del `/camera/camera_info`. En el robot real, calibrados el 2026-12-16 (fx 621.3, cx 330.2, cy 249.4,
+  con distorsión; `stair_climber_bringup/config/camera_info/rpi_camera_v13.yaml`, ver la
+  [calibración](../stair_climber_bringup/tools/calibracion_camara/README.md)). En Gazebo, los nominales del datasheet:
+  FoV horizontal 53.5° → fx = fy = 634.8 px, sin distorsión.
 - **Procesado:** el nodo reduce la imagen a **320 × 240** (`processing.width`) antes de procesarla, para la Pi 3B.
   Todas las pruebas de abajo están hechas a esa resolución.
 - **Pose:** la cámara está en la cara frontal de la cabeza, horizontal respecto a `base_link`. Parado, `base_link`
@@ -223,8 +225,8 @@ Todos están en [`config/vision.yaml`](config/vision.yaml), comentados. Los prin
 |---|---|---|
 | `use_tf`, `base_frame` | `true`, `base_link` | Pose de la cámara por TF |
 | `camera.xyz`, `camera.rpy` | `[0.0393, 0.0001, 0.0185]`, `[0, 0, 0]` | Respaldo sin TF: `camera_link` en `base_link` (CAD, `sensors.urdf.xacro`) |
-| `base.height`, `base.pitch` | 0.041 m, 0.219 rad | **Estimado** en Gazebo (morro abajo). Medir en el robot real. Se pueden cambiar en marcha |
-| `alt_posture.enabled` / `height` / `pitch` | `true` / 0.048 m / −0.197 rad | Segunda postura (**estimado**, morro arriba), publicada en `/vision/nose_up/...` |
+| `base.height`, `base.pitch` | 0.041 m, 0.219 rad | **Estimado** en Gazebo (morro abajo). Con `real_robot:=true`, los del robot real: 0.034 m (CAD, cuerpo plano en el suelo) y 0.052 rad (medido) ([`config/vision_robot_real.yaml`](config/vision_robot_real.yaml)). Se pueden cambiar en marcha |
+| `alt_posture.enabled` / `height` / `pitch` | `true` / 0.048 m / −0.197 rad | Segunda postura (**estimado**, morro arriba), publicada en `/vision/nose_up/...`. Robot real: la misma que `base` (hay una sola postura) |
 | `processing.width` / `every_n` / `smoothing` | 320 / 1 / 0.5 | Velocidad y filtrado |
 | `stairs.canny_low/high` | 20 / 60 | Bajos: contrahuella y huella suelen ser del mismo material |
 | `stairs.max_angle` | 1.0 rad | Mayor \|ángulo\| plausible: el robot está de cara a la escalera |

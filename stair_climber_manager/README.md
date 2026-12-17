@@ -74,7 +74,7 @@ ros2 launch stair_climber_bringup autonomy_simulation.launch.py behavior:=vision
 ros2 launch stair_climber_manager stairclimber_vision.launch.py use_sim_time:=true
 
 # En el robot real: robot.launch.py (servos + HC-SR04 + camera_ros) en marcha y luego
-ros2 launch stair_climber_manager stairclimber_vision.launch.py
+ros2 launch stair_climber_manager stairclimber_vision.launch.py real_robot:=true
 
 # Ver qué hace y qué ve
 ros2 topic echo /stairclimber_vision/state
@@ -83,7 +83,8 @@ ros2 run rqt_image_view rqt_image_view /vision/debug_image
 
 `stairclimber_vision.launch.py` lanza el nodo y `stair_vision_node`, que mide cada imagen con las dos posturas (ver
 abajo). Argumentos: `use_sim_time`, `avoid_side` (`auto` por defecto), `vision` (`false` si el nodo de visión ya está
-lanzado) y `nose_up_height` / `nose_up_pitch` (postura morro arriba, estimada en Gazebo).
+lanzado), `real_robot` (`true`: posturas medidas en el robot real, `stair_climber_vision/config/vision_robot_real.yaml`)
+y `nose_up_height` / `nose_up_pitch` (segunda postura; vacíos, la del yaml: en Gazebo, morro arriba).
 
 ### El problema de la postura (y por qué hay dos juegos de ángulos)
 
@@ -113,6 +114,13 @@ Por eso `stairclimber_vision` usa los dos juegos de ángulos (`/vision/...` y `/
 
 Esto no hace falta si el robot real tiene una sola postura de reposo: entonces basta con poner esa postura en
 `base.*`, `alt_posture.enabled: false` en la visión y `stairs_angle_nose_up_topic: ""` aquí.
+
+**Robot real (medido el 2026-12-16, [calibración de la cámara](../stair_climber_bringup/tools/calibracion_camara/README.md)):**
+una sola postura: el cuerpo plano en el suelo (tras arrancar, gatear 1-5 s y `lift_feet`); la postura morro arriba no
+aparece. `base_link` a 0.034 m (CAD) y la cámara 3.0° hacia abajo (medido). Con `real_robot:=true`, `base.*` y
+`alt_posture.*` son esa misma postura, así que las dos instancias dan el mismo ángulo. Falta probar con la escalera
+real y entonces quitar la segunda (`alt_posture.enabled: false`, `stairs_angle_nose_up_topic: ""`), que gasta un 32 %
+más de CPU.
 
 ### Qué hace
 

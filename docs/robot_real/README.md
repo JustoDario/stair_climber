@@ -207,8 +207,11 @@ ros2 topic hz /camera/image_raw
   `lib` a `LD_LIBRARY_PATH`; hay que cargarlo **también antes de `robot.launch.py`** si se lanza con la cámara.
 - `camera_ros` avisa de que no hay `format` y elige `XRGB8888` (publica `bgra8`); `cv_bridge` lo convierte a `bgr8`
   en `stair_climber_vision`, así que no hace falta cambiarlo.
-- Aviso sin resolver: el nombre de la cámara (`ov5647__base_soc_...`) no coincide con `camera_name: rpi_camera_v13`
-  del fichero de calibración. Falta comprobar que `/camera/camera_info` lleva los intrínsecos del fichero.
+- Calibración: [`stair_climber_bringup/tools/calibracion_camara`](../../stair_climber_bringup/tools/calibracion_camara/README.md)
+  (intrínsecos con un tablero en una tablet y postura de reposo del robot). Con el fichero calibrado,
+  `camera_node` publica en `/camera/camera_info` sus intrínsecos y su distorsión, sin aviso de nombre (comprobado
+  con `camera_node` y `camera_info_url` en la Pi, 2026-12-16).
+- La visión en el robot real se lanza con `real_robot:=true`: postura medida en lugar de la de Gazebo.
 - En la prueba del 2026-12-16 había un cable de servo delante del objetivo: hay que apartarlo para la visión.
 
 ## Estado (2026-12-16)
@@ -222,4 +225,6 @@ ros2 topic hz /camera/image_raw
 | Gateo con los servos reales (teleop por teclado en la Pi) | **Funciona** (probado por Justo: "va perfecta"). Mismos parámetros que en Gazebo. [Vídeos](../videos/README.md#robot-real) |
 | HC-SR04 (`hc_sr04.launch.py`) | **Funciona**: `/front_distance` a 15.0 Hz; pared a 27.6 cm medida con 0.01 cm de desviación (50 lecturas), distancia confirmada por Justo |
 | Cámara v1.3 (`robot_sensors.launch.py ultrasonic:=false`) | **Funciona**: `/camera/image_raw` 640 × 480 `bgra8` en `camera_optical_frame`, imagen correcta y derecha con `camera_orientation` 180 (por defecto). Necesita la libcamera compilada en la Pi ([abajo](#7-sensores)) |
+| Calibración de la cámara (intrínsecos) | **Hecha** (2026-12-16): RMS 0.17 px, en `config/camera_info/rpi_camera_v13.yaml`. [Guía](../../stair_climber_bringup/tools/calibracion_camara/README.md) |
+| Postura de reposo para la visión | **Medida** (2026-12-16): una sola postura, cuerpo plano en el suelo; `base_link` a 3.4 cm (CAD) y cámara 3° hacia abajo (`real_robot:=true`). Falta probar la visión con la escalera real |
 | Pulsos de 500-2500 µs para 180° | `estimado`: falta comprobarlo con el servo real |
