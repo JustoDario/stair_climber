@@ -25,19 +25,24 @@ colcon build --symlink-install --packages-select stair_climber_controllers --cma
 
 ## Evaluar
 
-Con el ordenador libre (una simulación cada vez):
+Con el ordenador libre (sin otras simulaciones):
 
 ```bash
-ros2 run stair_climber_controllers evaluar.py referencia/climb_178 subida                     # batería rapida
-ros2 run stair_climber_controllers evaluar.py justo/empuje_corto subida --bateria oficial \
+# 4 intentos a la vez y Gazebo a la máxima velocidad: la batería oficial de subida tarda 21-24 min (16 núcleos)
+ros2 run stair_climber_controllers evaluar.py referencia/climb_178 subida --velocidad 0 --paralelo 4   # batería rapida
+ros2 run stair_climber_controllers evaluar.py justo/empuje_corto subida --bateria oficial --velocidad 0 --paralelo 4 \
   --salida src/stair_climber/controllers/justo/empuje_corto/resultados/
 # Depurar: --escenario resbala --repeticiones 1 --gui
 ```
 
+`--velocidad` es el `real_time_factor` de Gazebo (1 = tiempo real, por defecto; 0 = lo más rápido posible) y
+`--paralelo` el número de intentos a la vez (por defecto 1; como mucho núcleos / 4). Cada intento debe ir a RTF ≥ 1:
+por debajo, el watchdog del KT corta los emotes y el intento sale inválido (`TORNEO.md`, sección 6).
+
 Cada intento lanza `stair_climber_bringup simulation.launch.py` (o `autonomy_simulation.launch.py`) con
 `locomotion:=false`, su propio `ROS_DOMAIN_ID` y `GZ_PARTITION`, y el launch del controller. Llama a
 `/stair_climber/start` y mide con `/world/stairs/pose/info` de Gazebo: peldaños, tiempos, caídas, roll/pitch, contacto
-con el tubo, RTF y CPU del controller. Los logs de cada intento quedan en `/tmp/torneo_*`.
+con el tubo, RTF y CPU del controller. Los logs de cada intento quedan en `/tmp/torneo_*` (con `--paralelo`, en una subcarpeta por intento).
 
 ## Lanzar el seleccionado
 

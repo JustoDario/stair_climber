@@ -12,7 +12,7 @@ ajustar por PR antes del cierre.
 
 | Fecha | Qué |
 |---|---|
-| 2026-12-17 | Calibración del robot real y del URDF. Al acabar, Justo anuncia el **commit del modelo congelado**. |
+| 2026-12-17 | Calibración del robot real y del URDF. **Modelo congelado: commit `2649e04`, hash del modelo `b939848`** (límites de los joints medidos en el robot real menos los trims, también en Gazebo). Punto de partida: la referencia saca **39.3 / 100** en la batería `oficial` (sección 6). |
 | 17 al 19-dic | Desarrollo. Cada uno evalúa sus versiones con `evaluar.py` (batería `rapida` mientras itera, `oficial` antes de entregar). |
 | **19-dic, 23:59** | **Cierre de entregas:** PR a `main` con el candidato (sección 6). |
 | 20-dic, mañana | El árbitro (Justo) repite la batería `oficial` de todos los candidatos en una sola máquina, con el mismo commit. |
@@ -188,9 +188,11 @@ Límite: 600 s de simulación.
 **Orden:** puntuación. Si hay menos de 2 puntos de diferencia, decide la fiabilidad; después, el tiempo medio por
 peldaño.
 
-**Intento inválido** (se repite, no puntúa): RTF medio < 0.5, el controller no ofrece `start` en 120 s, o Gazebo o los
-controladores no arrancan. La lección de la escalera simulada: varias simulaciones a la vez hacen fallar la subida
-incluso con código que funciona. **Evalúa con el ordenador libre: una simulación cada vez.**
+**Intento inválido** (se repite, no puntúa): RTF medio < 0.5, el KT cortó un paso por tiempo, el controller no ofrece
+`start` en 120 s, o Gazebo o los controladores no arrancan. La lección de la escalera simulada: con el ordenador
+saturado la subida falla incluso con código que funciona, porque la simulación baja de tiempo real y el watchdog del KT
+(en tiempo de pared) corta el emote. **Evalúa con el ordenador libre** y sin pasar de `--paralelo` núcleos / 4
+(sección 6).
 
 ## 6. Escenarios y baterías (`torneo/escenarios.yaml`)
 
@@ -209,17 +211,35 @@ Las perturbaciones buscan lo que separa la simulación del robot real (sim-to-re
 | `girado` | autonomía | Robot girado +10° |
 | `tubo_resbala` | autonomía | Tubo centrado y μ = 0.5 |
 
-| Batería | Qué | Duración aprox. [H] |
-|---|---|---|
-| `rapida` | subida: `nominal` + `giro_der`; autonomía: `tubo_centro`. 1 vez | 15-20 min por categoría |
-| `oficial` | Todos los escenarios de la categoría, **2 veces** | ≈ 2 h subida, ≈ 1.5 h autonomía |
+| Batería | Qué | Duración a tiempo real | Con `--velocidad 0 --paralelo 4` [V, PC de 16 núcleos] |
+|---|---|---|---|
+| `rapida` | subida: `nominal` + `giro_der`; autonomía: `tubo_centro`. 1 vez | 15-20 min por categoría | ≈ 5 min (subida) |
+| `oficial` | Todos los escenarios de la categoría, **2 veces** | ≈ 2 h subida, ≈ 1.5 h autonomía | **21-24 min** (subida) |
 
 ```bash
 # Desde la raíz del workspace, con el paquete compilado (CONTROLLERS que incluya el tuyo)
-ros2 run stair_climber_controllers evaluar.py justo/empuje_corto subida --bateria rapida
-ros2 run stair_climber_controllers evaluar.py justo/empuje_corto subida --bateria oficial \
+ros2 run stair_climber_controllers evaluar.py justo/empuje_corto subida --bateria rapida --velocidad 0 --paralelo 4
+ros2 run stair_climber_controllers evaluar.py justo/empuje_corto subida --bateria oficial --velocidad 0 --paralelo 4 \
   --salida src/stair_climber/controllers/justo/empuje_corto/resultados/
 ```
+
+**Velocidad.** No hace falta simular a tiempo real: el evaluador y los controllers van en tiempo de simulación.
+
+- `--velocidad 0` deja a Gazebo ir todo lo rápido que pueda (1.9× con una sola simulación).
+- `--paralelo N` corre N intentos a la vez, cada uno con su `ROS_DOMAIN_ID` y su `GZ_PARTITION`. Con 4 a la vez cada
+  uno va a ≈ 1.2×.
+- [V] La referencia da los mismos tiempos por peldaño a 1×, 1.2× y 1.9× (± 0.3 s).
+- **Nunca por debajo de 1×:** el watchdog del KT de lsrc cuenta en tiempo de pared y un emote es un solo paso. Con la
+  simulación más lenta que el tiempo real corta el emote a mitad de la subida. El evaluador lo detecta ("el KT cortó un
+  paso por tiempo"), da el intento por inválido y lo repite. [V] Con 4 a la vez en 16 núcleos pasó en 2 de 16 intentos,
+  mientras arrancaban otras simulaciones. Si te pasa a menudo, baja `--paralelo`. Regla práctica: `--paralelo` ≤
+  núcleos / 4, y mira el RTF de cada intento (debe ser ≥ 1).
+
+**Punto de partida (referencia `climb_178`, modelo `b939848`, 2026-12-17) [V]:** **39.3 / 100**, fiabilidad 86 %,
+2.71 peldaños de media, 118.3 s por peldaño. Sube los 3 peldaños en 12 de 14 intentos: `nominal`, `giro_izq`,
+`giro_der`, `lejos`, `par_bajo` y `lastre_50g` en 2 de 2 (≈ 1.53 / 3 puntos: 110.7 / 122.8 / 122.8 s). En `resbala`
+sube el primero y vuelca en los 2 (con roll > 20°: −0.25 más). Lo que hay que mejorar: el tiempo (> 1 min por peldaño) y la fricción baja. JSON en
+`referencia/climb_178/resultados/`.
 
 El resultado es un JSON por batería, con:
 
