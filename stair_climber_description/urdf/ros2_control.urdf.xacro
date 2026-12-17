@@ -8,6 +8,11 @@
                       calibration from servo_config (config/servos.yaml). Open loop: position state only.
   calibration_mode:=true (real only) ignores offset_rad/inverted and starts every servo at 90 deg (pi/2): the joint
   command is then the raw servo angle. Used by the servo calibration of stair_climber_bringup.
+  pulse_mode:=true (real only): the joint command is the pulse width in microseconds, clamped to 300-2700 us (hard
+  limit: nothing else can reach the servo), every servo starts at 1500 us and a command below 100 turns the output off
+  (servo limp). Used by the servo post-calibration of stair_climber_bringup.
+  A joint calibrated in config/servo_ranges.yaml (property servo_ranges, loaded by stair_climber_body.urdf.xacro) maps
+  the joint angle to the pulse with its measured straight line instead of servos.yaml (see that file).
 -->
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
   <!-- Initial joint positions in simulation: PROVISIONAL crawl pose inside the joint limits
@@ -31,26 +36,56 @@
     </joint>
   </xacro:macro>
 
-  <!-- Real servo: channel, board, pulses and calibration from the servo_config YAML -->
-  <xacro:macro name="real_servo_joint" params="name initial cfg calibration_mode">
+  <!-- Pulse limits of pulse_mode (servo post-calibration), in microseconds -->
+  <xacro:property name="pulse_mode_min_us" value="300"/>
+  <xacro:property name="pulse_mode_max_us" value="2700"/>
+
+  <!-- Real servo: channel, board, pulses and calibration from the servo_config YAML, or the measured line of
+       servo_ranges when the joint is calibrated there. lsrc_hardware: a = q + offset (inverted: range - a), clamped to
+       [0, range]; pulse = min + a / range * (max - min). -->
+  <xacro:macro name="real_servo_joint" params="name initial cfg calibration_mode pulse_mode">
     <xacro:property name="sv" value="${cfg['servos'][name]}"/>
+    <xacro:property name="r" value="${servo_ranges.get(name, dict(calibrated=False))}"/>
     <joint name="${name}">
       <command_interface name="position"/>
       <state_interface name="position">
-        <param name="initial_value">${pi/2 if calibration_mode else initial}</param>
+        <param name="initial_value">${1500.0 if pulse_mode else (pi/2 if calibration_mode else initial)}</param>
       </state_interface>
       <param name="channel">${sv['channel']}</param>
       <param name="board_address">${sv['board_address']}</param>
-      <param name="min_pulse_us">${sv['min_pulse_us']}</param>
-      <param name="max_pulse_us">${sv['max_pulse_us']}</param>
-      <param name="range_rad">${sv['range_rad']}</param>
-      <param name="offset_rad">${0.0 if calibration_mode else sv['offset_rad']}</param>
-      <param name="inverted">${'false' if calibration_mode else str(sv['inverted']).lower()}</param>
+      <xacro:if value="${pulse_mode}">
+        <!-- command = pulse in us: a = cmd - min in [0, max - min] -> pulse = cmd, clamped -->
+        <param name="min_pulse_us">${pulse_mode_min_us}</param>
+        <param name="max_pulse_us">${pulse_mode_max_us}</param>
+        <param name="range_rad">${pulse_mode_max_us - pulse_mode_min_us}</param>
+        <param name="offset_rad">${-pulse_mode_min_us}</param>
+        <param name="inverted">false</param>
+      </xacro:if>
+      <xacro:if value="${not pulse_mode and r['calibrated'] and not calibration_mode}">
+        <!-- medido: servo post-calibration. lo/hi = joint ends, p_lo/p_hi = their pulses -->
+        <xacro:property name="lo_is_a" value="${r['angle_a_rad'] &lt;= r['angle_b_rad']}"/>
+        <xacro:property name="lo" value="${r['angle_a_rad'] if lo_is_a else r['angle_b_rad']}"/>
+        <xacro:property name="hi" value="${r['angle_b_rad'] if lo_is_a else r['angle_a_rad']}"/>
+        <xacro:property name="p_lo" value="${r['pulse_a_us'] if lo_is_a else r['pulse_b_us']}"/>
+        <xacro:property name="p_hi" value="${r['pulse_b_us'] if lo_is_a else r['pulse_a_us']}"/>
+        <param name="min_pulse_us">${min(p_lo, p_hi)}</param>
+        <param name="max_pulse_us">${max(p_lo, p_hi)}</param>
+        <param name="range_rad">${hi - lo}</param>
+        <param name="offset_rad">${r['trim_rad'] - lo}</param>
+        <param name="inverted">${'false' if p_hi &gt; p_lo else 'true'}</param>
+      </xacro:if>
+      <xacro:if value="${not pulse_mode and not (r['calibrated'] and not calibration_mode)}">
+        <param name="min_pulse_us">${sv['min_pulse_us']}</param>
+        <param name="max_pulse_us">${sv['max_pulse_us']}</param>
+        <param name="range_rad">${sv['range_rad']}</param>
+        <param name="offset_rad">${0.0 if calibration_mode else sv['offset_rad']}</param>
+        <param name="inverted">${'false' if calibration_mode else str(sv['inverted']).lower()}</param>
+      </xacro:if>
     </joint>
   </xacro:macro>
 
   <xacro:macro name="stair_climber_ros2_control"
-               params="config_controllers hardware:=gazebo servo_config:='' calibration_mode:=false dry_run:=false">
+               params="config_controllers hardware:=gazebo servo_config:='' calibration_mode:=false pulse_mode:=false dry_run:=false">
     <xacro:if value="${hardware == 'gazebo'}">
       <ros2_control name="stair_climber_system" type="system">
         <hardware>
@@ -74,19 +109,21 @@
     <xacro:if value="${hardware == 'real'}">
       <xacro:property name="cfg" value="${xacro.load_yaml(servo_config)}"/>
       <xacro:property name="cal" value="${str(calibration_mode).lower() == 'true'}"/>
+      <xacro:property name="pm" value="${str(pulse_mode).lower() == 'true'}"/>
       <ros2_control name="stair_climber_system" type="system">
         <hardware>
           <plugin>lsrc_hardware/Pca9685SystemHardware</plugin>
           <param name="i2c_device">${cfg['i2c_device']}</param>
           <param name="pwm_frequency_hz">${cfg['pwm_frequency_hz']}</param>
           <param name="dry_run">${str(dry_run).lower()}</param>
+          <xacro:if value="${pm}"><param name="release_below">100</param></xacro:if>
         </hardware>
-        <xacro:real_servo_joint name="left_hip_joint" initial="${crawl_hip}" cfg="${cfg}" calibration_mode="${cal}"/>
-        <xacro:real_servo_joint name="left_femur_joint" initial="${crawl_left_femur}" cfg="${cfg}" calibration_mode="${cal}"/>
-        <xacro:real_servo_joint name="left_tibia_joint" initial="${crawl_left_tibia}" cfg="${cfg}" calibration_mode="${cal}"/>
-        <xacro:real_servo_joint name="right_hip_joint" initial="${crawl_hip}" cfg="${cfg}" calibration_mode="${cal}"/>
-        <xacro:real_servo_joint name="right_femur_joint" initial="${crawl_right_femur}" cfg="${cfg}" calibration_mode="${cal}"/>
-        <xacro:real_servo_joint name="right_tibia_joint" initial="${crawl_right_tibia}" cfg="${cfg}" calibration_mode="${cal}"/>
+        <xacro:real_servo_joint name="left_hip_joint" initial="${crawl_hip}" cfg="${cfg}" calibration_mode="${cal}" pulse_mode="${pm}"/>
+        <xacro:real_servo_joint name="left_femur_joint" initial="${crawl_left_femur}" cfg="${cfg}" calibration_mode="${cal}" pulse_mode="${pm}"/>
+        <xacro:real_servo_joint name="left_tibia_joint" initial="${crawl_left_tibia}" cfg="${cfg}" calibration_mode="${cal}" pulse_mode="${pm}"/>
+        <xacro:real_servo_joint name="right_hip_joint" initial="${crawl_hip}" cfg="${cfg}" calibration_mode="${cal}" pulse_mode="${pm}"/>
+        <xacro:real_servo_joint name="right_femur_joint" initial="${crawl_right_femur}" cfg="${cfg}" calibration_mode="${cal}" pulse_mode="${pm}"/>
+        <xacro:real_servo_joint name="right_tibia_joint" initial="${crawl_right_tibia}" cfg="${cfg}" calibration_mode="${cal}" pulse_mode="${pm}"/>
       </ros2_control>
     </xacro:if>
   </xacro:macro>

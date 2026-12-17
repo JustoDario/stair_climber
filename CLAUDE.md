@@ -363,6 +363,14 @@ simulación; si no da, hay que cambiar el diseño (casters empotrados o piernas 
   **Antes de ejecutar nada en la Pi (agentes incluidos):** `ssh root@calleja calleja status` y respetar
   `/root/CLAUDE.md` (fuente: `stair_climber_bringup/robot/reglas_pi.md`). Compilar solo con `calleja build`; robot,
   compilación y calibración de servos se excluyen entre sí. Cada SSH avisa si la Pi está ocupada.
+- **Post-calibración de servos (2026-12-17) [V en sim con robot falso, sin probar en el robot real]:** la pierna
+  derecha no baja tanto como la izquierda y los servos no hacen 180° con 500-2500 µs (Justo). Fase 1: topes reales
+  servo a servo (pulsos sin clamp hasta 300-2700 µs) y gemelo de RViz ajustado a mano → recta pulso-ángulo y límites del
+  URDF (también en sim) en `stair_climber_description/config/servo_ranges.yaml`. Fase 2: los dos pies al mismo xyz (IK,
+  posturas sobre la mesa) y trim por servo. `calleja calib` en la Pi + `servo_post_calibration.launch.py robot:=false`
+  en el portátil; `fake:=true` para probar sin robot. Nuevo `release_below` en `lsrc_hardware` (**hay que compilarlo en
+  la Pi antes de `calleja calib`**: sin él, SOLTAR mandaría 300 µs). Tras calibrar: repetir `climb_178` y el gateo en
+  Gazebo con los límites nuevos.
 - **Velocidad regulable + gait tuner (2026-12-17) [V en sim, sin probar en el robot real]:** en el suelo del laboratorio
   los pies resbalan y el gateo es lento. Más `cmd_vel` = más frecuencia del gait (`speed.*`, factor 0.5-2.5, máx. 2 Hz,
   rampa; límites estimados) y el KT frena los pasos que pasarían del 90 % de la velocidad del servo. Calibración en

@@ -1,0 +1,25 @@
+# Measured range of every servo on the real robot ("post-calibration", stair_climber_bringup
+# servo_post_calibration.launch.py). Written by the servo_post_calibration GUI; do not edit by hand unless you know
+# what you are changing.
+#
+# For each joint, the two mechanical ends found on the robot:
+#   pulse_a_us / angle_a_rad   pulse of the safe end reached with LOW pulses, and the URDF joint angle that matches it
+#   pulse_b_us / angle_b_rad   the same with HIGH pulses
+#   center_rad                 joint angle that matches 1500 us (check of linearity; not used by the model)
+#   trim_rad                   fine correction of the second phase (both feet at the same xyz): the servo moves as if
+#                              the command were q + trim_rad
+#
+# When calibrated is true for a joint (read by the xacro):
+#   - the URDF joint limits (simulation and real robot) are [min(angle_a, angle_b), max(angle_a, angle_b)] - trim_rad;
+#   - on the real robot, the pulse is the straight line through (angle_a, pulse_a) and (angle_b, pulse_b), evaluated at
+#     q + trim_rad. min/max_pulse_us, range_rad, offset_rad and inverted of servos.yaml are not used for that joint
+#     (servos.yaml still gives channel and board).
+# When it is false, the joint keeps the limits of the URDF and the mapping of servos.yaml.
+calibration_date: ''
+joints:
+  left_hip_joint: {calibrated: false, pulse_a_us: 0, angle_a_rad: 0.0, pulse_b_us: 0, angle_b_rad: 0.0, center_rad: 0.0, trim_rad: 0.0}
+  left_femur_joint: {calibrated: false, pulse_a_us: 0, angle_a_rad: 0.0, pulse_b_us: 0, angle_b_rad: 0.0, center_rad: 0.0, trim_rad: 0.0}
+  left_tibia_joint: {calibrated: false, pulse_a_us: 0, angle_a_rad: 0.0, pulse_b_us: 0, angle_b_rad: 0.0, center_rad: 0.0, trim_rad: 0.0}
+  right_hip_joint: {calibrated: false, pulse_a_us: 0, angle_a_rad: 0.0, pulse_b_us: 0, angle_b_rad: 0.0, center_rad: 0.0, trim_rad: 0.0}
+  right_femur_joint: {calibrated: false, pulse_a_us: 0, angle_a_rad: 0.0, pulse_b_us: 0, angle_b_rad: 0.0, center_rad: 0.0, trim_rad: 0.0}
+  right_tibia_joint: {calibrated: false, pulse_a_us: 0, angle_a_rad: 0.0, pulse_b_us: 0, angle_b_rad: 0.0, center_rad: 0.0, trim_rad: 0.0}
