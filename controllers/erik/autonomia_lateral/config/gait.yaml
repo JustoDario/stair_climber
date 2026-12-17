@@ -1,0 +1,9 @@
+# Gait de erik/autonomia_lateral (gait_file de lsrc_movement.launch.py; solo movement.*, movements_enabled).
+# Igual que stair_climber_locomotion.yaml + desplazamiento lateral (side_left/side_right) para rodear el tubo sin
+# girar. Parámetros laterales: estimado, ajustados en Gazebo (ver README).
+/**:
+  ros__parameters:
+    movements_enabled: [forward, backward, spin_left, spin_right, side_left, side_right]
+    movement:
+      side_left: {duty_factor: 0.4, frequency_hz: 0.7, step_length_mm: 30.0, step_height_mm: 27.0}
+      side_right: {duty_factor: 0.4, frequency_hz: 0.7, step_length_mm: 30.0, step_height_mm: 27.0}
