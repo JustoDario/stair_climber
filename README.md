@@ -83,6 +83,7 @@ Resultados y cómo regenerarlos: [`docs/envolvente/`](docs/envolvente/README.md)
 | [`stair_climber_locomotion/`](stair_climber_locomotion/README.md) | Paquete ROS 2: gateo con `legged_servo_robot_control` (configuración, emotes e IK de la pierna) | v0.1 |
 | [`stair_climber_sim_sensors/`](stair_climber_sim_sensors/README.md) | Paquete ROS 2: sensores simulados con los mismos topics que los drivers reales (HC-SR04 → `/front_distance`) | v0.1 |
 | [`stair_climber_sensors/`](stair_climber_sensors/README.md) | Paquete ROS 2: sensores en la Raspberry (HC-SR04 → `/front_distance`, `sensor_msgs/Range`) | v0.1 |
+| [`controllers/`](controllers/README.md) | Paquete ROS 2 `stair_climber_controllers`: **torneo de controllers** de la escalera (una carpeta por integrante, evaluador común, selección del ganador). Reglas en [`controllers/TORNEO.md`](controllers/TORNEO.md) y resumen en [`docs/torneo/torneo_controllers.pdf`](docs/torneo/torneo_controllers.pdf) | v0.1 |
 | [`stair_climber_manager/`](stair_climber_manager/README.md) | Paquete ROS 2: comportamiento de alto nivel (esquivar el obstáculo, encontrar la contrahuella y subir): `stairclimber_vision` (sonar + cámara) y `stairclimber_simple` (solo sonar) | v0.2 |
 | [`stair_climber_vision/`](stair_climber_vision/README.md) | Paquete ROS 2: visión con OpenCV (tarea 6). Publica el ángulo respecto a la perpendicular de la escalera (`/vision/stairs/angle`) y el rumbo del obstáculo (`/vision/obstacle/angle`) | v0.1 |
 | `thirdparty.repos` | Dependencias que se compilan desde el código fuente: `legged_servo_robot_control` (gateo y hardware interface de los servos) y `camera_ros` (driver de la cámara) | — |
@@ -405,6 +406,10 @@ sobresale y el % de fotogramas dentro. Modos y resultados actuales en
 [`docs/envolvente/`](docs/envolvente/README.md).
 
 ## Cómo contribuir
+
+**Torneo de controllers (17 al 20-dic-2026):** cada integrante desarrolla su controller de subida o de autonomía en
+`controllers/<persona>/` y se evalúa con `controllers/torneo/evaluar.py`. Reglas, contrato, métricas y calendario en
+[`controllers/TORNEO.md`](controllers/TORNEO.md). Entregas hasta el **19-dic, 23:59**.
 
 Lee [CONTRIBUTING.md](CONTRIBUTING.md) antes de tu primer PR: flujo de ramas, documentación
 obligatoria en los README, uso de agentes de IA y la CI que se ejecuta en cada PR.

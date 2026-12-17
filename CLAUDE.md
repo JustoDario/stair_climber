@@ -378,6 +378,13 @@ simulación; si no da, hay que cambiar el diseño (casters empotrados o piernas 
   portátil (`gait_tuner_gui.launch.py robot_ip:=`); guarda en `config/stair_climber_gait_real.yaml`, que solo carga
   el robot real. Ese fichero es ahora una copia del gait de simulación. En Gazebo, más de 1.4 Hz apenas acelera.
   Falta: compilar en la Pi (lsrc nuevo) y calibrar con el robot.
+- **Torneo de controllers (decidido por Justo, 2026-12-17):** con el URDF calibrado, cada integrante (Erik, Justo,
+  Juan, Rosi) desarrolla con su agente sus versiones del controller en `controllers/<persona>/<controller>/`, dentro
+  del paquete `stair_climber_controllers` (no se crean paquetes; solo nodos, emotes, gaits y launch). Dos categorías:
+  `subida` (prueba 1) y `autonomia` (prueba 2 + 1). Se evalúan con `controllers/torneo/evaluar.py`, igual para todos.
+  Entregas hasta el 19-dic, 23:59. Los 2 mejores de cada categoría se prueban el 20-dic en la escalera real, y decide
+  el real. Solo se compila lo de `controllers/seleccion.txt` (variable `CONTROLLERS`). **Agentes: leer
+  `controllers/TORNEO.md` antes de tocar nada del torneo, y trabajar solo en la carpeta de su persona.**
 - **Pendiente tras la cabeza nueva:** alineación desde la izquierda (o que la cuadre la autonomía), ≤ 1 min por
   peldaño, regenerar el PDF de contexto con el hardware nuevo.
 
