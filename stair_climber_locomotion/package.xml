@@ -9,12 +9,19 @@
 
   <buildtool_depend>ament_cmake</buildtool_depend>
 
+  <depend>lsrc_interfaces</depend>
   <depend>lsrc_mov_control</depend>
   <depend>pluginlib</depend>
   <depend>rclcpp</depend>
+  <depend>std_msgs</depend>
+  <depend>std_srvs</depend>
+  <depend>urdf</depend>
 
   <exec_depend>launch_ros</exec_depend>
   <exec_depend>teleop_twist_keyboard</exec_depend>
+
+  <test_depend>ament_cmake_gtest</test_depend>
+  <test_depend>yaml-cpp</test_depend>
   <!-- launch/gait_tuner_gui.launch.py also needs lsrc_gait_tuner_gui, only on the laptop: it is not a dependency
        so that the Raspberry Pi (no Qt GUI) can build this package. -->
 

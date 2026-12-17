@@ -1,0 +1,60 @@
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+  - Class: rviz_common/Views
+    Name: Views
+Visualization Manager:
+  Class: ""
+  Displays:
+    - Class: rviz_default_plugins/Grid
+      Name: Grid
+      Enabled: true
+      Cell Size: 0.05
+      Plane Cell Count: 16
+      Reference Frame: <Fixed Frame>
+      Value: true
+    - Class: rviz_default_plugins/RobotModel
+      Name: Gemelo (vista previa de la fase)
+      Enabled: true
+      Description Source: Topic
+      Description Topic:
+        Value: /twin/robot_description
+      TF Prefix: twin
+      Alpha: 1
+      Visual Enabled: true
+      Collision Enabled: false
+      Value: true
+    - Class: rviz_default_plugins/RobotModel
+      Name: Robot (lo que se le manda)
+      Enabled: true
+      Description Source: Topic
+      Description Topic:
+        Value: /robot_description
+      TF Prefix: ""
+      Alpha: 0.35
+      Visual Enabled: true
+      Collision Enabled: false
+      Value: true
+  Global Options:
+    Background Color: 230; 230; 230
+    Fixed Frame: twin/base_link
+    Frame Rate: 30
+  Name: root
+  Value: true
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Distance: 0.8
+      Focal Point:
+        X: -0.05
+        Y: 0
+        Z: -0.05
+      Pitch: 0.2
+      Yaw: 4.2
+      Name: Current View
+      Target Frame: <Fixed Frame>
+      Value: Orbit (rviz)
+    Saved: ~
+Window Geometry:
+  Height: 760
+  Width: 1000

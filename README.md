@@ -86,7 +86,8 @@ Resultados y cómo regenerarlos: [`docs/envolvente/`](docs/envolvente/README.md)
 |---------|-------------|--------|
 | [`stair_climber_description/`](stair_climber_description/README.md) | Paquete ROS 2: xacro, meshes, `ros2_control` y visualización en RViz | v0.1 |
 | [`stair_climber_bringup/`](stair_climber_bringup/README.md) | Paquete ROS 2: simulación en Gazebo (mundo con escalera, controladores), launch del robot real (servos por PCA9685, sensores) y GUI de calibración de los servos | v0.1 |
-| [`stair_climber_locomotion/`](stair_climber_locomotion/README.md) | Paquete ROS 2: gateo con `legged_servo_robot_control` (configuración, emotes e IK de la pierna) | v0.1 |
+| [`stair_climber_locomotion/`](stair_climber_locomotion/README.md) | Paquete ROS 2: gateo con `legged_servo_robot_control` (configuración, emotes e IK de la pierna) y calibrador de la subida fase a fase (`climb_tuner`, `calleja climb`) | v0.1 |
+| [`stair_climber_climb_tuner_gui/`](stair_climber_climb_tuner_gui/README.md) | Paquete ROS 2, solo portátil: GUI Qt del calibrador de la subida con gemelo digital en RViz | v0.1 |
 | [`stair_climber_sim_sensors/`](stair_climber_sim_sensors/README.md) | Paquete ROS 2: sensores simulados con los mismos topics que los drivers reales (HC-SR04 → `/front_distance`) | v0.1 |
 | [`stair_climber_sensors/`](stair_climber_sensors/README.md) | Paquete ROS 2: sensores en la Raspberry (HC-SR04 → `/front_distance`, `sensor_msgs/Range`) | v0.1 |
 | [`controllers/`](controllers/README.md) | Paquete ROS 2 `stair_climber_controllers`: **torneo de controllers** de la escalera (una carpeta por integrante, evaluador común, selección del ganador). Reglas en [`controllers/TORNEO.md`](controllers/TORNEO.md) y resumen en [`docs/torneo/torneo_controllers.pdf`](docs/torneo/torneo_controllers.pdf) | v0.1 |
@@ -307,6 +308,9 @@ Para la escalera de prueba de 150 mm: `x:=0.30 y:=2.0` en el launch y `climb_150
   ruedan por la contrahuella y no siempre lo cuadran). Si acercas el robot con el teclado, déjalo recto.
 - Mientras se ejecuta un emote, el teclado no tiene efecto.
 - Fases, resultados y limitaciones: README de [`stair_climber_locomotion`](stair_climber_locomotion/README.md).
+- **Robot real:** `climb_178` no sube en el robot real (2026-12-17). La subida se ajusta fase a fase con el calibrador
+  (`calleja climb` + [`stair_climber_climb_tuner_gui`](stair_climber_climb_tuner_gui/README.md)) y queda en el emote
+  `climb_178_real`.
 
 ### 4. Autonomía: esquivar el obstáculo y subir
 

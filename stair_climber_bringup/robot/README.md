@@ -24,6 +24,8 @@ calleja check                      # controladores activos, /front_distance y /c
 calleja teleop                     # teclado (i, ',', j, l, k; q/z más o menos velocidad); solo uno a la vez
 calleja tune                       # modo calibración del gait (gait_tuner en vez del gateo, sin sensores);
                                    # la GUI va en el portátil: README de stair_climber_locomotion
+calleja climb                      # calibrar la subida fase a fase (climb_tuner en vez del gateo, sin sensores);
+                                   # la GUI va en el portátil: README de stair_climber_climb_tuner_gui
 calleja calib                      # post-calibración de servos: comandos en µs (pulse_mode), sin gateo ni sensores;
                                    # la GUI va en el portátil
 calleja emote climb_178            # manda un emote y espera a que acabe; solo uno a la vez

@@ -14,20 +14,20 @@ calleja busy       # resumen de lo que ocupa la Pi ("la Pi está libre" si nada)
 
 Cada `ssh root@calleja ...` imprime por stderr `=== calleja: la Pi está OCUPADA ===` con lo que hay en marcha.
 **Si lo ves, no lances nada que choque con eso**: espera, o pregunta a la persona que lo lanzó (sale en el aviso).
-Para que se sepa quién eres: `export CALLEJA_WHO="<nombre> (<tarea>)"` antes de `calleja start|tune|build`.
+Para que se sepa quién eres: `export CALLEJA_WHO="<nombre> (<tarea>)"` antes de `calleja start|tune|climb|build`.
 
 ## 2. Qué se puede hacer a la vez
 
 | En marcha | Se puede | NO se puede |
 |---|---|---|
-| Robot (`calleja start` / `calleja tune`) | `calleja teleop`, `emote`, `bag`, `check`, leer topics | compilar, calibrar servos, otro `ros2 launch`, otro robot |
+| Robot (`calleja start` / `tune` / `climb`) | `calleja teleop`, `emote`, `bag`, `check`, leer topics | compilar, calibrar servos, otro `ros2 launch`, otro robot |
 | Compilación (`calleja build`) | leer ficheros, `git`, editar | arrancar el robot, calibrar, otra compilación |
 | Calibración de servos (`servo_calibration`) | leer ficheros | arrancar el robot, compilar, otra calibración |
 | Nada | lo que sea, por las órdenes de abajo | |
 
 ## 3. Cómo se hace cada cosa
 
-- **Robot:** solo `calleja start [args]`, `calleja tune`, `calleja stop` (servicio de systemd: una instancia). Nunca
+- **Robot:** solo `calleja start [args]`, `calleja tune`, `calleja climb`, `calleja stop` (servicio de systemd: una instancia). Nunca
   `ros2 launch stair_climber_bringup robot.launch.py` a mano.
 - **Compilar:** solo `calleja build <paquete>...` (o `all`). Va en segundo plano, una cada vez, con prioridad baja y
   `MAKEFLAGS=-j2`. Progreso: `calleja build log -f`. Nunca `colcon build` a mano. `lsrc_mov_control` tarda ≈ 20 min.
