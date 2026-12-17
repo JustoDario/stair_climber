@@ -1,0 +1,270 @@
+#!/bin/bash
+# calleja: único punto de arranque y parada del robot real (Raspberry Pi). Lo instala install.sh.
+#
+#   calleja start [args]    arranca robot.launch.py como servicio (calleja-robot) y espera a que esté listo.
+#                           args = los del launch, p. ej. sensors:=false, camera:=false, dry_run:=true
+#   calleja stop            para el robot y la grabación, y mata cualquier proceso del robot que quede suelto
+#   calleja restart [args]  stop + start
+#   calleja status          estado del servicio, procesos del robot (y si hay duplicados) y tensión de la Pi
+#   calleja check           controladores activos, sensores publicando y nodos duplicados en la red
+#   calleja logs [-f]       log del robot (journalctl)
+#   calleja teleop          teclado (solo uno a la vez)
+#   calleja emote <nombre>  manda un emote (p. ej. climb_178) y espera a que acabe (solo uno a la vez)
+#   calleja bag start [nombre] | bag stop   rosbag de todo menos las imágenes en bruto, con prioridad baja
+#
+# Por qué (informe de la escalera, 2026-12-16): dos stacks de ros2_control a la vez sobre la misma PCA9685, el
+# HC-SR04 muerto al parar el duplicado, la cámara colgada por cargar la libcamera de apt y la Pi saturada por grabar
+# la imagen en bruto. Aquí el robot solo se lanza a través de systemd (una instancia, sin huérfanos al pararlo, sigue
+# vivo si se cae el SSH) y, antes de lanzar, se comprueba que no hay otro proceso del robot vivo y qué libcamera se
+# va a cargar.
+set -u
+
+LIB=$(dirname "$(readlink -f "$0")")
+UNIT=calleja-robot
+BAG_UNIT=calleja-bag
+RUN=/run/calleja
+ARGS_FILE=$RUN/robot.args
+[ -r /etc/calleja.env ] && . /etc/calleja.env
+CALLEJA_WS=${CALLEJA_WS:-/root/calleja_ws}
+LIBCAMERA_WS=${LIBCAMERA_WS:-/root/libcamera_ws}
+BAG_DIR=${CALLEJA_BAG_DIR:-/root/bags}
+
+# Procesos del robot que solo pueden existir una vez (nombre del ejecutable o del script de Python).
+UNIQUE="ros2_control_node robot_state_publisher camera_node hc_sr04_node hc_sr04_probe front_distance_monitor
+kinematic_translator foot_trajectory_generator servo_calibration spawner stairclimber_simple stairclimber_vision
+stair_vision_node"
+
+die() { echo "calleja: $*" >&2; exit 1; }
+say() { echo "calleja: $*"; }
+
+load_env() { set +u; source "$LIB/calleja_env.sh"; set -u; }
+
+lock() {  # lock <nombre>: sale si otro proceso tiene el mismo lock (se libera solo al terminar)
+  mkdir -p "$RUN"
+  exec 9>"$RUN/$1.lock"
+  flock -n 9 || die "ya hay otro '$1' en marcha (lock $RUN/$1.lock)"
+}
+
+# "pid servicio nombre" de cada proceso del robot vivo; servicio = la unidad de systemd o "-" si va suelto.
+robot_procs() {
+  local p argv a0 a1 name n unit
+  for p in /proc/[0-9]*; do
+    mapfile -d '' -t argv 2>/dev/null < "$p/cmdline" || continue
+    [ ${#argv[@]} -gt 0 ] || continue
+    a0=${argv[0]##*/}; a1=${argv[1]:-}; a1=${a1##*/}
+    name=
+    if [ "$a1" = ros2 ] && [ "${argv[2]:-}" = launch ]; then
+      name="ros2_launch:${argv[3]:-?}"
+    else
+      for n in $UNIQUE; do
+        if [ "$a0" = "$n" ] || [ "$a1" = "$n" ]; then name=$n; break; fi
+      done
+    fi
+    [ -n "$name" ] || continue
+    unit=$(grep -o 'calleja-[a-z]*\.service' "$p/cgroup" 2>/dev/null | head -1)
+    echo "${p#/proc/} ${unit:--} $name"
+  done
+}
+
+stray_procs() { robot_procs | awk '$2 == "-"'; }
+
+has_arg() { [[ " $ARGS " == *" $1 "* ]]; }   # has_arg sensors:=false
+camera_on() { ! has_arg sensors:=false && ! has_arg camera:=false; }
+
+check_libcamera() {  # la cámara tiene que cargar la libcamera compilada en la Pi, no la de apt
+  local comp lib
+  comp=$(for d in ${AMENT_PREFIX_PATH//:/ }; do ls "$d/lib/libcamera_component.so" 2>/dev/null; done | head -1)
+  [ -n "$comp" ] || { echo "no encuentro camera_ros (libcamera_component.so)"; return 1; }
+  lib=$(ldd "$comp" 2>/dev/null | awk '$1 ~ /^libcamera\.so/ {print $3; exit}')
+  case "$lib" in
+    "$LIBCAMERA_WS"/*) return 0 ;;
+    *) echo "la cámara cargaría '$lib' en vez de la de $LIBCAMERA_WS (orden del entorno)"; return 1 ;;
+  esac
+}
+
+preflight() {
+  local err=0 s
+  [ "$(id -u)" -eq 0 ] || die "hay que ser root (ssh root@calleja)"
+  s=$(stray_procs)
+  if [ -n "$s" ]; then
+    echo "calleja: hay procesos del robot vivos fuera del servicio (¿otro lanzamiento a mano?):" >&2
+    echo "$s" | sed 's/^/    /' >&2
+    echo "calleja: páralos con 'calleja stop'" >&2
+    err=1
+  fi
+  [ -r "$CALLEJA_WS/install/setup.bash" ] || { echo "calleja: no existe $CALLEJA_WS/install" >&2; err=1; }
+  if ! has_arg dry_run:=true && [ ! -e /dev/i2c-1 ]; then echo "calleja: no existe /dev/i2c-1" >&2; err=1; fi
+  if camera_on; then
+    s=$(check_libcamera) || { echo "calleja: $s" >&2; err=1; }
+  fi
+  if command -v vcgencmd >/dev/null; then
+    s=$(vcgencmd get_throttled 2>/dev/null)
+    [ "$s" = "throttled=0x0" ] || say "aviso: $s (subtensión o throttling en la Pi)"
+  fi
+  return $err
+}
+
+controllers_ready() {  # 0 si joint_state_broadcaster y el controlador de las piernas están activos
+  local out
+  out=$(timeout 30 ros2 control list_controllers 2>/dev/null) || return 1
+  echo "$out" | grep -q 'joint_state_broadcaster.* active' && echo "$out" | grep -q 'legs_[a-z_]*controller.* active'
+}
+
+topic_ok() {  # topic_ok <topic> <campo>: un mensaje en ≤ 30 s (la CLI de ROS ya tarda ≈ 11 s en la Pi 3B)
+  timeout 30 ros2 topic echo --once --field "$2" "$1" >/dev/null 2>&1
+}
+
+cmd_check() {
+  local bad=0 d
+  systemctl is-active -q $UNIT || die "el robot no está en marcha"
+  ARGS=$(cat "$ARGS_FILE" 2>/dev/null || true)
+  load_env
+  if controllers_ready; then say "controladores activos: OK"; else say "controladores: NO activos"; bad=1; fi
+  # Las tres comprobaciones a la vez (cada llamada a la CLI de ROS tarda ≈ 11 s en la Pi).
+  local us=0 cam=0 pu pc
+  if ! has_arg sensors:=false && ! has_arg ultrasonic:=false; then us=1; topic_ok /front_distance range & pu=$!; fi
+  if camera_on; then cam=1; topic_ok /camera/camera_info width & pc=$!; fi
+  d=$(timeout 30 ros2 node list --no-daemon --spin-time 3 2>/dev/null | sort | uniq -d)
+  if [ $us = 1 ]; then
+    if wait $pu; then say "/front_distance: OK"; else say "/front_distance: SIN DATOS"; bad=1; fi
+  fi
+  if [ $cam = 1 ]; then
+    if wait $pc; then say "/camera: OK"; else say "/camera: SIN DATOS"; bad=1; fi
+  fi
+  if [ -n "$d" ]; then say "NODOS DUPLICADOS en la red (¿otro robot o el portátil?): $(echo $d)"; bad=1; fi
+  return $bad
+}
+
+cmd_start() {
+  lock cli
+  ARGS="$*"
+  if systemctl is-active -q $UNIT; then
+    local cur; cur=$(cat "$ARGS_FILE" 2>/dev/null || true)
+    if [ "$cur" = "$ARGS" ]; then say "el robot ya está en marcha (args: '${cur}'); no lanzo otro"; exit 0; fi
+    die "el robot ya está en marcha con otros argumentos ('${cur}'). Usa: calleja restart $ARGS"
+  fi
+  load_env
+  preflight || die "no arranco"
+  echo "$ARGS" > "$ARGS_FILE"
+  systemctl reset-failed $UNIT 2>/dev/null
+  systemctl start $UNIT || die "systemctl start ha fallado"
+  say "arrancando robot.launch.py $ARGS (log: calleja logs -f)"
+  local t=0
+  until controllers_ready; do
+    if ! systemctl is-active -q $UNIT; then
+      journalctl -u $UNIT -n 30 --no-pager -o cat
+      die "el robot se ha parado al arrancar (arriba, el final del log)"
+    fi
+    t=$((t + 5)); [ $t -lt 180 ] || die "los controladores no se activan tras 180 s (calleja logs)"
+    sleep 5
+  done
+  say "listo: controladores activos"
+  sleep 2
+  cmd_check || say "aviso: el robot está en marcha, pero falla alguna comprobación (arriba)"
+}
+
+kill_strays() {
+  local pids
+  pids=$(stray_procs | awk '{print $1}')
+  [ -n "$pids" ] || return 0
+  say "parando procesos del robot sueltos: $(stray_procs | awk '{print $1 "(" $3 ")"}' | tr '\n' ' ')"
+  kill -INT $pids 2>/dev/null
+  for _ in $(seq 10); do [ -z "$(stray_procs)" ] && return 0; sleep 1; done
+  pids=$(stray_procs | awk '{print $1}')
+  [ -n "$pids" ] && kill -KILL $pids 2>/dev/null
+  sleep 1
+}
+
+cmd_stop() {
+  lock cli
+  systemctl is-active -q $BAG_UNIT && { say "parando la grabación"; systemctl stop $BAG_UNIT; }
+  if systemctl is-active -q $UNIT; then say "parando el robot"; systemctl stop $UNIT; fi
+  kill_strays
+  local left; left=$(robot_procs)
+  [ -z "$left" ] || { echo "$left" >&2; die "quedan procesos del robot vivos (arriba)"; }
+  say "parado: ningún proceso del robot vivo"
+}
+
+cmd_status() {
+  local procs dup
+  printf 'robot:  %s' "$(systemctl is-active $UNIT)"
+  systemctl is-active -q $UNIT && printf ' (args: %s, desde %s)' "$(cat "$ARGS_FILE" 2>/dev/null)" \
+    "$(systemctl show -p ActiveEnterTimestamp --value $UNIT)"
+  printf '\nbag:    %s\n' "$(systemctl is-active $BAG_UNIT)"
+  procs=$(robot_procs)
+  if [ -n "$procs" ]; then echo "procesos del robot (pid servicio nombre):"; echo "$procs" | sed 's/^/    /'; fi
+  [ -n "$(stray_procs)" ] && echo "AVISO: hay procesos del robot fuera del servicio: 'calleja stop' los para"
+  dup=$(echo "$procs" | awk 'NF {print $3}' | grep -v '^spawner$' | sort | uniq -d)
+  [ -n "$dup" ] && echo "AVISO: procesos DUPLICADOS: $(echo $dup)"
+  command -v vcgencmd >/dev/null && echo "pi:     $(vcgencmd get_throttled), carga $(cut -d' ' -f1-3 /proc/loadavg)"
+  return 0
+}
+
+cmd_teleop() {
+  systemctl is-active -q $UNIT || die "el robot no está en marcha (calleja start)"
+  lock teleop
+  load_env
+  exec ros2 run teleop_twist_keyboard teleop_twist_keyboard
+}
+
+cmd_emote() {
+  [ $# -eq 1 ] || die "uso: calleja emote <nombre>   (p. ej. climb_178, lift_feet)"
+  systemctl is-active -q $UNIT || die "el robot no está en marcha (calleja start)"
+  lock emote
+  load_env
+  exec ros2 action send_goal --feedback /stair_climber/execute_emote lsrc_interfaces/action/ExecuteEmote \
+    "{emote_name: $1}"
+}
+
+cmd_bag() {
+  case "${1:-}" in
+    start)
+      systemctl is-active -q $BAG_UNIT && die "ya se está grabando (calleja bag stop)"
+      local name=${2:-calleja_$(date +%Y%m%d_%H%M%S)} free
+      mkdir -p "$BAG_DIR"
+      [ -e "$BAG_DIR/$name" ] && die "ya existe $BAG_DIR/$name"
+      free=$(df --output=avail -m "$BAG_DIR" | tail -1)
+      [ "$free" -ge 2000 ] || die "solo quedan $free MB libres en $BAG_DIR"
+      systemctl reset-failed $BAG_UNIT 2>/dev/null
+      # Prioridad baja de CPU y disco: la grabación nunca debe quitarle tiempo al control.
+      systemd-run --quiet --unit=$BAG_UNIT --collect -p User=root -p Nice=10 -p IOSchedulingClass=idle \
+        -p KillSignal=SIGINT -p TimeoutStopSec=20 "$LIB/calleja" _bag "$BAG_DIR/$name" \
+        || die "no se pudo lanzar la grabación"
+      # ros2 bag tarda en arrancar en la Pi (≈ 20-40 s con la CPU ocupada): esperar a que cree la carpeta.
+      local t=0
+      until [ -d "$BAG_DIR/$name" ]; do
+        systemctl is-active -q $BAG_UNIT || { journalctl -u $BAG_UNIT -n 15 --no-pager -o cat; die "la grabación ha fallado"; }
+        t=$((t + 2)); [ $t -le 90 ] || die "la grabación no empieza tras 90 s (journalctl -u $BAG_UNIT)"
+        sleep 2
+      done
+      say "grabando en $BAG_DIR/$name (sin /camera/image_raw*, empezó a los ≈ $t s); parar con: calleja bag stop" ;;
+    stop)
+      systemctl is-active -q $BAG_UNIT || die "no se está grabando"
+      systemctl stop $BAG_UNIT && say "grabación parada" ;;
+    *) die "uso: calleja bag start [nombre] | calleja bag stop" ;;
+  esac
+}
+
+case "${1:-help}" in
+  start)   shift; cmd_start "$@" ;;
+  stop)    cmd_stop ;;
+  restart) shift; cmd_stop; exec 9>&-; cmd_start "$@" ;;
+  status)  cmd_status ;;
+  check)   cmd_check && say "todo OK" ;;
+  logs)    shift; exec journalctl -u $UNIT -b --no-pager -o cat "$@" ;;
+  teleop)  cmd_teleop ;;
+  emote)   shift; cmd_emote "$@" ;;
+  bag)     shift; cmd_bag "$@" ;;
+  _run)    # lo ejecuta el servicio calleja-robot: comprueba otra vez y se convierte en el ros2 launch
+    ARGS=$(cat "$ARGS_FILE" 2>/dev/null || true)
+    load_env
+    preflight || die "no arranco"
+    say "ros2 launch stair_climber_bringup robot.launch.py $ARGS"
+    # shellcheck disable=SC2086  # los args del launch van separados por espacios
+    exec ros2 launch stair_climber_bringup robot.launch.py $ARGS ;;
+  _bag)    # lo ejecuta calleja-bag
+    load_env
+    exec ros2 bag record -a --exclude-regex '^/camera/image_raw' -o "$2" ;;
+  help|-h|--help) sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *) die "orden desconocida '$1' (calleja help)" ;;
+esac

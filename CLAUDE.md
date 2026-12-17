@@ -355,6 +355,11 @@ simulación; si no da, hay que cambiar el diseño (casters empotrados o piernas 
   **Funcionan en el robot real:** gateo con teleop (Justo: "va perfecta"), HC-SR04 (27.6 cm, correcto) y cámara
   (`camera_ros` de apt + libcamera v0.8 compilada en `/root/libcamera_ws`, `source` de su `setup.bash`). Pendiente:
   vídeos, comprobar `camera_info` (aviso de nombre), subtensión de la Pi.
+- **Lanzador del robot real `calleja` (2026-12-17) [V en la Pi, dry_run]:** tras el ensayo fallido en la escalera del
+  2026-12-16 (dos stacks a la vez, cámara colgada por el orden de los `source`, Pi saturada por el rosbag), el robot
+  real solo se arranca con `calleja start|stop|status|check|teleop|emote|bag` (`stair_climber_bringup/robot/`,
+  servicio de systemd `calleja-robot`, `install.sh`; config local en `/etc/calleja.env`). Instalado en la Pi; scripts
+  antiguos en `/root/scripts_antiguos/`. Falta probarlo con los servos.
 - **Pendiente tras la cabeza nueva:** alineación desde la izquierda (o que la cuadre la autonomía), ≤ 1 min por
   peldaño, regenerar el PDF de contexto con el hardware nuevo.
 
