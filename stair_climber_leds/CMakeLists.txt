@@ -7,7 +7,7 @@ endif()
 
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
-find_package(sensor_msgs REQUIRED)
+find_package(diagnostic_msgs REQUIRED)
 find_package(std_msgs REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(PkgConfig REQUIRED)
@@ -19,7 +19,7 @@ add_executable(status_leds src/status_leds_node.cpp src/led_output.cpp)
 target_compile_features(status_leds PUBLIC cxx_std_17)
 target_include_directories(status_leds PRIVATE include)
 target_link_libraries(status_leds PkgConfig::GPIOD rclcpp::rclcpp
-  ${sensor_msgs_TARGETS} ${std_msgs_TARGETS} ${geometry_msgs_TARGETS})
+  ${diagnostic_msgs_TARGETS} ${std_msgs_TARGETS} ${geometry_msgs_TARGETS})
 
 install(TARGETS status_leds DESTINATION lib/${PROJECT_NAME})
 install(DIRECTORY config launch DESTINATION share/${PROJECT_NAME})
