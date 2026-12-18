@@ -31,7 +31,8 @@ calleja calib                      # post-calibración de servos: comandos en µ
                                    # la GUI va en el portátil
 calleja emote climb_178_real       # manda un emote y espera a que acabe; solo uno a la vez
 calleja auto                       # autonomía (cámara + sonar, sube con climb_178_real) sobre 'calleja start'
-calleja auto stop                  # la para y deja el robot quieto ('calleja stop' también la para)
+calleja auto stop                  # la para y deja el robot quieto ('calleja stop' también la para); NO para una
+                                   # subida ya empezada: para eso, calleja stop (servos congelados en su postura)
 calleja auto log -f                # log de la autonomía (estados: también en /calleja/behavior_state)
 calleja bag start escalera_1       # graba en /root/bags/escalera_1 (sin la imagen en bruto)
 calleja bag stop
@@ -107,7 +108,10 @@ calleja stop
 ```
 
 La autonomía (`stairclimber_vision.launch.py real_robot:=true`) usa las posturas de la cámara medidas en el robot real
-y la subida `climb_178_real`. Se para sola si se para o se cae el robot (`BindsTo`). No abrir RViz ni la GUI durante la
+y la subida `climb_178_real`. **Freno:** andando, `calleja auto stop` (≈ 2.5 s; el gait se para 0.6 s después del
+último `/cmd_vel`). **Durante una subida, solo `calleja stop`** (≈ 3 s): el FTG de `lsrc_mov_control` manda los 85 s de
+la subida de una vez y no atiende la cancelación hasta el final. Al parar `ros2_control`, la PCA9685 sigue con el último
+pulso: los servos se quedan quietos en su postura, no se sueltan. Se para sola si se para o se cae el robot (`BindsTo`). No abrir RViz ni la GUI durante la
 prueba: cargan la Pi.
 
 ## Ficheros
