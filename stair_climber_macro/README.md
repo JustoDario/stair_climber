@@ -15,7 +15,7 @@ En el robot real se usan con el lanzador `calleja` (`stair_climber_bringup/robot
 
 ```bash
 calleja start                       # robot normal (gateo + cámara + sonar)
-calleja grabar evasion_1            # teleop que graba (y un rosbag macro_evasion_1_HHMM)
+calleja grabar evasion_1            # teleop que graba (y un rosbag macro_evasion_1_HHMM con la cámara en JPEG)
 #   i avanzar | , retroceder | j / l girar | k o espacio parar
 #   q / z  velocidad ±10 %  |  e subida climb_178_real (confirmar con s)  |  x cancelar el emote en curso
 #   f terminar y guardar (Ctrl+C también guarda; si se cae el SSH, se guarda hasta el último tramo)

@@ -24,7 +24,8 @@
 #                           a mitad de una subida: el robot se queda quieto donde está)
 #   calleja teleop          teclado (solo uno a la vez)
 #   calleja emote <nombre>  manda un emote (p. ej. climb_178) y espera a que acabe (solo uno a la vez)
-#   calleja bag start [nombre] | bag stop   rosbag sin imágenes ni estadísticas de ros2_control, prioridad baja
+#   calleja bag start [nombre] [imagenes] | bag stop   rosbag sin estadísticas de ros2_control, prioridad baja;
+#                           con 'imagenes' graba también la cámara en JPEG (/camera/image_raw/compressed, ≈ 15 MB/min)
 #   calleja build <paquete>... | all   compila en segundo plano (una sola compilación, nunca con el robot en marcha)
 #   calleja build log [-f] | stop      progreso o parada de la compilación
 #   calleja busy            qué ocupa la Pi ahora (robot, grabación, compilación, calibración, carga); vacío = libre
@@ -344,7 +345,9 @@ cmd_bag() {
   case "${1:-}" in
     start)
       systemctl is-active -q $BAG_UNIT && die "ya se está grabando (calleja bag stop)"
-      local name=${2:-calleja_$(date +%Y%m%d_%H%M%S)} free
+      local name=${2:-calleja_$(date +%Y%m%d_%H%M%S)} images=${3:-} free
+      if [ "$name" = imagenes ]; then name=calleja_$(date +%Y%m%d_%H%M%S); images=imagenes; fi
+      [ -z "$images" ] || [ "$images" = imagenes ] || die "uso: calleja bag start [nombre] [imagenes]"
       mkdir -p "$BAG_DIR"
       [ -e "$BAG_DIR/$name" ] && die "ya existe $BAG_DIR/$name"
       free=$(df --output=avail -m "$BAG_DIR" | tail -1)
@@ -352,7 +355,7 @@ cmd_bag() {
       systemctl reset-failed $BAG_UNIT 2>/dev/null
       # Prioridad baja de CPU y disco: la grabación nunca debe quitarle tiempo al control.
       systemd-run --quiet --unit=$BAG_UNIT --collect -p User=root -p Nice=10 -p IOSchedulingClass=idle \
-        -p KillSignal=SIGINT -p TimeoutStopSec=20 "$LIB/calleja" _bag "$BAG_DIR/$name" \
+        -p KillSignal=SIGINT -p TimeoutStopSec=20 "$LIB/calleja" _bag "$BAG_DIR/$name" $images \
         || die "no se pudo lanzar la grabación"
       # ros2 bag tarda en arrancar en la Pi (≈ 20-40 s con la CPU ocupada): esperar a que cree la carpeta.
       local t=0
@@ -361,11 +364,15 @@ cmd_bag() {
         t=$((t + 2)); [ $t -le 90 ] || die "la grabación no empieza tras 90 s (journalctl -u $BAG_UNIT)"
         sleep 2
       done
-      say "grabando en $BAG_DIR/$name (sin imágenes ni estadísticas de ros2_control, empezó a los ≈ $t s); parar con: calleja bag stop" ;;
+      if [ -n "$images" ]; then
+        say "grabando en $BAG_DIR/$name CON la cámara en JPEG (empezó a los ≈ $t s); parar con: calleja bag stop"
+      else
+        say "grabando en $BAG_DIR/$name (sin imágenes: 'calleja bag start <nombre> imagenes' las graba; empezó a los ≈ $t s); parar con: calleja bag stop"
+      fi ;;
     stop)
       systemctl is-active -q $BAG_UNIT || die "no se está grabando"
       systemctl stop $BAG_UNIT && say "grabación parada" ;;
-    *) die "uso: calleja bag start [nombre] | calleja bag stop" ;;
+    *) die "uso: calleja bag start [nombre] [imagenes] | calleja bag stop" ;;
   esac
 }
 
@@ -428,7 +435,7 @@ cmd_grabar() {
   mkdir -p "$MACRO_DIR"
   load_env
   if ! systemctl is-active -q $BAG_UNIT; then
-    ( cmd_bag start "macro_${name}_$(date +%H%M)" ) && bag=1 || say "aviso: no se pudo grabar el rosbag; sigo sin él"
+    ( cmd_bag start "macro_${name}_$(date +%H%M)" imagenes ) && bag=1 || say "aviso: no se pudo grabar el rosbag; sigo sin él"
   fi
   ros2 run stair_climber_macro macro_teleop --ros-args -p file:="$file" -p name:="$name"
   rc=$?
@@ -596,8 +603,14 @@ case "${1:-help}" in
     # Sin imágenes: ni la de la cámara ni las de depuración de la visión (/vision/.../debug_image), que la visión solo
     # dibuja si alguien se suscribe. Sin las estadísticas e introspección del controller_manager, el estado del JTC ni
     # /dynamic_joint_states (50 Hz cada uno, 2/3 de los mensajes; /joint_states ya tiene las posiciones).
+    # Con 'imagenes': la cámara solo en JPEG (/camera/image_raw/compressed, que camera_ros comprime solo si alguien
+    # lo pide: 640x480 a 5 fps), nunca la raw (≈ 4.6 MB/s); /camera/camera_info ya se graba siempre.
+    if [ "${3:-}" = imagenes ]; then
+      exec ros2 bag record -a -o "$2" --exclude-regex \
+        '^/camera/image_raw($|/(?!compressed$))|/debug_image|^/controller_manager/(statistics|introspection_data)|^/dynamic_joint_states|/controller_state$'
+    fi
     exec ros2 bag record -a -o "$2" --exclude-regex \
       '^/camera/image_raw|/debug_image|^/controller_manager/(statistics|introspection_data)|^/dynamic_joint_states|/controller_state$' ;;
-  help|-h|--help) sed -n '2,34p' "$0" | sed 's/^# \{0,1\}//' ;;
+  help|-h|--help) sed -n '2,35p' "$0" | sed 's/^# \{0,1\}//' ;;
   *) die "orden desconocida '$1' (calleja help)" ;;
 esac
