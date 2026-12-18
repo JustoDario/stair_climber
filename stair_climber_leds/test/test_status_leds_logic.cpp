@@ -195,3 +195,41 @@ TEST(LampTest, OneAtATime)
   EXPECT_TRUE(!b.green && b.red && !b.blue);
   EXPECT_TRUE(!c.green && !c.red && c.blue);
 }
+
+// Supervisor as the service calleja-status (calleja/robot and calleja/actividad present).
+TEST(Decide, RobotStoppedFailedAndBuilding)
+{
+  StatusInputs in = all_ok();
+  in.wifi_connected = in.tailscale_connected = true;
+  in.robot = Robot::kStopped;
+  Frame f = decide(in);
+  EXPECT_EQ(f.id, "L10");
+  EXPECT_EQ(f.green.pattern, Pattern::kOff);
+  EXPECT_EQ(f.blue.pattern, Pattern::kOn);
+  in.tailscale_connected = false;
+  EXPECT_EQ(decide(in).id, "L11");
+  in.wifi_connected = false;
+  f = decide(in);
+  EXPECT_EQ(f.id, "L12");
+  EXPECT_EQ(f.blue.pattern, Pattern::kFast);
+  in.building = true;
+  f = decide(in);
+  EXPECT_EQ(f.id, "L08");
+  EXPECT_EQ(f.green.pattern, Pattern::kFast);
+  EXPECT_EQ(f.blue.pattern, Pattern::kFast);
+
+  // Fallen robot: red 6x, even if a controller was publishing
+  in.building = false;
+  in.robot = Robot::kFailed;
+  in.controller_state = "APPROACH: riser at 0.30 m";
+  f = decide(in);
+  EXPECT_EQ(f.id, "E6");
+  EXPECT_EQ(f.red.pattern, Pattern::kCode);
+  EXPECT_EQ(f.red.n, 6);
+
+  // Robot running: the old rows
+  in.robot = Robot::kRunning;
+  in.controller_state.clear();
+  in.wifi_connected = in.tailscale_connected = true;
+  EXPECT_EQ(decide(in).id, "L04");
+}

@@ -165,6 +165,10 @@ inline bool is_turning(const std::string & s)
 // Same values as diagnostic_msgs/msg/DiagnosticStatus; kMissing = not in /diagnostics.
 enum class Level : uint8_t {kOk = 0, kWarn = 1, kError = 2, kStale = 3, kMissing = 255};
 
+// State of calleja-robot, from calleja/robot (only when the supervisor runs as the service calleja-status, with
+// run_dir). kUnknown: no such check (supervisor started by hand): the robot is taken as running.
+enum class Robot {kUnknown, kRunning, kStopped, kFailed};
+
 struct StatusInputs
 {
   bool supervisor_ok{false};     // /diagnostics arriving
@@ -178,6 +182,8 @@ struct StatusInputs
   // Controller: last "STATE: reason" of a controller that is still publishing (empty = none).
   std::string controller_state;
   bool manual_motion{false};     // /cmd_vel != 0 without a controller
+  Robot robot{Robot::kUnknown};  // calleja/robot "estado"
+  bool building{false};          // calleja/actividad "compilando"
 };
 
 inline bool controller_running(const StatusInputs & in)
@@ -191,6 +197,7 @@ inline bool controller_running(const StatusInputs & in)
 inline int error_code(const StatusInputs & in)
 {
   if (!in.supervisor_ok) {return in.supervisor_grace ? -1 : 5;}
+  if (in.robot == Robot::kFailed) {return 6;}
   const Level robot[] = {in.sonar, in.servos, in.locomotion};
   for (int i = 0; i < 3; ++i) {
     if (robot[i] == Level::kError) {return i + 1;}
@@ -228,8 +235,9 @@ inline Frame decide(const StatusInputs & in)
   const int err = error_code(in);
   if (err > 0) {
     static const char * kErr[] = {"", "E1 HC-SR04 sin datos", "E2 servos / PCA9685 no activos",
-      "E3 locomocion no disponible", "E4 camara sin imagenes", "E5 robot_supervisor no corre (/diagnostics)"};
-    static const char * kId[] = {"", "E1", "E2", "E3", "E4", "E5"};
+      "E3 locomocion no disponible", "E4 camara sin imagenes", "E5 robot_supervisor no corre (/diagnostics)",
+      "E6 el robot se ha caido (calleja logs; calleja stop borra el aviso)"};
+    static const char * kId[] = {"", "E1", "E2", "E3", "E4", "E5", "E6"};
     set(off, Led{Pattern::kCode, err}, off, kId[err], kErr[err]);
     return f;
   }
@@ -253,6 +261,20 @@ inline Frame decide(const StatusInputs & in)
       set(slow, off, alt, "L15", in.controller_state);
     } else {
       set(slow, off, off, "L14", in.controller_state);
+    }
+    return f;
+  }
+
+  // Pi on, robot stopped (calleja stop or never started): green off, blue says the network as in L04-L06.
+  if (in.robot == Robot::kStopped) {
+    if (in.building) {
+      set(fast, off, fast, "L08", "Pi ocupada: compilando (calleja build log -f)");
+    } else if (in.wifi_connected && in.tailscale_connected) {
+      set(off, off, on, "L10", "robot parado, Pi conectada (Wi-Fi + Tailscale)");
+    } else if (in.wifi_connected) {
+      set(off, off, slow, "L11", "robot parado, Wi-Fi sin Tailscale");
+    } else {
+      set(off, off, fast, "L12", "robot parado, Pi SIN CONEXION (sin Wi-Fi)");
     }
     return f;
   }

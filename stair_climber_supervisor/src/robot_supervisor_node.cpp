@@ -5,12 +5,16 @@
 // and ROS itself (nodes that disappear, ERROR/FATAL messages in /rosout), and publishes:
 //   /diagnostics   diagnostic_msgs/DiagnosticArray, 1 Hz, one status per check ("calleja/<check>")
 //   /robot_status  std_msgs/String (transient local), one line, only when it changes ("OK", "ERROR: ...")
+// With run_dir (/run/calleja, the service calleja-status on the Pi) it runs always, from boot: what is required
+// comes from the `calleja` launcher (is calleja-robot running, with which args, did it fail, is it compiling).
+// Without run_dir, from the require_* parameters (started by hand after robot.launch.py).
 // It writes every change in the log too. It only reads: it never commands the robot.
 #include <ifaddrs.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #include <sys/statvfs.h>
 
+#include <cctype>
 #include <chrono>
 #include <cstdlib>
 #include <deque>
@@ -122,6 +126,8 @@ public:
     tailscale_iface_ = declare_parameter<std::string>("tailscale_interface", "tailscale0");
     emote_action_ = declare_parameter<std::string>("emote_action", "/stair_climber/execute_emote");
     cmd_vel_topic_ = declare_parameter<std::string>("cmd_vel_topic", "/cmd_vel");
+    run_dir_ = declare_parameter<std::string>("run_dir", "");
+    units_dir_ = declare_parameter<std::string>("units_dir", "/sys/fs/cgroup/system.slice");
     ignore_prefixes_ = declare_parameter<std::vector<std::string>>(
       "ignore_node_prefixes", {"spawner", "_ros2cli", "launch_ros", "transform_listener_impl"});
 
@@ -129,12 +135,15 @@ public:
     range_sub_ = create_subscription<sensor_msgs::msg::Range>(
       "/front_distance", rclcpp::SensorDataQoS(),
       [this, stamp](sensor_msgs::msg::Range::ConstSharedPtr) {stamp(last_range_);});
-    joints_sub_ = create_subscription<sensor_msgs::msg::JointState>(
-      "/joint_states", 10, [this, stamp](sensor_msgs::msg::JointState::ConstSharedPtr) {stamp(last_joints_);});
+    // /joint_states comes at 100 Hz and only its arrival matters: generic (serialized) subscription,
+    // so the message is never deserialized (21-27 % of a Pi core before, measured 2026-12-18).
+    joints_sub_ = create_generic_subscription(
+      "/joint_states", "sensor_msgs/msg/JointState", rclcpp::QoS(1),
+      [this, stamp](std::shared_ptr<const rclcpp::SerializedMessage>) {stamp(last_joints_);});
     // camera_info comes with every image and is tiny (the images would cost the Pi a copy of every frame).
-    camera_sub_ = create_subscription<sensor_msgs::msg::CameraInfo>(
-      "/camera/camera_info", rclcpp::SensorDataQoS(),
-      [this, stamp](sensor_msgs::msg::CameraInfo::ConstSharedPtr) {stamp(last_camera_);});
+    camera_sub_ = create_generic_subscription(
+      "/camera/camera_info", "sensor_msgs/msg/CameraInfo", rclcpp::SensorDataQoS(),
+      [this, stamp](std::shared_ptr<const rclcpp::SerializedMessage>) {stamp(last_camera_);});
     vision_sub_ = create_subscription<std_msgs::msg::Float64>(
       "/vision/stairs/angle", 10, [this, stamp](std_msgs::msg::Float64::ConstSharedPtr) {stamp(last_vision_);});
     rosout_sub_ = create_subscription<rcl_interfaces::msg::Log>(
@@ -150,19 +159,100 @@ public:
 
     undervoltage_file_ = find_undervoltage_file();
     timer_ = create_wall_timer(std::chrono::seconds(1), [this] {check();});
-    RCLCPP_INFO(
-      get_logger(), "Pi encendida, supervisor en marcha. Requeridos: sonar %s, servos %s, locomocion %s, camara %s",
-      need_sonar_ ? "si" : "no", need_servos_ ? "si" : "no", need_locomotion_ ? "si" : "no",
-      need_camera_ ? "si" : "no");
+    if (!run_dir_.empty()) {
+      need_sonar_ = need_servos_ = need_locomotion_ = need_camera_ = false;
+      RCLCPP_INFO(get_logger(), "Pi encendida, supervisor en marcha. Modo del robot: %s", run_dir_.c_str());
+    } else {
+      RCLCPP_INFO(
+        get_logger(), "Pi encendida, supervisor en marcha. Requeridos: sonar %s, servos %s, locomocion %s, camara %s",
+        need_sonar_ ? "si" : "no", need_servos_ ? "si" : "no", need_locomotion_ ? "si" : "no",
+        need_camera_ ? "si" : "no");
+    }
   }
 
 private:
   double t() const {return std::chrono::duration<double>(Clock::now() - start_).count();}
 
+  bool unit_active(const std::string & unit) const
+  {
+    return std::filesystem::exists(units_dir_ + "/" + unit + ".service");
+  }
+
+  // Robot state from the files of the `calleja` launcher. Changes what is required, and restarts the startup grace
+  // when the robot starts. A robot that was stopped on purpose does not leave "lost nodes" behind.
+  void update_robot_state()
+  {
+    const bool active = unit_active("calleja-robot");
+    const bool stopping = std::filesystem::exists(run_dir_ + "/robot.stopping");
+    robot_args_ = read_first_line(run_dir_ + "/robot.args");
+    failed_reason_ = std::filesystem::exists(run_dir_ + "/robot.failed") ?
+      read_first_line(run_dir_ + "/robot.failed") : "";
+    if (failed_reason_.empty() && std::filesystem::exists(run_dir_ + "/robot.failed")) {failed_reason_ = "?";}
+    if (active != robot_active_) {
+      robot_active_ = active;
+      if (active) {
+        const auto r = requirements_from_args(robot_args_);
+        need_sonar_ = r.sonar;
+        need_servos_ = r.servos;
+        need_locomotion_ = r.locomotion;
+        need_camera_ = r.camera;
+        start_ = Clock::now();
+        ready_once_ = false;
+        RCLCPP_INFO(
+          get_logger(), "Robot arrancado (%s: '%s'). Requeridos: sonar %s, servos %s, locomocion %s, camara %s",
+          robot_mode(robot_args_).c_str(), robot_args_.c_str(), need_sonar_ ? "si" : "no",
+          need_servos_ ? "si" : "no", need_locomotion_ ? "si" : "no", need_camera_ ? "si" : "no");
+      } else {
+        need_sonar_ = need_servos_ = need_locomotion_ = need_camera_ = false;
+        RCLCPP_INFO(get_logger(), "Robot parado");
+      }
+    }
+    if (stopping || (!active && failed_reason_.empty())) {
+      known_nodes_.clear();
+      lost_nodes_.clear();
+    }
+  }
+
+  Item robot()
+  {
+    Item it{"robot", kOk, "", {}};
+    if (robot_active_) {
+      it.message = "en marcha (" + robot_mode(robot_args_) + (robot_args_.empty() ? "" : ": " + robot_args_) + ")";
+      it.values = {{"estado", "en_marcha"}, {"modo", robot_mode(robot_args_)}, {"args", robot_args_}};
+    } else if (!failed_reason_.empty()) {
+      it.level = kError;
+      it.message = "se ha caido (" + failed_reason_ + "): calleja logs; 'calleja stop' borra el aviso";
+      it.values = {{"estado", "caido"}, {"motivo", failed_reason_}};
+    } else {
+      it.message = "parado";
+      it.values = {{"estado", "parado"}};
+    }
+    return it;
+  }
+
+  Item activity()
+  {
+    const bool build = unit_active("calleja-build"), bag = unit_active("calleja-bag");
+    Item it{"actividad", kOk, "", {{"compilando", build ? "si" : "no"}, {"grabando", bag ? "si" : "no"}}};
+    if (build) {
+      it.message = "compilando: " + read_first_line(run_dir_ + "/build.what");
+    } else if (bag) {
+      it.message = "grabando un rosbag";
+    } else {
+      it.message = "nada";
+    }
+    return it;
+  }
+
   void check()
   {
-    const bool startup = !ready_once_ && t() < startup_timeout_;
     std::vector<Item> items;
+    if (!run_dir_.empty()) {
+      update_robot_state();
+      items.push_back(robot());
+      items.push_back(activity());
+    }
+    const bool startup = !ready_once_ && t() < startup_timeout_;
 
     // Robot: topics that have to keep arriving.
     items.push_back(freshness("sonar", "/front_distance", need_sonar_, since(last_range_), sonar_timeout_, startup));
@@ -183,7 +273,7 @@ private:
     // Network and Pi.
     items.push_back(wifi());
     items.push_back(tailscale());
-    items.push_back(power());
+    // power(): disabled (Justo, 2026-12-17), see the README
     items.push_back(temperature());
     items.push_back(cpu());
     items.push_back(memory());
@@ -420,9 +510,14 @@ private:
     }
     diag_pub_->publish(arr);
 
+    // Only when it really changes: numbers that move every second ("desde hace 3.2 s", dBm) do not count.
     const auto line = summary(items);
-    if (line != last_summary_) {
-      last_summary_ = line;
+    std::string key;
+    for (char c : line) {
+      if (!std::isdigit(static_cast<unsigned char>(c))) {key += c;}
+    }
+    if (key != last_summary_) {
+      last_summary_ = key;
       std_msgs::msg::String msg;
       msg.data = line;
       status_pub_->publish(msg);
@@ -430,11 +525,13 @@ private:
     }
   }
 
-  const Clock::time_point start_;
+  Clock::time_point start_;
   bool need_sonar_, need_servos_, need_locomotion_, need_camera_;
   double sonar_timeout_, joints_timeout_, camera_timeout_, vision_timeout_, startup_timeout_;
   double hot_c_, max_load_, min_mem_mb_, min_disk_mb_, weak_wifi_dbm_, node_lost_hold_, ros_error_hold_;
   std::string wifi_iface_, tailscale_iface_, emote_action_, cmd_vel_topic_, undervoltage_file_;
+  std::string run_dir_, units_dir_, robot_args_, failed_reason_;
+  bool robot_active_{false};
   std::vector<std::string> ignore_prefixes_;
 
   std::optional<Clock::time_point> last_range_, last_joints_, last_camera_, last_vision_;
@@ -446,8 +543,8 @@ private:
   bool ready_once_{false};
 
   rclcpp::Subscription<sensor_msgs::msg::Range>::SharedPtr range_sub_;
-  rclcpp::Subscription<sensor_msgs::msg::JointState>::SharedPtr joints_sub_;
-  rclcpp::Subscription<sensor_msgs::msg::CameraInfo>::SharedPtr camera_sub_;
+  rclcpp::GenericSubscription::SharedPtr joints_sub_;
+  rclcpp::GenericSubscription::SharedPtr camera_sub_;
   rclcpp::Subscription<std_msgs::msg::Float64>::SharedPtr vision_sub_;
   rclcpp::Subscription<rcl_interfaces::msg::Log>::SharedPtr rosout_sub_;
   rclcpp::Publisher<diagnostic_msgs::msg::DiagnosticArray>::SharedPtr diag_pub_;

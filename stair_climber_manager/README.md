@@ -77,7 +77,7 @@ ros2 launch stair_climber_manager stairclimber_vision.launch.py use_sim_time:=tr
 ros2 launch stair_climber_manager stairclimber_vision.launch.py real_robot:=true
 
 # Ver qué hace y qué ve
-ros2 topic echo /stairclimber_vision/state
+ros2 topic echo /calleja/behavior_state
 ros2 run rqt_image_view rqt_image_view /vision/debug_image
 ```
 
@@ -166,7 +166,7 @@ velocidades medidas en Gazebo, y el ángulo de la escalera reinicia el rumbo. Lo
 | `CLIMB_WAIT` | Parado 1 s (`settle_wait_s`) antes del emote | Espera cumplida: `CLIMB` |
 | `CLIMB` | Emote `climb_178` | Fin del emote: `ON_TREAD`, o `DONE` tras `max_steps`. Si duró < 30 s: `APPROACH` otra vez |
 | `ON_TREAD` | Avanza sobre la huella | 6 cm o contrahuella a 12 cm: `APPROACH` recto (o `MEASURE` con `straight_after_first_step: false`) |
-| `DONE` / `FAILED` | Robot parado. El motivo se publica en `~/state` | — |
+| `DONE` / `FAILED` | Robot parado. El motivo se publica en `/calleja/behavior_state` | — |
 
 ### Topics y parámetros
 
@@ -177,7 +177,7 @@ velocidades medidas en Gazebo, y el ángulo de la escalera reinicia el rumbo. Lo
 | `/vision/nose_up/stairs/angle`, `/vision/nose_up/obstacle/angle` | `std_msgs/Float64` | Entrada: `stair_vision_node` (postura morro arriba, `alt_posture.*`) |
 | `/cmd_vel` | `geometry_msgs/Twist` | Salida: el gateo |
 | `/stair_climber/execute_emote` | `lsrc_interfaces/action/ExecuteEmote` | Cliente: `climb_178` |
-| `/stairclimber_vision/state` | `std_msgs/String` (transient local) | Salida: `ESTADO: motivo` |
+| `/calleja/behavior_state` (`~/state` remapeado en el launch) | `std_msgs/String` (transient local) | Salida: `ESTADO: motivo`. Lo muestran los LEDs ([contrato](../docs/estado_robot/README.md)) |
 
 Parámetros en [`config/stairclimber_vision.yaml`](config/stairclimber_vision.yaml), cada uno con su origen. Los que
 comparte con `stairclimber_simple` tienen el mismo valor. Los propios:
@@ -242,7 +242,7 @@ ros2 launch stair_climber_manager stairclimber_simple.launch.py use_sim_time:=tr
 ros2 launch stair_climber_manager stairclimber_simple.launch.py
 
 # Ver qué hace
-ros2 topic echo /stairclimber_simple/state
+ros2 topic echo /calleja/behavior_state
 ```
 
 Argumentos de `autonomy_simulation.launch.py`:
@@ -289,7 +289,7 @@ distancias a partir de la velocidad de gateo (`forward_speed`). El HC-SR04 corri
 | `ALIGN_START` / `ALIGN_SWEEP` / `ALIGN_RETURN` | Barrido de ±20° y vuelta al rumbo perpendicular a la contrahuella | Encarado. Si no hay contrahuella después de subir algún peldaño, `DONE` |
 | `APPROACH_STEP` | Avanza hacia la contrahuella | Eco < `climb_trigger_distance` (5 cm) |
 | `CLIMB` | Manda el emote `climb_178`. El emote hace la aproximación final, se cuadra contra la pared y sube | Fin del emote: vuelve a `ALIGN_START` para el siguiente peldaño |
-| `DONE` / `FAILED` | Robot parado. El motivo se publica en `~/state` | — |
+| `DONE` / `FAILED` | Robot parado. El motivo se publica en `/calleja/behavior_state` | — |
 
 #### Por qué empieza la subida a 5 cm y no a 2 cm
 
@@ -303,7 +303,7 @@ distancias a partir de la velocidad de gateo (`forward_speed`). El HC-SR04 corri
 | `/front_distance` | `sensor_msgs/Range` | Entrada: HC-SR04 real o simulado |
 | `/cmd_vel` | `geometry_msgs/Twist` | Salida: el gateo (avanzar 0.05, retroceder −0.05, girar ±0.5) |
 | `/stair_climber/execute_emote` | `lsrc_interfaces/action/ExecuteEmote` | Cliente: `climb_178` |
-| `/stairclimber_simple/state` | `std_msgs/String` (transient local) | Salida: `ESTADO: motivo` |
+| `/calleja/behavior_state` (`~/state` remapeado en el launch) | `std_msgs/String` (transient local) | Salida: `ESTADO: motivo`. Lo muestran los LEDs ([contrato](../docs/estado_robot/README.md)) |
 
 - Parámetros en `config/stairclimber_simple.yaml`, cada uno con su origen.
 - Tiempo: el nodo usa el reloj de ROS, así que en simulación sigue el reloj simulado.

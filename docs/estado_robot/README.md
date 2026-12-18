@@ -18,7 +18,7 @@ supervisor. Si un controller cumple esto, los LEDs lo muestran solos.
 
 | | |
 |---|---|
-| Topic | **`/calleja/behavior_state`** (los dos managers actuales usan `~/state`; también se leen) |
+| Topic | **`/calleja/behavior_state`** (los dos managers publican `~/state`, remapeado aquí en sus launch) |
 | Tipo | `std_msgs/msg/String` |
 | QoS | `rclcpp::QoS(1).reliable().transient_local()` (el último estado le llega a quien se conecte tarde) |
 | Cuándo | **en cada cambio de estado** y **al arrancar** (primer estado). No hace falta repetirlo |
@@ -97,12 +97,10 @@ ros2 topic echo /diagnostics                 # detalle de cada comprobación (ca
 ros2 run rqt_robot_monitor rqt_robot_monitor # lo mismo en una ventana (en el portátil, con ROS en red)
 ```
 
-Lanzar en la Pi, después de `robot.launch.py`:
-
-```bash
-ros2 launch stair_climber_supervisor robot_supervisor.launch.py   # sonar:=false servos:=false behavior:=simple|none
-ros2 launch stair_climber_leds status_leds.launch.py
-```
+En la Pi, el supervisor y los LEDs **corren siempre** desde que se enciende (servicio `calleja-status`): no hay que
+lanzarlos. Saben si el robot está parado, en marcha (y en qué modo), caído o compilando por el lanzador `calleja`
+([`robot/README.md`](../../stair_climber_bringup/robot/README.md#supervisor-y-leds-siempre-activos-calleja-status)).
+Log: `calleja leds log -f`.
 
 Tabla completa de los LEDs: [`stair_climber_leds/README.md`](../../stair_climber_leds/README.md). Qué comprueba el
 supervisor: [`stair_climber_supervisor/README.md`](../../stair_climber_supervisor/README.md).

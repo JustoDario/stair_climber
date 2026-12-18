@@ -19,11 +19,14 @@ Además, el robot sigue en marcha aunque se caiga el SSH, y el log queda en el j
 ```bash
 calleja start                      # robot + gateo + cámara + HC-SR04; espera a que todo esté listo (≈ 2 min)
 calleja start sensors:=false       # cualquier argumento de robot.launch.py: sensors:=, camera:=, dry_run:=, ...
-calleja status                     # servicio, procesos del robot (avisa si hay duplicados o sueltos), tensión
+calleja status                     # servicio, procesos del robot (avisa si hay duplicados o sueltos), LEDs, carga
+calleja leds [restart|log -f]      # supervisor + LEDs (servicio calleja-status, siempre activo)
 calleja check                      # controladores activos, /front_distance y /camera publicando, nodos duplicados
 calleja teleop                     # teclado (i, ',', j, l, k; q/z más o menos velocidad); solo uno a la vez
 calleja tune                       # modo calibración del gait (gait_tuner en vez del gateo, sin sensores);
                                    # la GUI va en el portátil: README de stair_climber_locomotion
+calleja climb                      # calibrar la subida fase a fase (climb_tuner en vez del gateo, sin sensores);
+                                   # la GUI va en el portátil: README de stair_climber_climb_tuner_gui
 calleja calib                      # post-calibración de servos: comandos en µs (pulse_mode), sin gateo ni sensores;
                                    # la GUI va en el portátil
 calleja emote climb_178            # manda un emote y espera a que acabe; solo uno a la vez
@@ -57,7 +60,8 @@ antes de `calleja start|tune|build`, el aviso dice quién lo lanzó (si no, la I
 - `calleja start` sin cambios en los argumentos con el robot ya en marcha no hace nada (sale con 0). Con otros
   argumentos, se niega: hay que usar `calleja restart`.
 - El servicio **no arranca al encender la Pi**: siempre con `calleja start`.
-- La subtensión de la Pi (`throttled` ≠ 0x0) solo se avisa, no impide arrancar.
+- La subtensión de la Pi no se muestra ni se avisa (2026-12-17; `install.sh` también quita sus mensajes del log del
+  kernel). Para verla: `vcgencmd get_throttled` (0x0 = bien).
 - En las terminales SSH, el `.bashrc` carga el mismo entorno (dominio 42, `ROS_STATIC_PEERS`, libcamera la última),
   así que `ros2 topic ...` ve el robot sin hacer nada más.
 
@@ -77,6 +81,7 @@ calleja stop
 | `calleja` | El lanzador (bash) | `/usr/local/lib/calleja/calleja`, enlazado en `/usr/local/bin/calleja` |
 | `calleja_env.sh` | Entorno de ROS en el orden correcto | `/usr/local/lib/calleja/calleja_env.sh`; `/root/calleja_env.sh` es un enlace a él |
 | `calleja-robot.service` | Servicio del robot (`calleja _run` → `ros2 launch stair_climber_bringup robot.launch.py`) | `/etc/systemd/system/` |
+| `calleja-status.service` | Supervisor + LEDs, habilitado: arranca con la Pi (`calleja _status` → `calleja_status.launch.py`) | `/etc/systemd/system/` |
 | `calleja.env.example` | Configuración local: rutas, `ROS_DOMAIN_ID`, IP de los portátiles (`CALLEJA_PEERS`), carpeta de los bags | `/etc/calleja.env` (no se sube al repo) |
 | `reglas_pi.md` | Reglas antes de ejecutar nada en la Pi (personas y agentes) | `/root/CLAUDE.md` |
 | `install.sh` | Instalador; se puede repetir | — |
@@ -120,3 +125,30 @@ La primera vez, `install.sh` hace lo siguiente:
 `calleja start dry_run:=true` y una segunda `calleja build` se niegan.
 
 Sin probar todavía: con los servos (sin `dry_run`) y `calleja teleop` (necesita una terminal interactiva).
+
+## Supervisor y LEDs siempre activos (`calleja-status`)
+
+`install.sh` instala y **habilita** el servicio `calleja-status`: en cada encendido de la Pi arranca
+`robot_supervisor` y `status_leds` ([`calleja_status.launch.py`](../launch/calleja_status.launch.py)), aunque el robot
+no esté en marcha, y los reinicia si se caen (también si aún no están compilados: lo reintenta cada 10 s). No depende
+de `calleja-robot`, así que si el robot se cae los LEDs lo muestran. Sus procesos no cuentan como "procesos del robot"
+(`calleja stop` no los para).
+
+El supervisor sabe qué tiene que estar funcionando por los ficheros de `calleja` en `/run/calleja/`:
+
+| Fichero | Lo escribe | Para qué |
+|---|---|---|
+| `robot.args` | `calleja start|tune|climb|calib` | Qué se exige: sensores, cámara, locomoción (ver el README del supervisor) |
+| `robot.stopping` | `calleja stop`, mientras para | Parada a propósito: no es una caída |
+| `robot.failed` | `ExecStopPost` de `calleja-robot` (`calleja _stopped`) si no lo ha parado `calleja stop` | Robot caído: LEDs E6. Lo borra el siguiente `calleja stop` o `start` |
+| `build.what` | `calleja build` | Qué se compila (LEDs L08) |
+
+Si la unidad está activa lo ve directamente en `/sys/fs/cgroup/system.slice/` (sin llamar a `systemctl`).
+
+```bash
+calleja leds             # estado del servicio
+calleja leds log -f      # log: cada cambio de LEDs con su código ([L10] robot parado...) y del supervisor
+calleja leds restart     # reiniciarlo (p. ej. tras compilar stair_climber_supervisor o stair_climber_leds)
+```
+
+Qué significa cada combinación de LEDs: [`stair_climber_leds`](../../stair_climber_leds/README.md).

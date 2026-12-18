@@ -348,7 +348,7 @@ simulación; si no da, hay que cambiar el diseño (casters empotrados o piernas 
   llave. NetworkManager con `robotech` (SSID `Robotech` 2.4 GHz, prioridad 30), `hotspot` (20) y `eduroam` (10, PEAP/MSCHAPv2,
   contraseña en claro: el hash NT no funciona con NetworkManager). Tailscale (`ssh root@calleja` desde cualquier red, probado con
   la Pi en eduroam y el portátil en el taller), avahi (`calleja.local`) y vigilante `calleja-netwatch`. Vuelve sola tras un
-  reinicio en 96 s. Hotspot probado (Tailscale por relevo). Red de rescate `Calleja-AP` desactivada: los clientes no se asocian (brcmfmac).
+  reinicio en 96 s. Hotspot probado (Tailscale por relevo). Red de rescate `Calleja-AP` (2026-12-18): con `hostapd` (`calleja-ap`), la levanta el vigilante tras 120 s sin red conocida; `ssh root@10.42.0.1`, GUIs con `robot_ip:=10.42.0.1` (`calleja0` fija esa IP para DDS). Falta probarla en la escalera.
   Detalle y scripts en `docs/red_pi/` (claves fuera del repo).
 - **Robot real montado (2026-12-16) [V con la Pi y los servos]:** PCA9685 en `/dev/i2c-1` 0x40; cableado del equipo
   canales 0-2 pierna derecha (cadera, fémur, tibia) y 3-5 izquierda; los 6 servos calibrados con la GUI por `ssh -X`
@@ -391,6 +391,28 @@ simulación; si no da, hay que cambiar el diseño (casters empotrados o piernas 
   **Modelo congelado (2026-12-17): commit `2649e04`, modelo `b939848`.** Punto de partida: referencia `climb_178`
   39.3 / 100 en la batería oficial (cae en `resbala`). Evaluar con `--velocidad 0 --paralelo 4` (21-24 min en vez de 2 h);
   nunca por debajo de tiempo real: el watchdog del KT cuenta en tiempo de pared y corta los emotes (un emote = un paso).
+- **Calibrador de la subida (2026-12-17) [V en sim, sin probar en el robot real]:** en el robot real `climb_178` no
+  sube ni el primer peldaño (Justo): aproximación larga; en la elevación la cabeza se separa de la pared y cae hacia
+  atrás («el vector de fuerzas no apunta suficiente hacia delante»); al recoger las piernas la tibia no se pliega tanto
+  como en sim y empuja contra la contrahuella. Decisión de Justo: calibrador directo, fase a fase, parámetros por fase +
+  keyframes editables, **siempre simétrico**, resultado en un emote aparte `climb_178_real` (la sim no cambia), sin
+  autoguardado (Guardar a mano, también a medias). `stair_climber_locomotion/climb_tuner` (C++, sustituye al FTG,
+  pasos de 1 s, comprueba IK y límites) + librería `climb_recipe` (8 fases; por defecto = `climb_178` punto a punto,
+  test) + GUI `stair_climber_climb_tuner_gui` (portátil, gemelo en RViz, margen a los límites) + `calleja climb`.
+  Receta en `config/climb_178_real.yaml`, notas en `config/climb_178_real_intentos.yaml`. Nuevo `deriva_x` en el empuje
+  a fondo (antes vertical puro). Falta: compilar en la Pi y calibrar con el robot.
+- **Supervisor + LEDs siempre activos (2026-12-17) [V en PC, sin probar en la Pi]:** merge del PR #16 de Juan
+  (`stair_climber_supervisor`, `status_leds` rehecho, contrato `docs/estado_robot`). Decisión de Justo: corren siempre
+  desde el arranque de la Pi (servicio `calleja-status`, habilitado por `install.sh`, `calleja leds`). Lo obligatorio
+  sale del lanzador (`/run/calleja/robot.args`, unidad activa en el cgroup, `robot.failed` del `ExecStopPost`), no de
+  flags. LEDs nuevos: robot parado L10-L12 (azul = red), compilando L08, robot caído E6. Los managers remapean `~/state`
+  a `/calleja/behavior_state`; el torneo no se toca. El aviso de bajo voltaje está desactivado (Justo, 2026-12-17: salía con la batería
+  cargada; además el blacklist de `raspberrypi_hwmon` lo deja sin sensor).
+- **Recursos de la Pi (2026-12-18) [V en la Pi, dry run sin servos, CPU a 600 MHz por subtensión]:** todo junto
+  (robot + cámara + sonar + visión + autonomía + supervisor/LEDs) satura la Pi: 392 % de CPU de 400, carga 12; RAM
+  sobrada. Con cámara a 5 fps, control a 50 Hz y `/joint_states` a 25 Hz baja a 218 % (probado y deshecho: falta que
+  Justo lo apruebe y lo pruebe con servos). Servicios que no se usan apagados con
+  `stair_climber_bringup/tools/recursos_pi/optimizar_pi.sh` (apt enmascarado). Informe: `docs/robot_real/recursos_pi/`.
 - **Pendiente tras la cabeza nueva:** alineación desde la izquierda (o que la cuadre la autonomía), ≤ 1 min por
   peldaño, regenerar el PDF de contexto con el hardware nuevo.
 

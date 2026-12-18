@@ -5,11 +5,13 @@
 #                           args = los del launch, p. ej. sensors:=false, camera:=false, dry_run:=true
 #   calleja stop            para el robot y la grabación, y mata cualquier proceso del robot que quede suelto
 #   calleja restart [args]  stop + start
-#   calleja status          estado del servicio, procesos del robot (y si hay duplicados) y tensión de la Pi
+#   calleja status          estado del servicio, procesos del robot (y si hay duplicados) y carga de la Pi
 #   calleja check           controladores activos, sensores publicando y nodos duplicados en la red
 #   calleja logs [-f]       log del robot (journalctl)
 #   calleja tune [args]     arranca el robot para calibrar el gait (gait_tuner en vez de la locomoción, sin
 #                           sensores); la GUI va en el portátil: stair_climber_locomotion gait_tuner_gui.launch.py
+#   calleja climb [args]    arranca el robot para calibrar la subida fase a fase (climb_tuner en vez de la
+#                           locomoción, sin sensores); la GUI va en el portátil: stair_climber_climb_tuner_gui
 #   calleja calib [args]    post-calibración de servos: comandos en µs (pulse_mode), sin locomoción ni sensores;
 #                           la GUI va en el portátil
 #   calleja teleop          teclado (solo uno a la vez)
@@ -18,6 +20,7 @@
 #   calleja build <paquete>... | all   compila en segundo plano (una sola compilación, nunca con el robot en marcha)
 #   calleja build log [-f] | stop      progreso o parada de la compilación
 #   calleja busy            qué ocupa la Pi ahora (robot, grabación, compilación, calibración, carga); vacío = libre
+#   calleja leds [restart|log [-f]]   servicio calleja-status (supervisor + LEDs, siempre activo desde el arranque)
 #
 # Reglas para personas y agentes antes de ejecutar nada en la Pi: /root/CLAUDE.md (lo instala install.sh). Cada
 # conexión SSH avisa por stderr si la Pi está ocupada (calleja busy --banner, desde el .bashrc de root).
@@ -33,8 +36,9 @@ LIB=$(dirname "$(readlink -f "$0")")
 UNIT=calleja-robot
 BAG_UNIT=calleja-bag
 BUILD_UNIT=calleja-build
+STATUS_UNIT=calleja-status   # supervisor + LEDs, siempre activo: no cuenta como proceso del robot
 # Paquetes que no se compilan en la Pi (GUI del portátil, sin Qt en la Pi)
-PC_ONLY_PKGS="lsrc_gait_tuner_gui"
+PC_ONLY_PKGS="lsrc_gait_tuner_gui stair_climber_climb_tuner_gui"
 RUN=/run/calleja
 ARGS_FILE=$RUN/robot.args
 [ -r /etc/calleja.env ] && . /etc/calleja.env
@@ -44,7 +48,7 @@ BAG_DIR=${CALLEJA_BAG_DIR:-/root/bags}
 
 # Procesos del robot que solo pueden existir una vez (nombre del ejecutable o del script de Python).
 UNIQUE="ros2_control_node robot_state_publisher camera_node hc_sr04_node hc_sr04_probe front_distance_monitor
-kinematic_translator foot_trajectory_generator gait_tuner pulse_watchdog servo_calibration spawner stairclimber_simple stairclimber_vision
+kinematic_translator foot_trajectory_generator gait_tuner climb_tuner pulse_watchdog servo_calibration spawner stairclimber_simple stairclimber_vision
 stair_vision_node"
 
 die() { echo "calleja: $*" >&2; exit 1; }
@@ -76,6 +80,7 @@ robot_procs() {
     fi
     [ -n "$name" ] || continue
     unit=$(grep -o 'calleja-[a-z]*\.service' "$p/cgroup" 2>/dev/null | head -1)
+    [ "$unit" = "$STATUS_UNIT.service" ] && continue
     echo "${p#/proc/} ${unit:--} $name"
   done
 }
@@ -110,10 +115,6 @@ preflight() {
   if ! has_arg dry_run:=true && [ ! -e /dev/i2c-1 ]; then echo "calleja: no existe /dev/i2c-1" >&2; err=1; fi
   if camera_on; then
     s=$(check_libcamera) || { echo "calleja: $s" >&2; err=1; }
-  fi
-  if command -v vcgencmd >/dev/null; then
-    s=$(vcgencmd get_throttled 2>/dev/null)
-    [ "$s" = "throttled=0x0" ] || say "aviso: $s (subtensión o throttling en la Pi)"
   fi
   return $err
 }
@@ -161,6 +162,7 @@ cmd_start() {
   preflight || die "no arranco"
   systemctl is-active -q $BUILD_UNIT && die "se está compilando ($(cat $RUN/build.what 2>/dev/null)): espera a que acabe (calleja build log -f)"
   echo "$ARGS" > "$ARGS_FILE"
+  rm -f "$RUN/robot.failed" "$RUN/robot.stopping"
   echo "$(who_am), $(date '+%H:%M')" > "$RUN/robot.who"
   systemctl reset-failed $UNIT 2>/dev/null
   systemctl start $UNIT || die "systemctl start ha fallado"
@@ -194,7 +196,10 @@ kill_strays() {
 cmd_stop() {
   lock cli
   systemctl is-active -q $BAG_UNIT && { say "parando la grabación"; systemctl stop $BAG_UNIT; }
+  # robot.stopping: la parada es a propósito (para _stopped y el supervisor); se borra también el aviso de caída
+  mkdir -p "$RUN"; touch "$RUN/robot.stopping"
   if systemctl is-active -q $UNIT; then say "parando el robot"; systemctl stop $UNIT; fi
+  rm -f "$RUN/robot.failed" "$RUN/robot.stopping"
   kill_strays
   local left; left=$(robot_procs)
   [ -z "$left" ] || { echo "$left" >&2; die "quedan procesos del robot vivos (arriba)"; }
@@ -208,6 +213,9 @@ cmd_status() {
     "$(systemctl show -p ActiveEnterTimestamp --value $UNIT)"
   systemctl is-active -q $UNIT && printf ' [%s]' "$(cat "$RUN/robot.who" 2>/dev/null)"
   printf '\nbag:    %s\n' "$(systemctl is-active $BAG_UNIT)"
+  [ -e "$RUN/robot.failed" ] && printf 'robot:  SE HA CAÍDO (%s): calleja logs; calleja stop borra el aviso\n' \
+    "$(cat "$RUN/robot.failed")"
+  printf 'leds:   %s (supervisor + LEDs)\n' "$(systemctl is-active $STATUS_UNIT)"
   printf 'build:  %s' "$(systemctl is-active $BUILD_UNIT)"
   systemctl is-active -q $BUILD_UNIT && printf ' (%s)' "$(cat "$RUN/build.what" 2>/dev/null)"
   echo
@@ -216,7 +224,9 @@ cmd_status() {
   [ -n "$(stray_procs)" ] && echo "AVISO: hay procesos del robot fuera del servicio: 'calleja stop' los para"
   dup=$(echo "$procs" | awk 'NF {print $3}' | grep -v '^spawner$' | sort | uniq -d)
   [ -n "$dup" ] && echo "AVISO: procesos DUPLICADOS: $(echo $dup)"
-  command -v vcgencmd >/dev/null && echo "pi:     $(vcgencmd get_throttled), carga $(cut -d' ' -f1-3 /proc/loadavg)"
+  # La subtensión no se muestra (decisión de Justo, 2026-12-17): con la Pi alimentada aparte se avisaba siempre.
+  # Para verla: vcgencmd get_throttled
+  echo "pi:     carga $(cut -d' ' -f1-3 /proc/loadavg)"
   return 0
 }
 
@@ -328,6 +338,7 @@ cmd_bag() {
 case "${1:-help}" in
   start)   shift; cmd_start "$@" ;;
   tune)    shift; cmd_start gait_tuning:=true sensors:=false "$@" ;;
+  climb)   shift; cmd_start climb_tuning:=true sensors:=false "$@" ;;
   calib)   shift; cmd_start pulse_mode:=true controller:=legs_position_controller locomotion:=false sensors:=false "$@" ;;
   stop)    cmd_stop ;;
   restart) shift; cmd_stop; exec 9>&-; cmd_start "$@" ;;
@@ -339,6 +350,23 @@ case "${1:-help}" in
   bag)     shift; cmd_bag "$@" ;;
   build)   shift; cmd_build "$@" ;;
   busy)    shift; cmd_busy "$@" ;;
+  leds)    shift
+    case "${1:-}" in
+      restart) systemctl restart $STATUS_UNIT && say "supervisor y LEDs reiniciados" ;;
+      log)     shift; exec journalctl -u $STATUS_UNIT -b --no-pager -o cat "$@" ;;
+      *)       systemctl status $STATUS_UNIT --no-pager -n 5 ;;
+    esac ;;
+  _status) # lo ejecuta el servicio calleja-status (siempre activo): supervisor + LEDs
+    mkdir -p "$RUN"
+    load_env
+    exec ros2 launch stair_climber_bringup calleja_status.launch.py run_dir:="$RUN" ;;
+  _stopped) # ExecStopPost de calleja-robot: si no lo ha parado 'calleja stop', se ha caído
+    mkdir -p "$RUN"
+    if [ -e "$RUN/robot.stopping" ]; then
+      rm -f "$RUN/robot.failed"
+    else
+      echo "${SERVICE_RESULT:-?} ${EXIT_CODE:-}=${EXIT_STATUS:-}, $(date '+%H:%M')" > "$RUN/robot.failed"
+    fi ;;
   _run)    # lo ejecuta el servicio calleja-robot: comprueba otra vez y se convierte en el ros2 launch
     ARGS=$(cat "$ARGS_FILE" 2>/dev/null || true)
     load_env
@@ -370,6 +398,6 @@ case "${1:-help}" in
   _bag)    # lo ejecuta calleja-bag
     load_env
     exec ros2 bag record -a --exclude-regex '^/camera/image_raw' -o "$2" ;;
-  help|-h|--help) sed -n '2,23p' "$0" | sed 's/^# \{0,1\}//' ;;
+  help|-h|--help) sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//' ;;
   *) die "orden desconocida '$1' (calleja help)" ;;
 esac
