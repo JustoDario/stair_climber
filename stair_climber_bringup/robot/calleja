@@ -21,6 +21,9 @@
 #   calleja build log [-f] | stop      progreso o parada de la compilación
 #   calleja busy            qué ocupa la Pi ahora (robot, grabación, compilación, calibración, carga); vacío = libre
 #   calleja leds [restart|log [-f]]   servicio calleja-status (supervisor + LEDs, siempre activo desde el arranque)
+#   calleja ap [off]        levanta YA la red de rescate Calleja-AP (corta esta conexión SSH; luego: portátil a
+#                           Calleja-AP y ssh root@10.42.0.1) / la baja y vuelve a las redes conocidas. El robot sigue.
+#                           Si ya está levantada, dice su estado
 #
 # Reglas para personas y agentes antes de ejecutar nada en la Pi: /root/CLAUDE.md (lo instala install.sh). Cada
 # conexión SSH avisa por stderr si la Pi está ocupada (calleja busy --banner, desde el .bashrc de root).
@@ -216,6 +219,11 @@ cmd_status() {
   [ -e "$RUN/robot.failed" ] && printf 'robot:  SE HA CAÍDO (%s): calleja logs; calleja stop borra el aviso\n' \
     "$(cat "$RUN/robot.failed")"
   printf 'leds:   %s (supervisor + LEDs)\n' "$(systemctl is-active $STATUS_UNIT)"
+  if [ -e /run/calleja-ap/activa ]; then
+    printf 'red:    Calleja-AP (%s), ssh root@10.42.0.1\n' "$(calleja-ap status 2>/dev/null)"
+  else
+    printf 'red:    %s\n' "$(nmcli -t -f NAME con show --active 2>/dev/null | grep -vxE 'lo|tailscale0|calleja0' | head -1)"
+  fi
   printf 'build:  %s' "$(systemctl is-active $BUILD_UNIT)"
   systemctl is-active -q $BUILD_UNIT && printf ' (%s)' "$(cat "$RUN/build.what" 2>/dev/null)"
   echo
@@ -335,6 +343,32 @@ cmd_bag() {
   esac
 }
 
+# calleja ap [off]: red de rescate a mano. El cambio va en una unidad aparte y con unos segundos de retraso, para que
+# este mensaje llegue antes de que se corte la conexión SSH (la Pi deja la red actual al levantarla).
+cmd_ap() {
+  command -v calleja-ap >/dev/null || die "falta /usr/local/sbin/calleja-ap (docs/red_pi/setup_red_pi.sh install)"
+  case "${1:-}" in
+    "")
+      if calleja-ap status >/dev/null 2>&1; then
+        say "Calleja-AP ya está levantada: $(calleja-ap status). Para volver a las redes conocidas: calleja ap off"
+        return 0
+      fi
+      systemd-run --quiet --unit=calleja-ap-manual --collect bash -c 'sleep 4; calleja-ap up --manual' \
+        || die "no se pudo programar (¿ya hay un calleja ap en marcha? systemctl status calleja-ap-manual)"
+      say "en 4 s la Pi deja la red actual y levanta Calleja-AP: ESTA CONEXIÓN SE VA A CORTAR."
+      say "  1. Conecta el portátil a la red Calleja-AP (aparece en ≈ 10 s)"
+      say "  2. ssh root@10.42.0.1"
+      say "  3. GUIs con robot_ip:=10.42.0.1 (el robot sigue en marcha, no hace falta relanzarlo)"
+      say "  Sin nadie conectado, la Pi vuelve sola a sus redes a los 10 min. Para volver antes: calleja ap off" ;;
+    off)
+      calleja-ap status >/dev/null 2>&1 || die "Calleja-AP no está levantada"
+      systemd-run --quiet --unit=calleja-ap-manual --collect bash -c 'sleep 4; calleja-ap down' \
+        || die "no se pudo programar (systemctl status calleja-ap-manual)"
+      say "en 4 s se baja Calleja-AP (se corta esta conexión) y la Pi vuelve a sus redes: en ≈ 1 min, ssh root@calleja" ;;
+    *) die "uso: calleja ap [off]" ;;
+  esac
+}
+
 case "${1:-help}" in
   start)   shift; cmd_start "$@" ;;
   tune)    shift; cmd_start gait_tuning:=true sensors:=false "$@" ;;
@@ -350,6 +384,7 @@ case "${1:-help}" in
   bag)     shift; cmd_bag "$@" ;;
   build)   shift; cmd_build "$@" ;;
   busy)    shift; cmd_busy "$@" ;;
+  ap)      shift; cmd_ap "$@" ;;
   leds)    shift
     case "${1:-}" in
       restart) systemctl restart $STATUS_UNIT && say "supervisor y LEDs reiniciados" ;;
@@ -398,6 +433,6 @@ case "${1:-help}" in
   _bag)    # lo ejecuta calleja-bag
     load_env
     exec ros2 bag record -a --exclude-regex '^/camera/image_raw' -o "$2" ;;
-  help|-h|--help) sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//' ;;
+  help|-h|--help) sed -n '2,27p' "$0" | sed 's/^# \{0,1\}//' ;;
   *) die "orden desconocida '$1' (calleja help)" ;;
 esac

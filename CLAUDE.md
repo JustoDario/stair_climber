@@ -348,7 +348,7 @@ simulación; si no da, hay que cambiar el diseño (casters empotrados o piernas 
   llave. NetworkManager con `robotech` (SSID `Robotech` 2.4 GHz, prioridad 30), `hotspot` (20) y `eduroam` (10, PEAP/MSCHAPv2,
   contraseña en claro: el hash NT no funciona con NetworkManager). Tailscale (`ssh root@calleja` desde cualquier red, probado con
   la Pi en eduroam y el portátil en el taller), avahi (`calleja.local`) y vigilante `calleja-netwatch`. Vuelve sola tras un
-  reinicio en 96 s. Hotspot probado (Tailscale por relevo). Red de rescate `Calleja-AP` (2026-12-18): con `hostapd` (`calleja-ap`), la levanta el vigilante tras 120 s sin red conocida; `ssh root@10.42.0.1`, GUIs con `robot_ip:=10.42.0.1` (`calleja0` fija esa IP para DDS). Falta probarla en la escalera.
+  reinicio en 96 s. Hotspot probado (Tailscale por relevo). Red de rescate `Calleja-AP` (2026-12-18): con `hostapd` (`calleja-ap`); a mano con `calleja ap` / `calleja ap off` (corta el SSH; recomendado en la escalera), o sola tras 60 s reales sin red conocida (antes tardaba ≈ 7 min); LED azul en latido (L20/L21); `ssh root@10.42.0.1`, GUIs con `robot_ip:=10.42.0.1` (`calleja0` fija esa IP para DDS). Falta probarla en la escalera.
   Detalle y scripts en `docs/red_pi/` (claves fuera del repo).
 - **Robot real montado (2026-12-16) [V con la Pi y los servos]:** PCA9685 en `/dev/i2c-1` 0x40; cableado del equipo
   canales 0-2 pierna derecha (cadera, fémur, tibia) y 3-5 izquierda; los 6 servos calibrados con la GUI por `ssh -X`

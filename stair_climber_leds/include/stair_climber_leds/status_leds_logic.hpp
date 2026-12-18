@@ -22,6 +22,7 @@ enum class Pattern
   kFast,   // 4 Hz: 0.125 s on / 0.125 s off
   kAlt,    // 1 Hz in anti-phase with kSlow (green slow + blue alt = they take turns)
   kCode,   // n blinks of 0.25 s, then a 1.5 s pause, in a loop
+  kBeat,   // heartbeat: two 0.1 s flashes (0.25 s apart), then off until 1.5 s (rescue network Calleja-AP)
 };
 
 struct Led
@@ -47,6 +48,10 @@ inline bool pattern_on(const Led & led, double t)
     case Pattern::kSlow: return std::fmod(t, 1.0) < 0.5;
     case Pattern::kFast: return std::fmod(t, 0.25) < 0.125;
     case Pattern::kAlt: return std::fmod(t, 1.0) >= 0.5;
+    case Pattern::kBeat: {
+        const double phase = std::fmod(t, 1.5);
+        return phase < 0.1 || (phase >= 0.25 && phase < 0.35);
+      }
     case Pattern::kCode: {
         if (led.n <= 0) {return false;}
         const double period = led.n * 0.5 + 1.5;
@@ -177,6 +182,7 @@ struct StatusInputs
   Level sonar{Level::kMissing}, servos{Level::kMissing}, locomotion{Level::kMissing}, camera{Level::kMissing};
   // Network (the "ip" value of calleja/wifi and calleja/tailscale) and Pi.
   bool wifi_connected{false}, tailscale_connected{false};
+  bool rescue_ap{false};         // the Pi is the access point Calleja-AP (calleja/wifi "ap" = "si")
   Level power{Level::kOk}, temperature{Level::kOk};
   bool other_warning{false};     // cpu, memoria, disco, nodos, errores_ros or vision not OK
   // Controller: last "STATE: reason" of a controller that is still publishing (empty = none).
@@ -230,7 +236,8 @@ inline Frame decide(const StatusInputs & in)
   auto set = [&f](Led g, Led r, Led b, const char * id, const std::string & what) {
       f.green = g; f.red = r; f.blue = b; f.id = id; f.what = what;
     };
-  const Led off{}, on{Pattern::kOn}, slow{Pattern::kSlow}, fast{Pattern::kFast}, alt{Pattern::kAlt};
+  const Led off{}, on{Pattern::kOn}, slow{Pattern::kSlow}, fast{Pattern::kFast}, alt{Pattern::kAlt},
+    beat{Pattern::kBeat};
 
   const int err = error_code(in);
   if (err > 0) {
@@ -269,6 +276,8 @@ inline Frame decide(const StatusInputs & in)
   if (in.robot == Robot::kStopped) {
     if (in.building) {
       set(fast, off, fast, "L08", "Pi ocupada: compilando (calleja build log -f)");
+    } else if (in.rescue_ap) {
+      set(off, off, beat, "L20", "robot parado, Pi en la red de rescate Calleja-AP (ssh root@10.42.0.1)");
     } else if (in.wifi_connected && in.tailscale_connected) {
       set(off, off, on, "L10", "robot parado, Pi conectada (Wi-Fi + Tailscale)");
     } else if (in.wifi_connected) {
@@ -286,6 +295,8 @@ inline Frame decide(const StatusInputs & in)
 
   if (in.manual_motion) {
     set(slow, off, fast, "L07", "movimiento manual (/cmd_vel sin controller)");
+  } else if (in.rescue_ap) {
+    set(on, off, beat, "L21", "listo, Pi en la red de rescate Calleja-AP (ssh root@10.42.0.1)");
   } else if (in.wifi_connected && in.tailscale_connected) {
     set(on, off, on, "L04", "listo, conectado (Wi-Fi + Tailscale)");
   } else if (in.wifi_connected) {

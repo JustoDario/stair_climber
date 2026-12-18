@@ -2,11 +2,14 @@
 # calleja-ap: red de rescate Calleja-AP (10.42.0.1) con hostapd + dnsmasq, como root.
 # Sustituye al modo AP de NetworkManager: con el brcmfmac de la Pi 3B la red se creaba, pero los clientes se
 # desasociaban al instante (motivo 17; 2026-12-16).
-# Uso: calleja-ap up | down | status
+# Uso: calleja-ap up [--manual] | down | status
 #   up     deja wlan0 fuera de NetworkManager, levanta hostapd (WPA2, canal 6) y el DHCP (10.42.0.10-50, sin
 #          gateway ni DNS: el portátil no manda su tráfico de internet a la Pi)
 #   down   lo para y devuelve wlan0 a NetworkManager, que vuelve a buscar las redes conocidas
-#   status sale con 0 si la red está levantada e imprime cuántos clientes hay
+#          --manual: la ha pedido una persona (calleja ap): el vigilante espera más antes de bajarla sin clientes
+#   status sale con 0 si la red está levantada e imprime el modo (auto/manual) y cuántos clientes hay
+# Mientras está levantada existe /run/calleja-ap/activa (contiene auto o manual): la leen calleja-netwatch,
+# calleja status y robot_supervisor (LED azul en latido).
 # La clave es la del perfil Calleja-AP de NetworkManager (no se guarda en otro sitio; el .conf va en /run, 600).
 # Lo usa calleja-netwatch. hostapd y dnsmasq van en sus propias unidades de systemd (calleja-ap-hostapd,
 # calleja-ap-dhcp): así no mueren si termina quien los lanzó (2026-12-18, con systemd-run la Pi se quedó sin red).
@@ -67,14 +70,15 @@ EOF
     --dhcp-leasefile=$RUN/leases
   sleep 1
   systemctl is-active --quiet calleja-ap-dhcp || { echo "dnsmasq no arranca"; down; return 1; }
-  echo "$ssid levantada en $IF (10.42.0.1)"
+  echo "${MODE:-auto}" > $RUN/activa
+  echo "$ssid levantada en $IF (10.42.0.1, ${MODE:-auto})"
 }
 
 case "${1:-}" in
-  up) up ;;
+  up) [ "${2:-}" = "--manual" ] && MODE=manual; up ;;
   down) down ;;
   status)
     alive || exit 1
-    echo "levantada, clientes: $(iw dev "$IF" station dump 2>/dev/null | grep -c '^Station')" ;;
-  *) echo "uso: calleja-ap up|down|status"; exit 2 ;;
+    echo "levantada ($(cat $RUN/activa 2>/dev/null || echo auto)), clientes: $(iw dev "$IF" station dump 2>/dev/null | grep -c '^Station')" ;;
+  *) echo "uso: calleja-ap up [--manual] | down | status"; exit 2 ;;
 esac

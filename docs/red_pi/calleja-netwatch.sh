@@ -9,21 +9,25 @@
 #    prioridad que se ve pero no funciona no bloquea las demás (2026-12-17: con eduroam en prioridad máxima). Además,
 #    si el 802.1X de eduroam caduca, NetworkManager lo da por "no-secrets" y bloquea su autoconexión hasta que alguien
 #    lo active a mano (2026-12-16);
-#  - sin red durante NOCONN_AP_S -> levanta la red de rescate Calleja-AP (10.42.0.1) con calleja-ap (hostapd; el modo
+#  - sin red durante NOCONN_AP_S (tiempo real) -> levanta la red de rescate Calleja-AP (10.42.0.1) con calleja-ap (hostapd; el modo
 #    AP de NetworkManager no dejaba asociarse a los clientes con el brcmfmac de la Pi 3B, 2026-12-16). NOCONN_AP_S=0 la
 #    desactiva;
-#  - en Calleja-AP sin nadie conectado durante AP_IDLE_S -> la baja y NetworkManager vuelve a buscar las redes conocidas
-#    (si hay alguien conectado, se queda en Calleja-AP).
+#  - en Calleja-AP sin nadie conectado durante AP_IDLE_S (AP_MANUAL_IDLE_S si la levantó una persona con calleja ap)
+#    -> la baja y NetworkManager vuelve a buscar las redes conocidas (si hay alguien conectado, se queda en Calleja-AP).
+# Los tiempos sin red se miden con el reloj ($SECONDS), no sumando vueltas: un intento de conexión bloquea la vuelta
+# hasta 90 s, y contando vueltas los "120 s" de la red de rescate eran ≈ 7 min (2026-12-18).
 # Log: journalctl -u calleja-netwatch
 IF=${IF:-wlan0}
 AP=${AP:-Calleja-AP}
-NOCONN_AP_S=${NOCONN_AP_S:-120}  # 0 = sin red de rescate
+NOCONN_AP_S=${NOCONN_AP_S:-60}   # 0 = sin red de rescate automática (calleja ap sigue funcionando)
 AP_IDLE_S=${AP_IDLE_S:-180}
+AP_MANUAL_IDLE_S=${AP_MANUAL_IDLE_S:-600}
 GW_FAIL_S=${GW_FAIL_S:-120}
 DEV_FAIL_S=${DEV_FAIL_S:-60}
-RETRY_S=${RETRY_S:-60}
+RETRY_S=${RETRY_S:-30}
 DT=10
-noconn=0; apidle=0; gwfail=0; devfail=0; retry=0; turn=0
+gwfail=0; devfail=0; turn=0
+noconn_since=; last_try=0; ap_idle_since=
 log() { echo "$*"; }
 
 # Perfiles Wi-Fi conocidos (sin la red de rescate) cuyo SSID se ve ahora, de más a menos prioridad (uno por línea).
@@ -37,30 +41,35 @@ visible_by_prio() {
   done | sort -rn | cut -d' ' -f2-
 }
 
-# Activa la red número $turn (módulo) de las visibles, saltando $1 (la actual); avanza el turno.
+# Activa la red número $turn (módulo) de las visibles, saltando $1 (la actual); avanza el turno. $2 = espera máx. (s).
 try_next() {
-  local skip=$1 list n c
+  local skip=$1 wait=${2:-90} list n c
   list=$(visible_by_prio | grep -vxF "$skip")
   n=$(echo "$list" | grep -c .)
   [ "$n" -eq 0 ] && return 1
   c=$(echo "$list" | sed -n "$(( turn % n + 1 ))p")
   turn=$((turn + 1))
   log "Activo '$c' a mano (redes visibles: $(echo $list))"
-  nmcli --wait 90 con up "$c" >/dev/null 2>&1 || log "'$c' falló"
+  nmcli --wait "$wait" con up "$c" >/dev/null 2>&1 || log "'$c' falló"
   return 0
 }
 
 while sleep $DT; do
   # Red de rescate levantada (wlan0 está fuera de NetworkManager mientras tanto)
   if calleja-ap status >/dev/null 2>&1; then
-    if iw dev "$IF" station dump 2>/dev/null | grep -q '^Station'; then apidle=0; else apidle=$((apidle + DT)); fi
-    if [ $apidle -ge $AP_IDLE_S ]; then
-      log "$AP sin clientes durante ${apidle}s: vuelvo a buscar redes conocidas"
+    mode=$(cat /run/calleja-ap/activa 2>/dev/null || echo auto)
+    idle_max=$AP_IDLE_S; [ "$mode" = manual ] && idle_max=$AP_MANUAL_IDLE_S
+    if [ -z "$ap_idle_since" ] || iw dev "$IF" station dump 2>/dev/null | grep -q '^Station'; then
+      ap_idle_since=$SECONDS
+    fi
+    if [ $((SECONDS - ap_idle_since)) -ge "$idle_max" ]; then
+      log "$AP ($mode) sin clientes durante $((SECONDS - ap_idle_since))s: vuelvo a buscar redes conocidas"
       calleja-ap down
-      apidle=0; noconn=0; retry=0
+      noconn_since=; ap_idle_since=
     fi
     continue
   fi
+  ap_idle_since=
 
   line=$(nmcli -t -f DEVICE,STATE,CONNECTION dev 2>/dev/null | grep "^$IF:")
   st=$(echo "$line" | cut -d: -f2)
@@ -84,7 +93,7 @@ while sleep $DT; do
   devfail=0
 
   if [ "$st" = "connected" ]; then
-    noconn=0; retry=0; turn=0
+    noconn_since=; turn=0
     gw=$(ip -4 route show default dev "$IF" | awk '{print $3; exit}')
     if { [ -n "$gw" ] && ping -c1 -W2 "$gw" >/dev/null 2>&1; } || ping -c1 -W2 1.1.1.1 >/dev/null 2>&1 \
        || ping -c1 -W2 8.8.8.8 >/dev/null 2>&1; then
@@ -101,16 +110,19 @@ while sleep $DT; do
       fi
     fi
   else
-    noconn=$((noconn + DT)); retry=$((retry + DT))
-    if [ $retry -ge $RETRY_S ]; then
-      retry=0
-      log "Sin red durante ${noconn}s ($st${con:+, $con})"
-      try_next "" || log "No veo ninguna red conocida"
-    fi
-    if [ "$NOCONN_AP_S" -gt 0 ] && [ $noconn -ge $NOCONN_AP_S ]; then
+    [ -z "$noconn_since" ] && { noconn_since=$SECONDS; last_try=$SECONDS; }
+    noconn=$((SECONDS - noconn_since))
+    if [ "$NOCONN_AP_S" -gt 0 ] && [ $noconn -ge "$NOCONN_AP_S" ]; then
       log "Sin red conocida durante ${noconn}s ($st): levanto $AP"
       calleja-ap up || log "No se pudo levantar $AP"
-      noconn=0; apidle=0
+      noconn_since=
+    elif [ $((SECONDS - last_try)) -ge "$RETRY_S" ]; then
+      last_try=$SECONDS
+      # Que el intento no retrase la red de rescate: espera como mucho lo que falta para levantarla (mín. 20 s).
+      wait=90
+      [ "$NOCONN_AP_S" -gt 0 ] && wait=$(( NOCONN_AP_S - noconn > 20 ? NOCONN_AP_S - noconn : 20 ))
+      log "Sin red durante ${noconn}s ($st${con:+, $con})"
+      try_next "" "$wait" || log "No veo ninguna red conocida"
     fi
   fi
 done

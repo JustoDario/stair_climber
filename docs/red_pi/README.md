@@ -75,20 +75,38 @@ Guía paso a paso para la persona nueva (y su agente): [ACCESO.md](ACCESO.md).
 
    Log: `journalctl -u calleja-netwatch`.
 5. **Red de rescate `Calleja-AP`** (WPA2, canal 6, la Pi es 10.42.0.1; la clave está con las demás, fuera del repo).
-   Si la Pi lleva 120 s sin ninguna red conocida (p. ej. junto a la escalera del Lab III, sin eduroam ni hotspot),
-   el vigilante la levanta con [`calleja-ap.sh`](calleja-ap.sh) (`/usr/local/sbin/calleja-ap up|down|status`):
+   La levanta [`calleja-ap.sh`](calleja-ap.sh) (`/usr/local/sbin/calleja-ap up [--manual]|down|status`) de dos formas:
+   - **a mano, `calleja ap`** (recomendado donde se sabe que no hay red, como la escalera del Lab III): ver abajo;
+   - **sola:** si la Pi lleva **60 s** sin ninguna red conocida, el vigilante la levanta. Antes de eso intenta las redes
+     visibles a los 30 s (cada intento espera como mucho lo que falta para los 60 s).
+
+   Cómo funciona:
    - usa `hostapd` + `dnsmasq` (DHCP 10.42.0.10-50, sin gateway ni DNS) en sus propias unidades de systemd
      (`calleja-ap-hostapd`, `calleja-ap-dhcp`). El modo AP de NetworkManager no funciona con el `brcmfmac` de la
      Pi 3B (ver "Ensayos");
-   - mientras está levantada, `wlan0` queda fuera de NetworkManager y la Pi no busca otras redes. Con alguien
-     conectado se queda así; tras 180 s sin clientes la baja y NetworkManager vuelve a buscar las redes conocidas.
-     Si el vigilante encuentra `wlan0` fuera de NetworkManager sin la red levantada, lo devuelve (no se queda sin red);
+   - mientras está levantada existe `/run/calleja-ap/activa` (`auto` o `manual`), `wlan0` queda fuera de NetworkManager
+     y la Pi no busca otras redes. Con alguien conectado se queda así. Sin clientes la baja a los **180 s** (automática)
+     o a los **10 min** (`calleja ap`) y NetworkManager vuelve a buscar las redes conocidas. Si el vigilante encuentra
+     `wlan0` fuera de NetworkManager sin la red levantada, lo devuelve (no se queda sin red);
    - **ROS 2:** la interfaz virtual `calleja0` (servicio `calleja-dummy`) tiene 10.42.0.1 desde el arranque, antes
      que los nodos. Así DDS anuncia esa IP aunque los nodos arrancaran antes que la red de rescate (sin ella, el
-     portátil no ve ningún nodo hasta reiniciarlos).
+     portátil no ve ningún nodo hasta reiniciarlos). El robot no se para al cambiar de red;
+   - **LEDs:** azul en **latido** (dos destellos cortos y una pausa; L20 robot parado, L21 robot listo). El supervisor
+     da `calleja/wifi` OK con `ap` = `si`.
 
-   **Usarla:** portátil a `Calleja-AP` (sin internet mientras tanto), `ssh root@10.42.0.1` y, para las GUIs,
-   `robot_ip:=10.42.0.1`. Al desconectarse, en 3 min la Pi vuelve a las redes conocidas.
+   **Usarla a mano** (por SSH, desde la red que sea):
+
+   ```bash
+   calleja ap        # a los 4 s la Pi levanta Calleja-AP: el SSH se corta
+   # portátil a la red Calleja-AP (≈ 10 s), y:
+   ssh root@10.42.0.1
+   ros2 launch stair_climber_climb_tuner_gui climb_tuner_gui.launch.py robot_ip:=10.42.0.1   # en el portátil
+   calleja ap off    # al terminar (el SSH se corta); en ≈ 1 min, ssh root@calleja por la red de siempre
+   ```
+
+   Mientras el portátil esté en `Calleja-AP` no tiene internet (para tenerlo a la vez: datos del móvil por USB).
+   **Por qué tardaba ≈ 7 min la automática (2026-12-18):** el vigilante sumaba 10 s por vuelta, pero con eduroam visible
+   y sin poder conectar cada intento bloqueaba la vuelta hasta 90 s. Ahora mide con el reloj.
 
 ### Por qué no basta con la red de la universidad
 
@@ -173,8 +191,7 @@ anterior de un solo Wi-Fi con netplan: ahora netplan solo dice "usa NetworkManag
 - **Red de rescate `Calleja-AP`:** el modo AP de NetworkManager no sirve con el `brcmfmac` de la Pi 3B (sin
   `pmf disable` no se crea; con él, el portátil se desasocia al instante, motivo 17, y la Pi registra
   `brcmf_vif_set_mgmt_ie: vndr ie set error : -52`). Desde el 2026-12-18 se levanta con `hostapd` (ver
-  "Arquitectura"). Falta probar que el vigilante la levante solo en la escalera. Mientras está levantada la Pi no
-  busca otras redes: para volver a eduroam o al hotspot, desconectar el portátil y esperar 3 min.
+  "Arquitectura"). Mientras está levantada la Pi no busca otras redes: para volver, `calleja ap off`.
 - Sin probar: eduroam en otros edificios (el aislamiento entre equipos puede cambiar, pero
   Tailscale no depende de eso).
 - ROS 2 entre el portátil y la Pi (RViz, teleop): el descubrimiento de DDS no pasa por Tailscale (no hay multicast).

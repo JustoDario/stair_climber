@@ -19,6 +19,7 @@ robot_supervisor:
     node_lost_hold_s: 60.0        # how long a lost node is reported
     ros_error_hold_s: 30.0        # how long an ERROR/FATAL of /rosout is reported
     wifi_interface: wlan0
+    rescue_ap_file: /run/calleja-ap/activa   # existe mientras Calleja-AP está levantada (docs/red_pi)
     tailscale_interface: tailscale0
     emote_action: /stair_climber/execute_emote
     cmd_vel_topic: /cmd_vel

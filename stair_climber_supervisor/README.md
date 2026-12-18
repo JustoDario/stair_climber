@@ -56,7 +56,7 @@ esperando"; pasados `startup_timeout_s`, 60 s, se convierte en ERROR). Lo no req
 | `locomocion` | alguien suscrito a `/cmd_vel` y la acción `/stair_climber/execute_emote` | ERROR: falta alguno |
 | `camara` | `/camera/camera_info` (llega con cada imagen y es pequeño) | ERROR: sin mensajes > 2 s (solo `behavior:=vision`) |
 | `vision` | `/vision/stairs/angle` | WARN: el nodo de visión existe pero no publica > 1 s. Si no está lanzado, OK (arranca con el manager) |
-| `wifi` | `/sys/class/net/wlan0/operstate`, IP, señal de `/proc/net/wireless` | WARN: sin Wi-Fi o señal < −75 dBm. Valores `ip`, `senal_dbm` |
+| `wifi` | `/sys/class/net/wlan0/operstate`, IP, señal de `/proc/net/wireless`; `/run/calleja-ap/activa` (parámetro `rescue_ap_file`) | WARN: sin Wi-Fi o señal < −75 dBm. Con la red de rescate `Calleja-AP` levantada ([`docs/red_pi`](../docs/red_pi/README.md)) es OK y `ap` = `si`. Valores `ip`, `senal_dbm`, `ap` |
 | `tailscale` | IPv4 de `tailscale0` | WARN: sin IP (Tailscale caído). Valor `ip` |
 | ~~`alimentacion`~~ | **Desactivada** (decisión de Justo, 2026-12-17): el aviso de subtensión de la Pi salía también con la batería cargada, y la Pi lleva el módulo `raspberrypi_hwmon` desactivado (`install.sh`), así que no hay sensor. El código (`power()`) sigue, sin llamarse | — |
 | `temperatura` | `/sys/class/thermal/thermal_zone0/temp` | WARN: > 80 °C |
