@@ -74,7 +74,21 @@ Guía paso a paso para la persona nueva (y su agente): [ACCESO.md](ACCESO.md).
      que alguien lo active a mano, aunque `autoconnect-retries` sea 0 (infinito).
 
    Log: `journalctl -u calleja-netwatch`.
-5. **Red de rescate `Calleja-AP` (desactivada):** ver "Limitaciones".
+5. **Red de rescate `Calleja-AP`** (WPA2, canal 6, la Pi es 10.42.0.1; la clave está con las demás, fuera del repo).
+   Si la Pi lleva 120 s sin ninguna red conocida (p. ej. junto a la escalera del Lab III, sin eduroam ni hotspot),
+   el vigilante la levanta con [`calleja-ap.sh`](calleja-ap.sh) (`/usr/local/sbin/calleja-ap up|down|status`):
+   - usa `hostapd` + `dnsmasq` (DHCP 10.42.0.10-50, sin gateway ni DNS) en sus propias unidades de systemd
+     (`calleja-ap-hostapd`, `calleja-ap-dhcp`). El modo AP de NetworkManager no funciona con el `brcmfmac` de la
+     Pi 3B (ver "Ensayos");
+   - mientras está levantada, `wlan0` queda fuera de NetworkManager y la Pi no busca otras redes. Con alguien
+     conectado se queda así; tras 180 s sin clientes la baja y NetworkManager vuelve a buscar las redes conocidas.
+     Si el vigilante encuentra `wlan0` fuera de NetworkManager sin la red levantada, lo devuelve (no se queda sin red);
+   - **ROS 2:** la interfaz virtual `calleja0` (servicio `calleja-dummy`) tiene 10.42.0.1 desde el arranque, antes
+     que los nodos. Así DDS anuncia esa IP aunque los nodos arrancaran antes que la red de rescate (sin ella, el
+     portátil no ve ningún nodo hasta reiniciarlos).
+
+   **Usarla:** portátil a `Calleja-AP` (sin internet mientras tanto), `ssh root@10.42.0.1` y, para las GUIs,
+   `robot_ip:=10.42.0.1`. Al desconectarse, en 3 min la Pi vuelve a las redes conocidas.
 
 ### Por qué no basta con la red de la universidad
 
@@ -95,7 +109,9 @@ Guía paso a paso para la persona nueva (y su agente): [ACCESO.md](ACCESO.md).
 | eduroam junto a la escalera del Lab III (2026-12-16, 20:01) | **Falla**: se asocia (señal 37 %) y empieza PEAP, pero el TLS no avanza en 25 s, con avisos de subtensión en la Pi. 3 intentos y NetworkManager deja el perfil bloqueado ("no-secrets"): la Pi se queda sin red hasta que aparece el hotspot |
 | eduroam con `auth-timeout` 90 s y el vigilante nuevo (2026-12-17, otra ubicación) | Funciona: de hotspot a eduroam en 7 s, EAP en < 1 s, ping a internet 25 ms, `ssh root@calleja` por Tailscale |
 | eduroam desde el pasillo del Lab III, con el robot montado (2026-12-17, 18:51) | **Falla**: al perder `Robotech`, eduroam no llega ni a asociarse ("association took too long" dos veces en 3 min, avisos de subtensión). A las 18:54 se pasa al hotspot del iPhone: tiene internet, pero Tailscale por datos móviles y relevo se corta y `ssh root@calleja` no entra. Hubo que reiniciar la Pi en `Robotech`. Cambios: eduroam a prioridad 40 y vigilante que rota entre redes |
-| Red de rescate `Calleja-AP` | **Falla**: la Pi crea la red, pero el portátil no consigue asociarse |
+| Red de rescate `Calleja-AP` con el modo AP de NetworkManager | **Falla**: la Pi crea la red, pero el portátil no consigue asociarse |
+| `Calleja-AP` con `hostapd` + `dnsmasq` (2026-12-18, en el taller) | Funciona: portátil asociado a la primera (WPA2, 72 Mbit/s), 10 de 10 pings (5-18 ms), `ssh root@10.42.0.1`. Sin clientes, el vigilante la baja a los 180 s y la Pi vuelve a eduroam. ROS 2 (dominio 42, `ROS_STATIC_PEERS=10.42.0.1`): sin `calleja0` el portátil no ve nodos; con `calleja0` ve `/robot_supervisor` y `/status_leds` y recibe `/robot_status`, con los nodos arrancados antes que la red. Con `calleja0`, ROS 2 por Tailscale sigue funcionando. Sin probar todavía: que el vigilante la levante solo en una zona sin red |
+| Hotspot del iPhone junto a la escalera del Lab III (2026-12-18, 09:40) | **Falla para las GUIs**: eduroam cae a las 09:40, la Pi pasa al hotspot con señal mala (se cae y reconecta) y la GUI con la IP de Tailscale va por los datos móviles y el relevo de Madrid: no conecta. En el hotspot, mejor la IP local de la Pi (172.20.10.x) |
 | Hotspot del iPhone ("Maximizar compatibilidad"), portátil en `Robotech_5G` | `ssh root@calleja` funciona. La Pi sale por los datos móviles; Tailscale pasa por el servidor de relevo (Madrid), sin conexión directa |
 
 ## Seguridad
@@ -154,14 +170,11 @@ anterior de un solo Wi-Fi con netplan: ahora netplan solo dice "usa NetworkManag
 
 ## Limitaciones y trabajo pendiente
 
-- **Red de rescate `Calleja-AP`:** sería la red propia de la Pi para entrar sin ninguna red. Está desactivada
-  (`NOCONN_AP_S=0` en el vigilante). Con NetworkManager y el driver `brcmfmac` de la Pi 3B:
-  - sin `pmf disable`, la red no llega a crearse ("Hotspot network creation took too long");
-  - con `pmf disable`, se crea, pero el portátil se desasocia al instante (motivo 17) y la Pi registra errores
-    `brcmf_vif_set_mgmt_ie: vndr ie set error : -52`.
-
-  Hipótesis sin comprobar: hostapd en lugar del modo AP de wpa_supplicant, u otro firmware. Mientras no funcione, el
-  vigilante no la levanta, porque mientras tanto la Pi no buscaría las redes conocidas.
+- **Red de rescate `Calleja-AP`:** el modo AP de NetworkManager no sirve con el `brcmfmac` de la Pi 3B (sin
+  `pmf disable` no se crea; con él, el portátil se desasocia al instante, motivo 17, y la Pi registra
+  `brcmf_vif_set_mgmt_ie: vndr ie set error : -52`). Desde el 2026-12-18 se levanta con `hostapd` (ver
+  "Arquitectura"). Falta probar que el vigilante la levante solo en la escalera. Mientras está levantada la Pi no
+  busca otras redes: para volver a eduroam o al hotspot, desconectar el portátil y esperar 3 min.
 - Sin probar: eduroam en otros edificios (el aislamiento entre equipos puede cambiar, pero
   Tailscale no depende de eso).
 - ROS 2 entre el portátil y la Pi (RViz, teleop): el descubrimiento de DDS no pasa por Tailscale (no hay multicast).

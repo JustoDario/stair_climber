@@ -1,7 +1,7 @@
 # stair_climber_climb_tuner_gui
 
 GUI de escritorio (C++/Qt5) del **calibrador de la subida** (`stair_climber_locomotion/climb_tuner`). El calibrador
-corre en el robot y esta GUI en el portátil, con un **gemelo digital** en RViz. Sirve para ajustar la subida del
+corre en el robot y esta GUI en el portátil, con un **gemelo digital** en RViz (opcional: `rviz:=true`). Sirve para ajustar la subida del
 robot real fase a fase. Qué hace cada fase y cada parámetro: sección «Calibrar la subida en el robot real» del
 [README de stair_climber_locomotion](../stair_climber_locomotion/README.md).
 
@@ -39,7 +39,7 @@ Flujo recomendado, con el robot delante de la escalera:
 - **Avanzado, keyframes:** la tabla muestra los keyframes de la fase. Al editar una celda, ese keyframe queda fijado
   (amarillo) y sustituye al generado. Con «Simétrico», la otra pierna copia el cambio. «Quitar las ediciones» vuelve a
   los generados. La primera fila es el final de la fase anterior y no se edita.
-- **Vista previa:** el deslizador y **Reproducir** mueven el gemelo de RViz por la fase seleccionada (IK del
+- **Vista previa** (con `rviz:=true`): el deslizador y **Reproducir** mueven el gemelo de RViz por la fase seleccionada (IK del
   portátil). El gemelo es el modelo sólido. El modelo translúcido es el robot, con lo que se le manda (sin sensores
   de posición: no es medido).
 - **Registro:** órdenes, respuestas y avisos del `climb_tuner` y del KT (puntos que no alcanza, tramos frenados...).
@@ -51,7 +51,7 @@ Flujo recomendado, con el robot delante de la escalera:
 | `robot_ip` | (vacío) | IP de la Pi (`ROS_STATIC_PEERS`). La Pi tiene que conocer la del portátil (`CALLEJA_PEERS` en `/etc/calleja.env`) |
 | `domain_id` | 42 | `ROS_DOMAIN_ID` del robot (en Gazebo, el de la simulación) |
 | `recipe` | `real` | `real`: al guardar, la GUI escribe también `config/climb_178_real.yaml` y el emote `climb_178_real` en el repo del portátil. `sim`: no escribe nada |
-| `rviz` | `true` | RViz con el gemelo y el robot |
+| `rviz` | `false` | `true`: abre también RViz con el gemelo y el robot. Por defecto no, porque con el robot real su tráfico carga la Pi 3B y retrasa los controladores (2026-12-17; sin RViz el calibrador funcionó bien). En Gazebo se puede usar sin problema |
 | `robot_name` | `stair_climber` | Namespace del robot |
 
 ## Interfaces
