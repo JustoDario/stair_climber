@@ -44,6 +44,7 @@ calleja logs -f                    # log del robot en directo
 calleja restart sensors:=false     # cambiar de argumentos
 calleja stop                       # para la grabación y el robot, y comprueba que no queda nada
 calleja build lsrc_mov_control     # compila en segundo plano (o 'all'); nunca con el robot en marcha
+calleja build -j1 lsrc_mov_control # igual, un fichero cada vez: si la compilación se atasca sin RAM (swap)
 calleja build log -f               # progreso de la compilación ('calleja build stop' para pararla)
 calleja busy                       # qué ocupa la Pi ahora (vacío = libre)
 calleja ap                         # red de rescate Calleja-AP YA (corta el SSH); 'calleja ap off' para volver
