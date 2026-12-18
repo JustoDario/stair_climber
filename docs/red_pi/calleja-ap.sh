@@ -39,6 +39,9 @@ up() {
   psk=$(nmcli -s -g 802-11-wireless-security.psk con show "$PROFILE" 2>/dev/null)
   [ -n "$ssid" ] && [ ${#psk} -ge 8 ] || { echo "falta el perfil $PROFILE con su clave"; return 1; }
   mkdir -p -m 700 $RUN
+  # Mientras se levanta, wlan0 está fuera de NetworkManager sin hostapd: calleja-netwatch no debe "arreglarlo"
+  # (2026-12-18: lo devolvía a NetworkManager, borraba el .conf y hostapd fallaba).
+  date +%s > $RUN/subiendo
   (umask 077; cat > $RUN/hostapd.conf <<EOF
 interface=$IF
 driver=nl80211
@@ -71,6 +74,7 @@ EOF
   sleep 1
   systemctl is-active --quiet calleja-ap-dhcp || { echo "dnsmasq no arranca"; down; return 1; }
   echo "${MODE:-auto}" > $RUN/activa
+  rm -f $RUN/subiendo
   echo "$ssid levantada en $IF (10.42.0.1, ${MODE:-auto})"
 }
 

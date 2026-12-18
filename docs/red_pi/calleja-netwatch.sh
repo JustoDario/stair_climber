@@ -76,6 +76,9 @@ while sleep $DT; do
   con=$(echo "$line" | cut -d: -f3-)
 
   if [ "$st" = "unmanaged" ]; then
+    # calleja-ap levantando la red (tarda unos segundos): no tocar
+    started=$(cat /run/calleja-ap/subiendo 2>/dev/null)
+    [ -n "$started" ] && [ $(( $(date +%s) - started )) -lt 60 ] && continue
     # Sin la red de rescate, wlan0 nunca debe quedar fuera de NetworkManager (p. ej. si calleja-ap se cortó a medias)
     log "$IF fuera de NetworkManager sin $AP: lo devuelvo"
     calleja-ap down
