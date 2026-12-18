@@ -9,13 +9,15 @@
 #    prioridad que se ve pero no funciona no bloquea las demás (2026-12-17: con eduroam en prioridad máxima). Además,
 #    si el 802.1X de eduroam caduca, NetworkManager lo da por "no-secrets" y bloquea su autoconexión hasta que alguien
 #    lo active a mano (2026-12-16);
-#  - sin red durante NOCONN_AP_S -> levanta la red de rescate Calleja-AP (10.42.0.1). Desactivado por defecto
-#    (NOCONN_AP_S=0): en la Pi 3B con Ubuntu 24.04 el AP se crea, pero los clientes no consiguen asociarse (2026-12-16);
-#  - en Calleja-AP sin nadie conectado durante AP_IDLE_S -> la baja y NetworkManager vuelve a buscar las redes conocidas.
+#  - sin red durante NOCONN_AP_S -> levanta la red de rescate Calleja-AP (10.42.0.1) con calleja-ap (hostapd; el modo
+#    AP de NetworkManager no dejaba asociarse a los clientes con el brcmfmac de la Pi 3B, 2026-12-16). NOCONN_AP_S=0 la
+#    desactiva;
+#  - en Calleja-AP sin nadie conectado durante AP_IDLE_S -> la baja y NetworkManager vuelve a buscar las redes conocidas
+#    (si hay alguien conectado, se queda en Calleja-AP).
 # Log: journalctl -u calleja-netwatch
 IF=${IF:-wlan0}
 AP=${AP:-Calleja-AP}
-NOCONN_AP_S=${NOCONN_AP_S:-0}    # 0 = sin red de rescate
+NOCONN_AP_S=${NOCONN_AP_S:-120}  # 0 = sin red de rescate
 AP_IDLE_S=${AP_IDLE_S:-180}
 GW_FAIL_S=${GW_FAIL_S:-120}
 DEV_FAIL_S=${DEV_FAIL_S:-60}
@@ -49,11 +51,28 @@ try_next() {
 }
 
 while sleep $DT; do
+  # Red de rescate levantada (wlan0 está fuera de NetworkManager mientras tanto)
+  if calleja-ap status >/dev/null 2>&1; then
+    if iw dev "$IF" station dump 2>/dev/null | grep -q '^Station'; then apidle=0; else apidle=$((apidle + DT)); fi
+    if [ $apidle -ge $AP_IDLE_S ]; then
+      log "$AP sin clientes durante ${apidle}s: vuelvo a buscar redes conocidas"
+      calleja-ap down
+      apidle=0; noconn=0; retry=0
+    fi
+    continue
+  fi
+
   line=$(nmcli -t -f DEVICE,STATE,CONNECTION dev 2>/dev/null | grep "^$IF:")
   st=$(echo "$line" | cut -d: -f2)
   con=$(echo "$line" | cut -d: -f3-)
 
-  if [ -z "$line" ] || [ "$st" = "unavailable" ] || [ "$st" = "unmanaged" ]; then
+  if [ "$st" = "unmanaged" ]; then
+    # Sin la red de rescate, wlan0 nunca debe quedar fuera de NetworkManager (p. ej. si calleja-ap se cortó a medias)
+    log "$IF fuera de NetworkManager sin $AP: lo devuelvo"
+    calleja-ap down
+    continue
+  fi
+  if [ -z "$line" ] || [ "$st" = "unavailable" ]; then
     devfail=$((devfail + DT))
     if [ $devfail -ge $DEV_FAIL_S ]; then
       log "$IF no disponible ($st) durante ${devfail}s: recargo brcmfmac"
@@ -64,14 +83,7 @@ while sleep $DT; do
   fi
   devfail=0
 
-  if [ "$con" = "$AP" ]; then
-    if iw dev "$IF" station dump 2>/dev/null | grep -q '^Station'; then apidle=0; else apidle=$((apidle + DT)); fi
-    if [ $apidle -ge $AP_IDLE_S ]; then
-      log "$AP sin clientes durante ${apidle}s: vuelvo a buscar redes conocidas"
-      nmcli con down "$AP"
-      apidle=0; noconn=0
-    fi
-  elif [ "$st" = "connected" ]; then
+  if [ "$st" = "connected" ]; then
     noconn=0; retry=0; turn=0
     gw=$(ip -4 route show default dev "$IF" | awk '{print $3; exit}')
     if { [ -n "$gw" ] && ping -c1 -W2 "$gw" >/dev/null 2>&1; } || ping -c1 -W2 1.1.1.1 >/dev/null 2>&1 \
@@ -97,7 +109,7 @@ while sleep $DT; do
     fi
     if [ "$NOCONN_AP_S" -gt 0 ] && [ $noconn -ge $NOCONN_AP_S ]; then
       log "Sin red conocida durante ${noconn}s ($st): levanto $AP"
-      nmcli con up "$AP" || log "No se pudo levantar $AP"
+      calleja-ap up || log "No se pudo levantar $AP"
       noconn=0; apidle=0
     fi
   fi

@@ -1,6 +1,6 @@
 #!/bin/bash
 # setup_red_pi.sh: red de la Raspberry Pi 3B de Calleja (Ubuntu 24.04 Server). Ejecutar como root en la Pi, desde la
-# carpeta con secrets.env (ver secrets.env.example), eduroam-ca.pem y calleja-netwatch.sh. Documentación:
+# carpeta con secrets.env (ver secrets.env.example), eduroam-ca.pem, calleja-netwatch.sh y calleja-ap.sh. Documentación:
 # docs/red_pi/README.md.
 #
 #   ./setup_red_pi.sh check     estado actual (no cambia nada)
@@ -39,7 +39,8 @@ check)
 install)
   export DEBIAN_FRONTEND=noninteractive
   apt-get update
-  apt-get install -y network-manager avahi-daemon libnss-mdns iw curl openssh-server
+  apt-get install -y network-manager avahi-daemon libnss-mdns iw curl openssh-server hostapd dnsmasq-base
+  systemctl mask hostapd  # solo lo arranca calleja-ap
   command -v tailscale >/dev/null || curl -fsSL https://tailscale.com/install.sh | sh
 
   # Sin ahorro de energía en el Wi-Fi (en la Pi causa cortes y latencia en SSH).
@@ -83,7 +84,26 @@ install)
     wifi-sec.psk "$AP_PSK" \
     ipv4.method shared ipv4.addresses 10.42.0.1/24 ipv6.method disabled \
     connection.autoconnect no wifi.powersave 2 >/dev/null
-  echo "perfil $AP_SSID (rescate, 10.42.0.1, lo levanta el vigilante)"
+  echo "perfil $AP_SSID (rescate, 10.42.0.1; solo guarda SSID y clave: lo levanta calleja-ap con hostapd)"
+
+  install -m 755 calleja-ap.sh /usr/local/sbin/calleja-ap
+  # 10.42.0.1 fija en una interfaz virtual desde el arranque: DDS la anuncia aunque los nodos arranquen antes que la
+  # red de rescate (sin esto el portátil no ve los nodos por Calleja-AP; 2026-12-18).
+  cat > /etc/systemd/system/calleja-dummy.service <<'EOF'
+[Unit]
+Description=Calleja: 10.42.0.1 fija en calleja0 (DDS anuncia la IP de la red de rescate desde el arranque)
+Before=calleja-status.service calleja-robot.service
+After=systemd-modules-load.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c "ip link show calleja0 >/dev/null 2>&1 || ip link add calleja0 type dummy; ip addr replace 10.42.0.1/32 dev calleja0; ip link set calleja0 up"
+ExecStop=/bin/sh -c "ip link del calleja0 2>/dev/null || true"
+
+[Install]
+WantedBy=multi-user.target
+EOF
 
   install -m 755 calleja-netwatch.sh /usr/local/sbin/calleja-netwatch
   cat > /etc/systemd/system/calleja-netwatch.service <<'EOF'
@@ -101,7 +121,7 @@ RestartSec=5
 WantedBy=multi-user.target
 EOF
   systemctl daemon-reload
-  systemctl enable calleja-netwatch.service
+  systemctl enable calleja-netwatch.service calleja-dummy.service
 
   # SSH: llave del portátil de Justo (se conservan las que ya hubiera), sin contraseña.
   mkdir -p /root/.ssh && chmod 700 /root/.ssh
