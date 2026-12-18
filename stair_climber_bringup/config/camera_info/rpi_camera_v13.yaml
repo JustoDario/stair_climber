@@ -1,20 +1,24 @@
-# Raspberry Pi Camera v1.3 (OV5647) at 640 x 480, full field of view (binned sensor mode 1296:972).
-# NOMINAL values from the datasheet (focal 3.60 mm, horizontal FoV 53.50 deg): fx = fy = 320 / tan(26.75 deg),
-# principal point at the image centre, no distortion. The same values as the Gazebo camera
-# (stair_climber_description/urdf/sensors.urdf.xacro). Replace with a real calibration (camera_calibration) of
-# the mounted camera; the lens distortion is not published.
+# Raspberry Pi Camera v1.3 (OV5647) at 640 x 480, full field of view (binned sensor mode 1296:972), image turned
+# 180 deg in the sensor (camera_orientation:=180, the camera is mounted upside down).
+# CALIBRATED on the robot's camera, 2026-12-16: OpenCV calibrateCamera (plumb_bob), checkerboard 8 x 6 inner corners
+# shown on a tablet screen, 47 images at 20-60 cm over the whole image, 2 rejected (reprojection error > 3 x median);
+# 45 images, RMS 0.17 px. Standard deviation: fx, fy 1.1 px; cx, cy 0.5 px. Horizontal FoV 54.50 deg, vertical
+# 42.25 deg. Procedure and scripts: stair_climber_bringup/tools/calibracion_camara (calib_live.py, calibrar.py).
+# Nominal values from the datasheet, for comparison: fx = fy = 634.8, cx 320, cy 240, no distortion (the Gazebo
+# camera still uses them).
+# projection_matrix: getOptimalNewCameraMatrix(alpha = 0), the rectified image of image_proc.
 image_width: 640
 image_height: 480
 camera_name: rpi_camera_v13
 camera_matrix:
   rows: 3
   cols: 3
-  data: [634.8, 0.0, 320.0, 0.0, 634.8, 240.0, 0.0, 0.0, 1.0]
+  data: [621.26, 0.00000, 330.21, 0.00000, 621.22, 249.38, 0.00000, 0.00000, 1.00]
 distortion_model: plumb_bob
 distortion_coefficients:
   rows: 1
   cols: 5
-  data: [0.0, 0.0, 0.0, 0.0, 0.0]
+  data: [0.26517, -0.80306, -0.00006, 0.00124, 0.43416]
 rectification_matrix:
   rows: 3
   cols: 3
@@ -22,4 +26,4 @@ rectification_matrix:
 projection_matrix:
   rows: 3
   cols: 4
-  data: [634.8, 0.0, 320.0, 0.0, 0.0, 634.8, 240.0, 0.0, 0.0, 0.0, 1.0, 0.0]
+  data: [635.14, 0.00000, 331.13, 0.00000, 0.00000, 636.69, 249.36, 0.00000, 0.00000, 0.00000, 1.00, 0.00000]

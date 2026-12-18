@@ -1,0 +1,23 @@
+# Real robot: rest posture of base_link over the floor, loaded on top of vision.yaml with real_robot:=true
+# (vision.launch.py, stairclimber_vision.launch.py). vision.yaml keeps the Gazebo postures for the simulation.
+#
+# The real robot has ONE rest posture: the body lies flat on the floor (checked by eye, 2026-12-16, after starting,
+# crawling 1-5 s forward and backward and lift_feet). The nose-up / nose-down rocking of Gazebo does not happen.
+# - base.height: CAD. Bottom of the head at z = -0.0339 m in base_link (head_v2.dae), so with the head on the floor
+#   base_link is 0.034 m high and the camera 0.052 m.
+# - base.pitch: MEASURED 2026-12-16 (stair_climber_bringup/tools/calibracion_camara): checkerboard upright against
+#   the first riser 0.69 m away, solvePnP, mean of 20 images with the robot still. The best measurement gave the
+#   camera 50.5 mm over the floor (CAD 52.4 mm) and 3.0 deg nose down. With the body flat, those 3 deg are the tilt
+#   of the camera (mount or head); for the vision it is the same as a base pitch. The other measurements gave the
+#   camera at 33-41 mm and 1.6-2.3 deg: what the board gives when it leans back ~1.5 deg (1 deg of lean = 1 deg
+#   of pitch and 12 mm of height at 0.69 m), so they are not used.
+# - alt_posture: the same posture (one posture only); stairclimber_vision needs both topics. To be disabled
+#   (alt_posture.enabled: false and stairs_angle_nose_up_topic: "") once it is tried on the real stairs.
+stair_vision_node:
+  ros__parameters:
+    base.height: 0.034              # [m] CAD, head on the floor
+    base.pitch: 0.052               # [rad] measured, 3.0 deg nose down (camera tilt; the body is flat)
+    base.roll: 0.0                  # [rad] measured 0.2-0.4 deg, left at 0
+    alt_posture.height: 0.034       # [m] same posture
+    alt_posture.pitch: 0.052        # [rad]
+    alt_posture.roll: 0.0
