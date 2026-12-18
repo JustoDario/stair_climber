@@ -234,6 +234,11 @@ cmd_status() {
   [ -n "$dup" ] && echo "AVISO: procesos DUPLICADOS: $(echo $dup)"
   # La subtensión no se muestra (decisión de Justo, 2026-12-17): con la Pi alimentada aparte se avisaba siempre.
   # Para verla: vcgencmd get_throttled
+  # Calibraciones del robot real (subida, gait, servos) cambiadas respecto a las huellas del repo
+  local chk="$CALLEJA_WS/src/stair_climber/stair_climber_locomotion/tools/calibracion_protegida.py"
+  if [ -f "$chk" ] && ! python3 "$chk" >/dev/null 2>&1; then
+    echo "AVISO: calibraciones protegidas cambiadas sin actualizar su huella: python3 $chk"
+  fi
   echo "pi:     carga $(cut -d' ' -f1-3 /proc/loadavg)"
   return 0
 }

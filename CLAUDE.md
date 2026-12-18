@@ -31,6 +31,9 @@ Además, para agentes de IA:
   dimensiones ni resultados: si falta un dato, preguntar o marcarlo como `estimado`.
 - Al terminar un cambio significativo: actualizar el README afectado y la sección "Estado actual"
   de este archivo.
+- **Calibraciones del robot real protegidas** (receta y emote `climb_178_real`, gait real, `servos.yaml`,
+  `servo_ranges.yaml`): no tocarlas ni actualizar sus huellas (`stair_climber_locomotion/tools/calibracion_protegida.py`)
+  sin que Justo lo pida. La CI falla si cambian. Detalle en el README de `stair_climber_locomotion`.
 
 ## Objetivo final (enunciado + rúbrica)
 
@@ -413,6 +416,9 @@ simulación; si no da, hay que cambiar el diseño (casters empotrados o piernas 
   sobrada. Con cámara a 5 fps, control a 50 Hz y `/joint_states` a 25 Hz baja a 218 % (probado y deshecho: falta que
   Justo lo apruebe y lo pruebe con servos). Servicios que no se usan apagados con
   `stair_climber_bringup/tools/recursos_pi/optimizar_pi.sh` (apt enmascarado). Informe: `docs/robot_real/recursos_pi/`.
+- **Subida real calibrada (2026-12-18) [V en el robot real, dato de Justo]:** `climb_178_real` sube la escalera del Lab III.
+  Receta, emote, gait real y servos protegidos (huellas en la CI, CODEOWNERS, tag `calibracion-real-2026-12-18`). Gait real
+  pendiente de recalibrar con los pesos.
 - **Pendiente tras la cabeza nueva:** alineación desde la izquierda (o que la cuadre la autonomía), ≤ 1 min por
   peldaño, regenerar el PDF de contexto con el hardware nuevo.
 
