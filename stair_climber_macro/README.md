@@ -1,0 +1,116 @@
+# stair_climber_macro
+
+Grabar una teleoperación del experto (gateo + subida) y reproducirla después, **tramo a tramo y vigilando el robot**:
+un «emote grande» que no se manda de golpe. Pensado para la prueba 2: se pone el obstáculo, Justo lleva el robot a
+mano hasta la escalera y lo sube, y el día de la demo se reproduce.
+
+| Nodo | Qué hace |
+|---|---|
+| `macro_teleop` | Teleop de teclado (en un terminal) que manda `/cmd_vel` y la subida, y lo graba como macro |
+| `macro_player` | Reproduce una macro: cada tramo con su `cmd_vel` y su duración, y los emotes esperando su resultado |
+
+En el robot real se usan con el lanzador `calleja` (`stair_climber_bringup/robot/`), no con `ros2 run` a mano.
+
+## Uso en el robot real
+
+```bash
+calleja start                       # robot normal (gateo + cámara + sonar)
+calleja grabar evasion_1            # teleop que graba (y un rosbag macro_evasion_1_HHMM)
+#   i avanzar | , retroceder | j / l girar | k o espacio parar
+#   q / z  velocidad ±10 %  |  e subida climb_178_real (confirmar con s)  |  x cancelar el emote en curso
+#   f terminar y guardar (Ctrl+C también guarda; si se cae el SSH, se guarda hasta el último tramo)
+calleja play                        # lista las macros
+calleja play evasion_1              # reproducirla (≈ 10 s en arrancar)
+calleja play evasion_1 paso_a_paso:=true   # cada tramo espera a 'calleja play continuar'
+calleja play evasion_1 desde:=5     # empezar en el tramo 5 (p. ej. tras parar a mitad)
+calleja play pausa | continuar      # pausa en un tramo de gateo (un emote no se pausa)
+calleja play stop                   # PARAR: también a mitad de una subida (el robot se queda quieto)
+calleja play log -f
+```
+
+- Las macros se guardan en `stair_climber_macro/macros/<nombre>.yaml` (en la Pi, dentro del repo) y **nunca se
+  sobrescriben**: un nombre que ya existe se rechaza. Para subirlas a GitHub, pedírselo a quien lleve el repo
+  (`CODEOWNERS`: las revisa Justo).
+- El robot arranca la reproducción donde y como estaba al grabar: **misma posición y orientación de salida**.
+  La reproducción es por tiempo, tal cual (decisión de Justo, 2026-12-18): no corrige si el robot va más rápido o más
+  lento ese día.
+- `calleja stop` también para la macro. Grabar o reproducir excluye a `calleja auto`, `teleop` y `emote`.
+
+## Formato de la macro
+
+```yaml
+nombre: evasion_1
+grabada: '2026-12-18 18:40:12'
+tramos:
+  - {tipo: avanzar, duracion_s: 3.10, vx: 0.500, wz: 0.000, sonar_ini: 0.352, sonar_fin: 0.220}
+  - {tipo: girar_der, duracion_s: 1.25, vx: 0.000, wz: -1.000, sonar_ini: 0.220, sonar_fin: 0.640}
+  - {tipo: pausa, duracion_s: 1.20, vx: 0.000, wz: 0.000, sonar_ini: 0.640, sonar_fin: 0.638}
+  - {tipo: emote, nombre: climb_178_real, duracion_s: 85.30, resultado: ok}
+```
+
+- `tipo`: `avanzar`, `retroceder`, `girar_izq`, `girar_der`, `pausa` (el `cmd_vel` `vx`, `wz` durante `duracion_s`) o
+  `emote`. `sonar_ini`/`sonar_fin` (m) son informativos (para comparar con lo que mide el robot al reproducir).
+- Se puede editar a mano: cambiar duraciones o velocidades, borrar tramos o añadir un emote. Un emote que al grabar
+  acabó `cancelado` o `fallo` hace que `play` se niegue hasta que se edite.
+- El tiempo antes de la primera tecla y la pausa tras el último movimiento no se graban.
+- Velocidad por defecto: la de referencia del gait (0.5 m/s, 1.0 rad/s, factor 1 de `speed.*` en
+  `stair_climber_locomotion`), la misma que `teleop_twist_keyboard`.
+
+## Qué vigila `macro_player`
+
+| Situación | Qué hace |
+|---|---|
+| Al arrancar: sin `/front_distance`, `/joint_states` o servidor de emotes durante `start_wait_s` (60 s) | `FAILED` |
+| Gateando: se pierde `/front_distance` (> 0.5 s) o `/joint_states` (> 1 s) | Para el robot y congela el reloj del tramo; si no vuelve en `sensor_wait_s` (5 s), `FAILED` |
+| Emote rechazado o que acaba mal | `FAILED` |
+| Emote que acaba en menos del 80 % de lo grabado (`min_emote_fraction`) | `FAILED` (no se ha hecho entero) |
+| Emote sin terminar tras 1.5 × lo grabado + 20 s | Lo cancela y `FAILED` |
+| `parar`, SIGINT (`calleja play stop`, `calleja stop`) | `cmd_vel` 0 y cancela el emote en curso: el robot se queda quieto donde está |
+
+Estado en `/calleja/behavior_state` (lo leen los LEDs): `MACRO: tramo 3/12 ...`, `PAUSED: ...`, `DONE(n): ...`
+(n = emotes hechos), `FAILED: ...`, `STOPPED: ...`. Al acabar, el nodo sale solo a los 2 s.
+
+Parar a mitad de una subida necesita `lsrc_mov_control` con la cancelación de emotes (PR #2 de
+`legged_servo_robot_control`, 2026-12-18); sin ella, la subida sigue hasta el final.
+
+## Parámetros
+
+| Nodo | Parámetro | Por defecto | Qué es |
+|---|---|---|---|
+| ambos | `file` | (obligatorio) | Ruta del YAML de la macro |
+| ambos | `cmd_vel`, `range_topic`, `emote_action` | `/cmd_vel`, `/front_distance`, `/stair_climber/execute_emote` | Interfaces del robot |
+| `macro_teleop` | `name` | el nombre del fichero | Nombre de la macro |
+| `macro_teleop` | `linear`, `angular` | 0.5 m/s, 1.0 rad/s | Velocidad inicial (q/z la cambian) |
+| `macro_teleop` | `climb_emote` | `climb_178_real` | Emote de la tecla e |
+| `macro_player` | `start_segment`, `step_mode` | 1, false | `desde:=` y `paso_a_paso:=` de `calleja play` |
+| `macro_player` | `sensor_timeout_s`, `joints_timeout_s`, `sensor_wait_s`, `start_wait_s` | 0.5, 1.0, 5, 60 s | Vigilancia (tabla de arriba) |
+| `macro_player` | `min_emote_fraction`, `emote_timeout_margin_s` | 0.8, 20 s | Comprobación de los emotes |
+| `macro_player` | `command_topic`, `command_file` | `/calleja/macro/command`, vacío | Órdenes `pausa`, `continuar`, `parar` (`calleja` usa el fichero `/run/calleja/play.cmd`: ≈ 0.1 s, frente a ≈ 15 s de `ros2 topic pub` en la Pi) |
+| `macro_player` | `state_topic`, `joint_states_topic` | `/calleja/behavior_state`, `/joint_states` | |
+
+## En simulación
+
+```bash
+ros2 launch stair_climber_bringup simulation.launch.py
+# en un terminal (el teleop necesita teclado):
+ros2 run stair_climber_macro macro_teleop --ros-args -p file:=/tmp/prueba.yaml
+ros2 run stair_climber_macro macro_player --ros-args -p file:=/tmp/prueba.yaml -p use_sim_time:=true
+ros2 topic pub --once /calleja/macro/command std_msgs/msg/String "{data: parar}"
+```
+
+## Ensayos (2026-12-18, Gazebo, con el arreglo de cancelación de `lsrc_mov_control`)
+
+| Ensayo | Resultado |
+|---|---|
+| Grabar con el teclado (en un pty): avanzar, girar, parar, `lift_feet`, retroceder, `f` | 6 tramos guardados; las teclas de gateo durante el emote se ignoran; la pausa final no se graba |
+| Reproducir esa macro, midiendo `/cmd_vel` | Tramos de 3.1 / 2.05 / 2.0 s frente a 3.05 / 2.05 / 2.05 grabados; pausas + emote 14.8 s frente a 14.6; `DONE(1)` y sale solo |
+| Igual con `use_sim_time:=true` | Igual (antes del arreglo, la espera inicial se contaba desde el tiempo 0 y fallaba) |
+| `pausa` 3 s a mitad de un retroceso de 4 s y `continuar` | 1.7 + 2.35 = 4.05 s de retroceso, 3.0 s parado |
+| `parar` a los 6 s de `climb_178_real` | `STOPPED`; el KT corta la subida a los 6.3 s y el robot se queda quieto |
+
+Sin probar todavía en el robot real.
+
+## Dependencias
+
+`rclcpp`, `rclcpp_action`, `geometry_msgs`, `sensor_msgs`, `std_msgs`, `lsrc_interfaces` (acción `ExecuteEmote`),
+`yaml-cpp`. Tests: `colcon test --packages-select stair_climber_macro` (lectura y escritura de macros).

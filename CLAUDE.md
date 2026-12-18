@@ -420,6 +420,11 @@ simulación; si no da, hay que cambiar el diseño (casters empotrados o piernas 
   Receta, emote, gait real y servos protegidos (huellas en la CI, CODEOWNERS, tag `calibracion-real-2026-12-18`). Gait real
   recalibrado con los pesos el mismo día. Optimizaciones de CPU de la Pi aplicadas (cámara 5 fps, control 50 Hz,
   `/joint_states` 25 Hz) y la autonomía usa `climb_178_real` con `real_robot:=true`: falta probarla en el robot real.
+- **Macros del experto (2026-12-18) [V en Gazebo, sin probar en el robot real]:** decisión de Justo: grabar su teleop
+  (gateo + subida) y reproducirla el día de la demo, por tiempo tal cual. Paquete `stair_climber_macro` (`macro_teleop`,
+  `macro_player`, C++) + `calleja grabar <nombre>` / `calleja play <nombre>|stop|pausa|continuar`. Macros en
+  `stair_climber_macro/macros/` (no se sobrescriben). Necesita el arreglo de `lsrc_mov_control` (PR #2) para parar a
+  mitad de una subida: un emote cancelado deja el robot quieto donde está.
 - **Pendiente tras la cabeza nueva:** alineación desde la izquierda (o que la cuadre la autonomía), ≤ 1 min por
   peldaño, regenerar el PDF de contexto con el hardware nuevo.
 

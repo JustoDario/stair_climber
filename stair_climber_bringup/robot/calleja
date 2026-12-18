@@ -17,6 +17,11 @@
 #   calleja auto [args]     autonomía con la cámara (stairclimber_vision real_robot:=true, sube con climb_178_real)
 #                           sobre el robot ya en marcha con 'calleja start'. auto stop: la para y frena el robot.
 #                           auto log [-f]: su log. args = los del launch, p. ej. avoid_side:=right
+#   calleja grabar <nombre> teleop de teclado que GRABA lo que haces (gateo + subida con e) como macro, y un rosbag;
+#                           f o Ctrl+C guarda. Sobre 'calleja start'. Nunca sobrescribe una grabación
+#   calleja play [<nombre> [desde:=N] [paso_a_paso:=true] | stop | pausa | continuar | log [-f]]
+#                           reproduce una macro tramo a tramo (sin nombre: lista las macros). stop la para (también
+#                           a mitad de una subida: el robot se queda quieto donde está)
 #   calleja teleop          teclado (solo uno a la vez)
 #   calleja emote <nombre>  manda un emote (p. ej. climb_178) y espera a que acabe (solo uno a la vez)
 #   calleja bag start [nombre] | bag stop   rosbag sin imágenes ni estadísticas de ros2_control, prioridad baja
@@ -42,6 +47,7 @@ LIB=$(dirname "$(readlink -f "$0")")
 UNIT=calleja-robot
 BAG_UNIT=calleja-bag
 AUTO_UNIT=calleja-auto   # autonomía (stairclimber_vision + stair_vision_node), encima de calleja-robot
+PLAY_UNIT=calleja-play   # reproducción de una macro (stair_climber_macro/macro_player), encima de calleja-robot
 BUILD_UNIT=calleja-build
 STATUS_UNIT=calleja-status   # supervisor + LEDs, siempre activo: no cuenta como proceso del robot
 # Paquetes que no se compilan en la Pi (GUI del portátil, sin Qt en la Pi)
@@ -52,11 +58,12 @@ ARGS_FILE=$RUN/robot.args
 CALLEJA_WS=${CALLEJA_WS:-/root/calleja_ws}
 LIBCAMERA_WS=${LIBCAMERA_WS:-/root/libcamera_ws}
 BAG_DIR=${CALLEJA_BAG_DIR:-/root/bags}
+MACRO_DIR=$CALLEJA_WS/src/stair_climber/stair_climber_macro/macros
 
 # Procesos del robot que solo pueden existir una vez (nombre del ejecutable o del script de Python).
 UNIQUE="ros2_control_node robot_state_publisher camera_node hc_sr04_node hc_sr04_probe front_distance_monitor
 kinematic_translator foot_trajectory_generator gait_tuner climb_tuner pulse_watchdog servo_calibration spawner stairclimber_simple stairclimber_vision
-stair_vision_node"
+stair_vision_node macro_player"
 
 die() { echo "calleja: $*" >&2; exit 1; }
 who_am() { echo "${CALLEJA_WHO:-ssh desde ${SSH_CLIENT%% *}}"; }   # CALLEJA_WHO=<nombre> para identificarse
@@ -204,6 +211,7 @@ cmd_stop() {
   lock cli
   systemctl is-active -q $BAG_UNIT && { say "parando la grabación"; systemctl stop $BAG_UNIT; }
   systemctl is-active -q $AUTO_UNIT && { say "parando la autonomía"; systemctl stop $AUTO_UNIT; }
+  systemctl is-active -q $PLAY_UNIT && { say "parando la macro"; echo parar > "$RUN/play.cmd"; systemctl stop $PLAY_UNIT; }
   # robot.stopping: la parada es a propósito (para _stopped y el supervisor); se borra también el aviso de caída
   mkdir -p "$RUN"; touch "$RUN/robot.stopping"
   if systemctl is-active -q $UNIT; then say "parando el robot"; systemctl stop $UNIT; fi
@@ -222,6 +230,7 @@ cmd_status() {
   systemctl is-active -q $UNIT && printf ' [%s]' "$(cat "$RUN/robot.who" 2>/dev/null)"
   printf '\nbag:    %s\n' "$(systemctl is-active $BAG_UNIT)"
   printf 'auto:   %s\n' "$(systemctl is-active $AUTO_UNIT)"
+  printf 'play:   %s\n' "$(systemctl is-active $PLAY_UNIT)"
   [ -e "$RUN/robot.failed" ] && printf 'robot:  SE HA CAÍDO (%s): calleja logs; calleja stop borra el aviso\n' \
     "$(cat "$RUN/robot.failed")"
   printf 'leds:   %s (supervisor + LEDs)\n' "$(systemctl is-active $STATUS_UNIT)"
@@ -257,6 +266,8 @@ busy_list() {
   systemctl is-active -q $UNIT && echo "robot en marcha (args: '$(cat "$ARGS_FILE" 2>/dev/null)'; $(cat "$RUN/robot.who" 2>/dev/null))"
   systemctl is-active -q $BAG_UNIT && echo "grabando un rosbag"
   systemctl is-active -q $AUTO_UNIT && echo "autonomía en marcha (calleja auto log -f; parar: calleja auto stop)"
+  systemctl is-active -q $PLAY_UNIT && echo "macro en marcha (calleja play log -f; parar: calleja play stop)"
+  held grabar && echo "grabando una macro (calleja grabar)"
   systemctl is-active -q $BUILD_UNIT && echo "compilando: $(cat "$RUN/build.what" 2>/dev/null) (calleja build log -f)"
   # Procesos por nombre (comm, máx. 15 caracteres) que no van por los servicios de calleja
   if ! systemctl is-active -q $UNIT; then
@@ -312,6 +323,9 @@ cmd_build() {
 
 cmd_teleop() {
   systemctl is-active -q $UNIT || die "el robot no está en marcha (calleja start)"
+  held grabar && die "se está grabando una macro (ya es un teleop)"
+  systemctl is-active -q $PLAY_UNIT && die "hay una macro en marcha (calleja play stop)"
+  systemctl is-active -q $AUTO_UNIT && die "la autonomía está en marcha (calleja auto stop)"
   lock teleop
   load_env
   exec ros2 run teleop_twist_keyboard teleop_twist_keyboard
@@ -373,6 +387,8 @@ cmd_auto() {
         die "el robot está en marcha con '$ARGS': la autonomía necesita 'calleja start' sin argumentos (calleja restart)"
       fi
       systemctl is-active -q $AUTO_UNIT && die "la autonomía ya está en marcha (calleja auto stop)"
+      systemctl is-active -q $PLAY_UNIT && die "hay una macro en marcha (calleja play stop)"
+      held grabar && die "se está grabando una macro"
       held teleop && die "hay un teleop abierto: ciérralo antes (los dos mandan /cmd_vel)"
       held emote && die "hay un emote en curso"
       systemctl reset-failed $AUTO_UNIT 2>/dev/null
@@ -382,6 +398,86 @@ cmd_auto() {
         || die "no se pudo lanzar la autonomía"
       say "autonomía arrancando (≈ 30 s en la Pi; empieza a moverse 3 s después). Log: calleja auto log -f"
       say "PARAR: calleja auto stop (o calleja stop, que para todo)" ;;
+  esac
+}
+
+# El robot tiene que ir con 'calleja start' normal (gateo + sensores) para grabar o reproducir: lo mismo que auto.
+need_normal_robot() {
+  systemctl is-active -q $UNIT || die "el robot no está en marcha: primero calleja start"
+  ARGS=$(cat "$ARGS_FILE" 2>/dev/null || true)
+  if has_arg sensors:=false || has_arg gait_tuning:=true || has_arg climb_tuning:=true || has_arg locomotion:=false \
+     || has_arg pulse_mode:=true; then
+    die "el robot está en marcha con '$ARGS': hace falta 'calleja start' sin esos argumentos (calleja restart)"
+  fi
+  systemctl is-active -q $AUTO_UNIT && die "la autonomía está en marcha (calleja auto stop)"
+  systemctl is-active -q $PLAY_UNIT && die "hay una macro en marcha (calleja play stop)"
+  held teleop && die "hay un teleop abierto: ciérralo antes (los dos mandan /cmd_vel)"
+  held emote && die "hay un emote en curso"
+  return 0
+}
+
+cmd_grabar() {
+  [ $# -eq 1 ] || die "uso: calleja grabar <nombre>   (letras, números, _ y -)"
+  local name=$1 file rc bag=0
+  [[ "$name" =~ ^[A-Za-z0-9_-]+$ ]] || die "nombre no válido '$name': solo letras, números, _ y -"
+  file="$MACRO_DIR/$name.yaml"
+  [ -e "$file" ] && die "ya existe $file: las grabaciones no se sobrescriben, usa otro nombre"
+  held grabar && die "ya se está grabando otra macro"
+  need_normal_robot
+  lock grabar
+  mkdir -p "$MACRO_DIR"
+  load_env
+  if ! systemctl is-active -q $BAG_UNIT; then
+    ( cmd_bag start "macro_${name}_$(date +%H%M)" ) && bag=1 || say "aviso: no se pudo grabar el rosbag; sigo sin él"
+  fi
+  ros2 run stair_climber_macro macro_teleop --ros-args -p file:="$file" -p name:="$name"
+  rc=$?
+  if [ $bag = 1 ]; then systemctl stop $BAG_UNIT && say "rosbag guardado en $BAG_DIR/macro_${name}_*"; fi
+  if [ -f "$file" ]; then
+    say "macro guardada: $file"
+    say "reproducir: calleja play $name   (paso a paso: calleja play $name paso_a_paso:=true)"
+  fi
+  return $rc
+}
+
+cmd_play() {
+  case "${1:-}" in
+    "")
+      say "macros en $MACRO_DIR:"
+      local f
+      for f in "$MACRO_DIR"/*.yaml; do
+        [ -e "$f" ] || { echo "  (ninguna: calleja grabar <nombre>)"; return 0; }
+        printf '  %-24s %3s tramos, %s emotes, grabada %s\n' "$(basename "$f" .yaml)" \
+          "$(grep -c 'tipo:' "$f")" "$(grep -c 'tipo: emote' "$f")" \
+          "$(sed -n "s/^grabada: '\(.*\)'/\1/p" "$f")"
+      done ;;
+    stop)
+      systemctl is-active -q $PLAY_UNIT || die "no hay ninguna macro en marcha"
+      # La orden la lee el nodo en ≤ 0.1 s (para y cancela la subida en curso); luego se para el servicio.
+      echo parar > "$RUN/play.cmd"
+      sleep 0.5
+      systemctl stop $PLAY_UNIT
+      say "macro parada (el robot sigue en marcha, quieto)" ;;
+    pausa|continuar)
+      systemctl is-active -q $PLAY_UNIT || die "no hay ninguna macro en marcha"
+      echo "$1" > "$RUN/play.cmd"
+      say "orden '$1' enviada (calleja play log para ver el estado)" ;;
+    log) shift; exec journalctl -u $PLAY_UNIT -b --no-pager -o cat "$@" ;;
+    *)
+      local name=$1 file
+      shift
+      file="$MACRO_DIR/$name.yaml"
+      [ -f "$file" ] || die "no existe la macro '$name' ($file). Lista: calleja play"
+      lock cli
+      need_normal_robot
+      held grabar && die "se está grabando una macro"
+      mkdir -p "$RUN"; rm -f "$RUN/play.cmd"
+      systemctl reset-failed $PLAY_UNIT 2>/dev/null
+      systemd-run --quiet --unit=$PLAY_UNIT --collect -p User=root -p KillSignal=SIGINT -p TimeoutStopSec=15 \
+        -p BindsTo=$UNIT.service -p After=$UNIT.service "$LIB/calleja" _play "$file" "$@" \
+        || die "no se pudo lanzar la macro"
+      say "macro '$name' arrancando (≈ 10 s en la Pi). Estado: calleja play log -f"
+      say "PARAR: calleja play stop (también a mitad de una subida). Pausa: calleja play pausa | continuar" ;;
   esac
 }
 
@@ -423,6 +519,8 @@ case "${1:-help}" in
   logs)    shift; exec journalctl -u $UNIT -b --no-pager -o cat "$@" ;;
   teleop)  cmd_teleop ;;
   auto)    shift; cmd_auto "$@" ;;
+  grabar)  shift; cmd_grabar "$@" ;;
+  play)    shift; cmd_play "$@" ;;
   emote)   shift; cmd_emote "$@" ;;
   bag)     shift; cmd_bag "$@" ;;
   build)   shift; cmd_build "$@" ;;
@@ -473,6 +571,21 @@ case "${1:-help}" in
     rc=$?
     echo "FIN: código $rc, $(date '+%H:%M')"
     exit $rc ;;
+  _play)   # lo ejecuta calleja-play: _play <fichero> [desde:=N] [paso_a_paso:=true]
+    shift
+    file=$1; shift
+    params=()
+    for a in "$@"; do
+      case "$a" in
+        desde:=*)       params+=(-p "start_segment:=${a#desde:=}") ;;
+        paso_a_paso:=*) params+=(-p "step_mode:=${a#paso_a_paso:=}") ;;
+        *) die "argumento desconocido '$a' (desde:=N, paso_a_paso:=true)" ;;
+      esac
+    done
+    load_env
+    say "macro_player $file ${*:-}"
+    exec ros2 run stair_climber_macro macro_player --ros-args -p file:="$file" -p command_file:="$RUN/play.cmd" \
+      "${params[@]}" ;;
   _auto)   # lo ejecuta calleja-auto
     shift
     load_env
@@ -485,6 +598,6 @@ case "${1:-help}" in
     # /dynamic_joint_states (50 Hz cada uno, 2/3 de los mensajes; /joint_states ya tiene las posiciones).
     exec ros2 bag record -a -o "$2" --exclude-regex \
       '^/camera/image_raw|/debug_image|^/controller_manager/(statistics|introspection_data)|^/dynamic_joint_states|/controller_state$' ;;
-  help|-h|--help) sed -n '2,29p' "$0" | sed 's/^# \{0,1\}//' ;;
+  help|-h|--help) sed -n '2,34p' "$0" | sed 's/^# \{0,1\}//' ;;
   *) die "orden desconocida '$1' (calleja help)" ;;
 esac
