@@ -112,7 +112,9 @@ despierte en mitad de la prueba (como apt) y el disco.
 
 1. **Arreglar el 5 V de la Pi** (convertidor de ≥ 2.5-3 A, cable corto y grueso o soldado a los pines 5V/GND). Además
    de la CPU, la subtensión reinició la Pi dos veces el 2026-12-17.
-2. Aplicar las tres optimizaciones (cámara 5 fps, control 50 Hz, `/joint_states` 25 Hz) tras probarlas con los servos.
+2. ~~Aplicar las tres optimizaciones~~ **Aplicadas en el repo el 2026-12-18** (cámara 5 fps en `robot_sensors.launch.py`,
+   control 50 Hz y `/joint_states` 25 Hz en `stair_climber_controllers_real.yaml`). Falta probarlas con los servos
+   (gait, subida y autonomía).
 3. No abrir RViz ni la GUI con el robot real durante la prueba (el 2026-12-17 RViz por Tailscale cargaba la Pi).
 4. Si aun así falta CPU: `processing.every_n` de la visión (procesar 1 de cada N imágenes) o una sola postura.
 
@@ -131,6 +133,6 @@ despierte en mitad de la prueba (como apt) y el disco.
   El coste es recibir 100 mensajes/s por DDS (la consulta del gráfico ya va a 1 Hz). **Decisión pendiente de Justo:**
   dejar de vigilar `/joint_states` por su llegada (solo «hay publisher» + `controller_manager` vivo) o muestrearlo con
   una suscripción temporal. Las dos cambian qué detecta el supervisor (un `ros2_control` colgado). Con `/joint_states`
-  a 25 Hz el problema casi desaparece (11 %).
+  a 25 Hz (aplicado el 2026-12-18) el problema casi desaparece (11 %), así que se deja como está.
 - **[V]** En la Pi, la rama `feat/status-service` no tiene todavía el PR #11 (`real_robot:=true` de la visión, postura
   del robot real): se midió con la postura de Gazebo. No cambia la CPU [H].

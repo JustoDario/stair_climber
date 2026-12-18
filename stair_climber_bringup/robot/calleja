@@ -14,6 +14,9 @@
 #                           locomoción, sin sensores); la GUI va en el portátil: stair_climber_climb_tuner_gui
 #   calleja calib [args]    post-calibración de servos: comandos en µs (pulse_mode), sin locomoción ni sensores;
 #                           la GUI va en el portátil
+#   calleja auto [args]     autonomía con la cámara (stairclimber_vision real_robot:=true, sube con climb_178_real)
+#                           sobre el robot ya en marcha con 'calleja start'. auto stop: la para y frena el robot.
+#                           auto log [-f]: su log. args = los del launch, p. ej. avoid_side:=right
 #   calleja teleop          teclado (solo uno a la vez)
 #   calleja emote <nombre>  manda un emote (p. ej. climb_178) y espera a que acabe (solo uno a la vez)
 #   calleja bag start [nombre] | bag stop   rosbag de todo menos las imágenes en bruto, con prioridad baja
@@ -38,6 +41,7 @@ set -u
 LIB=$(dirname "$(readlink -f "$0")")
 UNIT=calleja-robot
 BAG_UNIT=calleja-bag
+AUTO_UNIT=calleja-auto   # autonomía (stairclimber_vision + stair_vision_node), encima de calleja-robot
 BUILD_UNIT=calleja-build
 STATUS_UNIT=calleja-status   # supervisor + LEDs, siempre activo: no cuenta como proceso del robot
 # Paquetes que no se compilan en la Pi (GUI del portátil, sin Qt en la Pi)
@@ -199,6 +203,7 @@ kill_strays() {
 cmd_stop() {
   lock cli
   systemctl is-active -q $BAG_UNIT && { say "parando la grabación"; systemctl stop $BAG_UNIT; }
+  systemctl is-active -q $AUTO_UNIT && { say "parando la autonomía"; systemctl stop $AUTO_UNIT; }
   # robot.stopping: la parada es a propósito (para _stopped y el supervisor); se borra también el aviso de caída
   mkdir -p "$RUN"; touch "$RUN/robot.stopping"
   if systemctl is-active -q $UNIT; then say "parando el robot"; systemctl stop $UNIT; fi
@@ -216,6 +221,7 @@ cmd_status() {
     "$(systemctl show -p ActiveEnterTimestamp --value $UNIT)"
   systemctl is-active -q $UNIT && printf ' [%s]' "$(cat "$RUN/robot.who" 2>/dev/null)"
   printf '\nbag:    %s\n' "$(systemctl is-active $BAG_UNIT)"
+  printf 'auto:   %s\n' "$(systemctl is-active $AUTO_UNIT)"
   [ -e "$RUN/robot.failed" ] && printf 'robot:  SE HA CAÍDO (%s): calleja logs; calleja stop borra el aviso\n' \
     "$(cat "$RUN/robot.failed")"
   printf 'leds:   %s (supervisor + LEDs)\n' "$(systemctl is-active $STATUS_UNIT)"
@@ -250,6 +256,7 @@ busy_list() {
   local load
   systemctl is-active -q $UNIT && echo "robot en marcha (args: '$(cat "$ARGS_FILE" 2>/dev/null)'; $(cat "$RUN/robot.who" 2>/dev/null))"
   systemctl is-active -q $BAG_UNIT && echo "grabando un rosbag"
+  systemctl is-active -q $AUTO_UNIT && echo "autonomía en marcha (calleja auto log -f; parar: calleja auto stop)"
   systemctl is-active -q $BUILD_UNIT && echo "compilando: $(cat "$RUN/build.what" 2>/dev/null) (calleja build log -f)"
   # Procesos por nombre (comm, máx. 15 caracteres) que no van por los servicios de calleja
   if ! systemctl is-active -q $UNIT; then
@@ -348,6 +355,37 @@ cmd_bag() {
   esac
 }
 
+cmd_auto() {
+  case "${1:-}" in
+    stop)
+      systemctl is-active -q $AUTO_UNIT || die "la autonomía no está en marcha"
+      systemctl stop $AUTO_UNIT
+      # Por si el nodo se ha parado a mitad de un /cmd_vel: el gait se para con una velocidad 0
+      load_env
+      timeout 20 ros2 topic pub --once -w 0 /cmd_vel geometry_msgs/msg/Twist '{}' >/dev/null 2>&1
+      say "autonomía parada (el robot sigue en marcha, quieto)" ;;
+    log) shift; exec journalctl -u $AUTO_UNIT -b --no-pager -o cat "$@" ;;
+    *)
+      lock cli
+      systemctl is-active -q $UNIT || die "el robot no está en marcha: primero calleja start (con sensores)"
+      ARGS=$(cat "$ARGS_FILE" 2>/dev/null || true)
+      if has_arg sensors:=false || has_arg camera:=false || has_arg gait_tuning:=true || has_arg climb_tuning:=true \
+         || has_arg locomotion:=false; then
+        die "el robot está en marcha con '$ARGS': la autonomía necesita 'calleja start' sin argumentos (calleja restart)"
+      fi
+      systemctl is-active -q $AUTO_UNIT && die "la autonomía ya está en marcha (calleja auto stop)"
+      held teleop && die "hay un teleop abierto: ciérralo antes (los dos mandan /cmd_vel)"
+      held emote && die "hay un emote en curso"
+      systemctl reset-failed $AUTO_UNIT 2>/dev/null
+      # BindsTo: si el robot se para o se cae, la autonomía se para con él.
+      systemd-run --quiet --unit=$AUTO_UNIT --collect -p User=root -p KillSignal=SIGINT -p TimeoutStopSec=15 \
+        -p BindsTo=$UNIT.service -p After=$UNIT.service "$LIB/calleja" _auto "$@" \
+        || die "no se pudo lanzar la autonomía"
+      say "autonomía arrancando (≈ 30 s en la Pi; empieza a moverse 3 s después). Log: calleja auto log -f"
+      say "PARAR: calleja auto stop (o calleja stop, que para todo)" ;;
+  esac
+}
+
 # calleja ap [off]: red de rescate a mano. El cambio va en una unidad aparte y con unos segundos de retraso, para que
 # este mensaje llegue antes de que se corte la conexión SSH (la Pi deja la red actual al levantarla).
 cmd_ap() {
@@ -385,6 +423,7 @@ case "${1:-help}" in
   check)   cmd_check && say "todo OK" ;;
   logs)    shift; exec journalctl -u $UNIT -b --no-pager -o cat "$@" ;;
   teleop)  cmd_teleop ;;
+  auto)    shift; cmd_auto "$@" ;;
   emote)   shift; cmd_emote "$@" ;;
   bag)     shift; cmd_bag "$@" ;;
   build)   shift; cmd_build "$@" ;;
@@ -435,9 +474,14 @@ case "${1:-help}" in
     rc=$?
     echo "FIN: código $rc, $(date '+%H:%M')"
     exit $rc ;;
+  _auto)   # lo ejecuta calleja-auto
+    shift
+    load_env
+    say "ros2 launch stair_climber_manager stairclimber_vision.launch.py real_robot:=true $*"
+    exec ros2 launch stair_climber_manager stairclimber_vision.launch.py real_robot:=true "$@" ;;
   _bag)    # lo ejecuta calleja-bag
     load_env
     exec ros2 bag record -a --exclude-regex '^/camera/image_raw' -o "$2" ;;
-  help|-h|--help) sed -n '2,27p' "$0" | sed 's/^# \{0,1\}//' ;;
+  help|-h|--help) sed -n '2,29p' "$0" | sed 's/^# \{0,1\}//' ;;
   *) die "orden desconocida '$1' (calleja help)" ;;
 esac

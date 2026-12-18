@@ -29,7 +29,10 @@ calleja climb                      # calibrar la subida fase a fase (climb_tuner
                                    # la GUI va en el portátil: README de stair_climber_climb_tuner_gui
 calleja calib                      # post-calibración de servos: comandos en µs (pulse_mode), sin gateo ni sensores;
                                    # la GUI va en el portátil
-calleja emote climb_178            # manda un emote y espera a que acabe; solo uno a la vez
+calleja emote climb_178_real       # manda un emote y espera a que acabe; solo uno a la vez
+calleja auto                       # autonomía (cámara + sonar, sube con climb_178_real) sobre 'calleja start'
+calleja auto stop                  # la para y deja el robot quieto ('calleja stop' también la para)
+calleja auto log -f                # log de la autonomía (estados: también en /calleja/behavior_state)
 calleja bag start escalera_1       # graba en /root/bags/escalera_1 (sin la imagen en bruto)
 calleja bag stop
 calleja logs -f                    # log del robot en directo
@@ -86,9 +89,26 @@ Secuencia para un ensayo en la escalera:
 ```bash
 calleja start && calleja bag start escalera_$(date +%H%M)
 calleja teleop                     # hasta la contrahuella; salir con Ctrl+C
-calleja emote climb_178
+calleja emote climb_178_real       # subida calibrada en el robot real (2026-12-18)
 calleja stop
 ```
+
+Primera prueba de la autonomía (robot cargado, Pi recién encendida, en la escalera del Lab III):
+
+```bash
+calleja status                     # nadie más usando la Pi; sin AVISO de calibraciones
+calleja start && calleja bag start auto_$(date +%H%M)
+# Medir antes las velocidades con el gait nuevo (stair_climber_bringup/tools/medir_gateo/README.md) y ponerlas en
+# stair_climber_manager/config/stairclimber_vision.yaml (+ calleja build stair_climber_manager con el robot parado)
+calleja auto                       # robot en el suelo, a 0.5-1 m de la escalera, mirándola
+calleja auto log -f                # Ctrl+C solo deja de mirar el log
+calleja auto stop                  # en cualquier momento: frena el robot
+calleja stop
+```
+
+La autonomía (`stairclimber_vision.launch.py real_robot:=true`) usa las posturas de la cámara medidas en el robot real
+y la subida `climb_178_real`. Se para sola si se para o se cae el robot (`BindsTo`). No abrir RViz ni la GUI durante la
+prueba: cargan la Pi.
 
 ## Ficheros
 

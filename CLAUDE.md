@@ -418,7 +418,8 @@ simulación; si no da, hay que cambiar el diseño (casters empotrados o piernas 
   `stair_climber_bringup/tools/recursos_pi/optimizar_pi.sh` (apt enmascarado). Informe: `docs/robot_real/recursos_pi/`.
 - **Subida real calibrada (2026-12-18) [V en el robot real, dato de Justo]:** `climb_178_real` sube la escalera del Lab III.
   Receta, emote, gait real y servos protegidos (huellas en la CI, CODEOWNERS, tag `calibracion-real-2026-12-18`). Gait real
-  pendiente de recalibrar con los pesos.
+  recalibrado con los pesos el mismo día. Optimizaciones de CPU de la Pi aplicadas (cámara 5 fps, control 50 Hz,
+  `/joint_states` 25 Hz) y la autonomía usa `climb_178_real` con `real_robot:=true`: falta probarla en el robot real.
 - **Pendiente tras la cabeza nueva:** alineación desde la izquierda (o que la cuadre la autonomía), ≤ 1 min por
   peldaño, regenerar el PDF de contexto con el hardware nuevo.
 

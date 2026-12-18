@@ -12,7 +12,7 @@ huellas:
   gait_real:
     fichero: stair_climber_locomotion/config/stair_climber_gait_real.yaml
     emote: null
-    sha256: aceabcae0cdfd1cd9f2f95a76f1d82ba80cfab4ed7629387f9bf2886e3826fd6
+    sha256: 6dad9c9490f1dc7d10e03629ff2ece3e57409d6ef4f562aa69977f1c7ea850f2
   servos:
     fichero: stair_climber_description/config/servos.yaml
     emote: null
@@ -21,5 +21,4 @@ huellas:
     fichero: stair_climber_description/config/servo_ranges.yaml
     emote: null
     sha256: eb98aec24290958011bb0af0ba5ed525ca9a11243f65df6da719697c5e5e70bd
-actualizado: '2026-12-18: subida real calibrada en la escalera del Lab III (Justo);
-  gait real del 2026-12-17, pendiente de recalibrar con los pesos'
+actualizado: '2026-12-18: gait real recalibrado con los pesos (Justo)'
