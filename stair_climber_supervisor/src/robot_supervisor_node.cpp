@@ -135,12 +135,15 @@ public:
     range_sub_ = create_subscription<sensor_msgs::msg::Range>(
       "/front_distance", rclcpp::SensorDataQoS(),
       [this, stamp](sensor_msgs::msg::Range::ConstSharedPtr) {stamp(last_range_);});
-    joints_sub_ = create_subscription<sensor_msgs::msg::JointState>(
-      "/joint_states", 10, [this, stamp](sensor_msgs::msg::JointState::ConstSharedPtr) {stamp(last_joints_);});
+    // /joint_states comes at 100 Hz and only its arrival matters: generic (serialized) subscription,
+    // so the message is never deserialized (21-27 % of a Pi core before, measured 2026-12-18).
+    joints_sub_ = create_generic_subscription(
+      "/joint_states", "sensor_msgs/msg/JointState", rclcpp::QoS(1),
+      [this, stamp](std::shared_ptr<const rclcpp::SerializedMessage>) {stamp(last_joints_);});
     // camera_info comes with every image and is tiny (the images would cost the Pi a copy of every frame).
-    camera_sub_ = create_subscription<sensor_msgs::msg::CameraInfo>(
-      "/camera/camera_info", rclcpp::SensorDataQoS(),
-      [this, stamp](sensor_msgs::msg::CameraInfo::ConstSharedPtr) {stamp(last_camera_);});
+    camera_sub_ = create_generic_subscription(
+      "/camera/camera_info", "sensor_msgs/msg/CameraInfo", rclcpp::SensorDataQoS(),
+      [this, stamp](std::shared_ptr<const rclcpp::SerializedMessage>) {stamp(last_camera_);});
     vision_sub_ = create_subscription<std_msgs::msg::Float64>(
       "/vision/stairs/angle", 10, [this, stamp](std_msgs::msg::Float64::ConstSharedPtr) {stamp(last_vision_);});
     rosout_sub_ = create_subscription<rcl_interfaces::msg::Log>(
@@ -540,8 +543,8 @@ private:
   bool ready_once_{false};
 
   rclcpp::Subscription<sensor_msgs::msg::Range>::SharedPtr range_sub_;
-  rclcpp::Subscription<sensor_msgs::msg::JointState>::SharedPtr joints_sub_;
-  rclcpp::Subscription<sensor_msgs::msg::CameraInfo>::SharedPtr camera_sub_;
+  rclcpp::GenericSubscription::SharedPtr joints_sub_;
+  rclcpp::GenericSubscription::SharedPtr camera_sub_;
   rclcpp::Subscription<std_msgs::msg::Float64>::SharedPtr vision_sub_;
   rclcpp::Subscription<rcl_interfaces::msg::Log>::SharedPtr rosout_sub_;
   rclcpp::Publisher<diagnostic_msgs::msg::DiagnosticArray>::SharedPtr diag_pub_;

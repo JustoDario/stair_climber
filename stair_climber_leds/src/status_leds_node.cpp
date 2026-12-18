@@ -89,7 +89,8 @@ public:
     }
 
     check_timer_ = create_wall_timer(std::chrono::milliseconds(250), std::bind(&StatusLeds::check, this));
-    led_timer_ = create_wall_timer(std::chrono::milliseconds(20), std::bind(&StatusLeds::update_leds, this));
+    // 50 ms: enough for the 4 Hz blink (0.125 s phases); 20 ms cost 5-12 % of a Pi core
+    led_timer_ = create_wall_timer(std::chrono::milliseconds(50), std::bind(&StatusLeds::update_leds, this));
     RCLCPP_INFO(get_logger(), "LEDs green %d, red %d, blue %d. Waiting for robot_supervisor (/diagnostics)",
       green, red, blue);
   }
