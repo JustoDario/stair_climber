@@ -123,6 +123,7 @@ public:
     node_lost_hold_ = declare_parameter<double>("node_lost_hold_s", 60.0);
     ros_error_hold_ = declare_parameter<double>("ros_error_hold_s", 30.0);
     wifi_iface_ = declare_parameter<std::string>("wifi_interface", "wlan0");
+    rescue_ap_file_ = declare_parameter<std::string>("rescue_ap_file", "/run/calleja-ap/activa");
     tailscale_iface_ = declare_parameter<std::string>("tailscale_interface", "tailscale0");
     emote_action_ = declare_parameter<std::string>("emote_action", "/stair_climber/execute_emote");
     cmd_vel_topic_ = declare_parameter<std::string>("cmd_vel_topic", "/cmd_vel");
@@ -328,8 +329,14 @@ private:
     const bool up = read_first_line("/sys/class/net/" + wifi_iface_ + "/operstate") == "up";
     const auto ip = ipv4_of(wifi_iface_);
     const auto dbm = wifi_signal_dbm(read_file("/proc/net/wireless"), wifi_iface_);
-    it.values = {{"ip", ip.empty() ? "-" : ip}, {"senal_dbm", dbm ? fmt(*dbm, 0) : "-"}};
-    if (!up || ip.empty()) {
+    // Red de rescate Calleja-AP (calleja-ap la marca con este fichero): la Pi es el punto de acceso, no hay señal
+    // que medir y se entra por 10.42.0.1. LED azul en latido (L20/L21).
+    const std::string ap_mode = read_first_line(rescue_ap_file_);
+    it.values = {{"ip", ip.empty() ? "-" : ip}, {"senal_dbm", dbm ? fmt(*dbm, 0) : "-"},
+      {"ap", ap_mode.empty() ? "no" : "si"}};
+    if (!ap_mode.empty()) {
+      it.message = "red de rescate Calleja-AP (" + ap_mode + "): ssh root@10.42.0.1";
+    } else if (!up || ip.empty()) {
       it.level = kWarn;
       it.message = "sin Wi-Fi: no se puede entrar por SSH (journalctl -u calleja-netwatch)";
     } else if (dbm && *dbm < weak_wifi_dbm_) {
@@ -529,7 +536,7 @@ private:
   bool need_sonar_, need_servos_, need_locomotion_, need_camera_;
   double sonar_timeout_, joints_timeout_, camera_timeout_, vision_timeout_, startup_timeout_;
   double hot_c_, max_load_, min_mem_mb_, min_disk_mb_, weak_wifi_dbm_, node_lost_hold_, ros_error_hold_;
-  std::string wifi_iface_, tailscale_iface_, emote_action_, cmd_vel_topic_, undervoltage_file_;
+  std::string wifi_iface_, rescue_ap_file_, tailscale_iface_, emote_action_, cmd_vel_topic_, undervoltage_file_;
   std::string run_dir_, units_dir_, robot_args_, failed_reason_;
   bool robot_active_{false};
   std::vector<std::string> ignore_prefixes_;

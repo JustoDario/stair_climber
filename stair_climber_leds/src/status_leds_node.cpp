@@ -39,6 +39,7 @@ struct Check
   std::string ip;  // "ip" value (calleja/wifi, calleja/tailscale)
   std::string state;     // "estado" value (calleja/robot)
   bool building{false};  // "compilando" value (calleja/actividad)
+  bool ap{false};        // "ap" value (calleja/wifi): rescue network Calleja-AP up
 };
 }  // namespace
 
@@ -108,6 +109,7 @@ private:
         if (kv.key == "ip" && kv.value != "-") {c.ip = kv.value;}
         if (kv.key == "estado") {c.state = kv.value;}
         if (kv.key == "compilando") {c.building = kv.value == "si";}
+        if (kv.key == "ap") {c.ap = kv.value == "si";}
       }
       checks_[s.name] = c;
     }
@@ -137,6 +139,8 @@ private:
     in.camera = level("camara");
     in.wifi_connected = connected("wifi");
     in.tailscale_connected = connected("tailscale");
+    const auto wifi = checks_.find("calleja/wifi");
+    in.rescue_ap = wifi != checks_.end() && wifi->second.ap;
     const Level power = level("alimentacion"), temp = level("temperatura");
     in.power = power == Level::kMissing ? Level::kOk : power;
     in.temperature = temp == Level::kMissing ? Level::kOk : temp;

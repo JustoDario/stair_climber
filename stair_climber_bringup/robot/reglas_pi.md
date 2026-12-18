@@ -36,6 +36,9 @@ Para que se sepa quién eres: `export CALLEJA_WHO="<nombre> (<tarea>)"` antes de
 - **Parar algo:** `calleja stop`, `calleja build stop`, `calleja bag stop`. Nunca `pkill -f` ni `killall` de procesos
   que no lanzaste tú.
 - **Grabar:** `calleja bag start|stop` (sin la imagen en bruto, que satura la Pi).
+- **Red de rescate:** `calleja ap` / `calleja ap off` cambian la red de la Pi y **cortan todas las conexiones SSH**
+  (las de los demás también). Solo con permiso de quien esté usando la Pi. Si `calleja status` dice
+  `red: Calleja-AP`, se entra por `ssh root@10.42.0.1` desde esa red.
 
 ## 4. Al terminar
 

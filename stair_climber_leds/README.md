@@ -52,6 +52,7 @@ en arrancar falla ("cannot request output line"). Cada cambio se escribe en el l
 | rápido | 4 Hz (0.125 s / 0.125 s) |
 | alternando | como lento, pero encendido cuando el verde está apagado |
 | N× | N parpadeos de 0.25 s y una pausa de 1.5 s, en bucle (se cuentan) |
+| latido | dos destellos cortos (0.1 s) seguidos y una pausa, cada 1.5 s, como un latido. Solo el azul, solo para la red de rescate |
 | aviso k | k destellos rojos de 0.1 s al principio de cada periodo de 2 s, encima de lo que haya |
 
 Si pasan varias cosas a la vez manda la primera: error (E) → estado del controller (D) → arranque → reposo (B).
@@ -76,6 +77,7 @@ red, igual que en B. Si los tres LEDs están apagados, ni siquiera corre el serv
 | L11 | — | — | lento | Robot parado, Wi-Fi sin Tailscale: solo desde la misma red | `calleja/tailscale` sin `ip` |
 | L12 | — | — | rápido | Robot parado, **sin conexión** (sin Wi-Fi): no se puede entrar por SSH | `calleja/wifi` sin `ip` |
 | L08 | rápido | — | rápido | **Pi ocupada: compilando** (`calleja build`). No arranca el robot hasta que acabe | `calleja/actividad` |
+| L20 | — | — | **latido** | Robot parado, Pi en su **red de rescate `Calleja-AP`**: portátil a esa red y `ssh root@10.42.0.1` | `calleja/wifi` con `ap` = `si` |
 
 ## B. Reposo (robot en marcha, sin controller)
 
@@ -85,6 +87,7 @@ red, igual que en B. Si los tres LEDs están apagados, ni siquiera corre el serv
 | L05 | fijo | — | lento | Listo, Wi-Fi sin Tailscale: solo desde la misma red | `calleja/tailscale` sin `ip` |
 | L06 | fijo | — | rápido | Listo, **sin Wi-Fi** (el robot funciona igual) | `calleja/wifi` sin `ip` |
 | L07 | lento | — | rápido | Movimiento manual (teleop) sin controller | `/cmd_vel` ≠ 0 en el último segundo |
+| L21 | fijo | — | **latido** | Listo, Pi en su **red de rescate `Calleja-AP`** (`ssh root@10.42.0.1`, GUIs con `robot_ip:=10.42.0.1`) | `calleja/wifi` con `ap` = `si` |
 
 ## D. Controller en marcha
 

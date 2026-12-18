@@ -233,3 +233,36 @@ TEST(Decide, RobotStoppedFailedAndBuilding)
   in.wifi_connected = in.tailscale_connected = true;
   EXPECT_EQ(decide(in).id, "L04");
 }
+
+// Rescue network Calleja-AP: blue heartbeat, robot stopped (L20) or running without a controller (L21).
+TEST(Decide, RescueAccessPoint)
+{
+  StatusInputs in = all_ok();
+  in.rescue_ap = true;
+  in.wifi_connected = true;   // wlan0 has 10.42.0.1
+  in.tailscale_connected = false;
+  in.robot = Robot::kStopped;
+  Frame f = decide(in);
+  EXPECT_EQ(f.id, "L20");
+  EXPECT_EQ(f.green.pattern, Pattern::kOff);
+  EXPECT_EQ(f.blue.pattern, Pattern::kBeat);
+  in.robot = Robot::kRunning;
+  f = decide(in);
+  EXPECT_EQ(f.id, "L21");
+  EXPECT_EQ(f.green.pattern, Pattern::kOn);
+  EXPECT_EQ(f.blue.pattern, Pattern::kBeat);
+  // A controller still wins (its state is what matters during a run)
+  in.controller_state = "CLIMB: step 1";
+  EXPECT_EQ(decide(in).id, "L17");
+}
+
+TEST(Patterns, Heartbeat)
+{
+  const Led b{Pattern::kBeat};
+  EXPECT_TRUE(pattern_on(b, 0.05));
+  EXPECT_FALSE(pattern_on(b, 0.15));
+  EXPECT_TRUE(pattern_on(b, 0.30));
+  EXPECT_FALSE(pattern_on(b, 0.40));
+  EXPECT_FALSE(pattern_on(b, 1.0));
+  EXPECT_TRUE(pattern_on(b, 1.55));
+}

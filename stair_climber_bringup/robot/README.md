@@ -38,7 +38,23 @@ calleja stop                       # para la grabación y el robot, y comprueba 
 calleja build lsrc_mov_control     # compila en segundo plano (o 'all'); nunca con el robot en marcha
 calleja build log -f               # progreso de la compilación ('calleja build stop' para pararla)
 calleja busy                       # qué ocupa la Pi ahora (vacío = libre)
+calleja ap                         # red de rescate Calleja-AP YA (corta el SSH); 'calleja ap off' para volver
 ```
+
+### Sin red buena: `calleja ap` (red de rescate a mano)
+
+Donde eduroam no llega bien (p. ej. la escalera del Lab III), conviene no esperar a que la Pi levante sola su red:
+
+1. Por SSH, en cualquier red: `calleja ap`. Dice qué hacer y a los 4 s la Pi deja su red actual y levanta `Calleja-AP`
+   (10.42.0.1). **La conexión SSH se corta**; el robot, si está en marcha, sigue igual (no hace falta relanzarlo).
+2. Portátil a la red `Calleja-AP` (aparece en ≈ 10 s; la clave está con las demás, fuera del repo) y
+   `ssh root@10.42.0.1`. GUIs con `robot_ip:=10.42.0.1`. LED azul en **latido** (L20/L21 en
+   [`stair_climber_leds`](../../stair_climber_leds/README.md)).
+3. Para volver: `calleja ap off` (también corta el SSH) y en ≈ 1 min `ssh root@calleja` por la red de siempre. Si nadie
+   se conecta a `Calleja-AP` en 10 min, la Pi vuelve sola a sus redes.
+
+Mientras el portátil esté en `Calleja-AP` no tiene internet. `calleja status` dice en qué red está la Pi (`red:`).
+Detalle, modo automático y ensayos: [`docs/red_pi`](../../docs/red_pi/README.md).
 
 ### Varias personas o agentes en la Pi
 
