@@ -12,7 +12,9 @@ Arguments:
   recipe      real (default): "Guardar" also writes config/climb_178_real.yaml and the emote climb_178_real in
               config/stair_climber_emotes.yaml of this computer's repository (the robot writes its own copy).
               sim: writes nothing here.
-  rviz        true (default): RViz with the twin (solid: preview of the selected phase) and the robot (translucent: what it is sent).
+  rviz        false (default): only the GUI. true: also RViz with the twin (solid: preview of the selected phase) and the
+              robot (translucent: what it is sent). Off by default: on the real robot its extra DDS traffic loads the
+              Pi 3B enough to delay the controllers.
 """
 import os
 
@@ -71,6 +73,6 @@ def generate_launch_description():
         DeclareLaunchArgument('robot_ip', default_value=''),
         DeclareLaunchArgument('domain_id', default_value='42'),
         DeclareLaunchArgument('recipe', default_value='real', description='real or sim'),
-        DeclareLaunchArgument('rviz', default_value='true'),
+        DeclareLaunchArgument('rviz', default_value='false'),
         OpaqueFunction(function=nodes),
     ])

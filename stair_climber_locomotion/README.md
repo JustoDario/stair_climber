@@ -111,7 +111,8 @@ repetirla hasta que salga y pasar a la siguiente. Con los valores por defecto, l
 ```bash
 # 1. En la Pi (ssh root@calleja): robot en modo calibración de la subida. climb_tuner + KT en vez de la locomoción
 calleja climb
-# 2. En el portátil (repo compilado, con stair_climber_climb_tuner_gui): GUI + gemelo digital en RViz
+# 2. En el portátil (repo compilado, con stair_climber_climb_tuner_gui): GUI (rviz:=true añade el gemelo en RViz,
+#    pero en el robot real carga la Pi: mejor sin él)
 ros2 launch stair_climber_climb_tuner_gui climb_tuner_gui.launch.py robot_ip:=<IP de Tailscale de la Pi>
 # 3. Ajusta fase a fase (README de stair_climber_climb_tuner_gui), pulsa Guardar y vuelve al robot normal
 calleja stop && calleja start && calleja emote climb_178_real
