@@ -8,7 +8,8 @@ node also measures each image with the nose-up posture (alt_posture.*) and publi
 /vision/nose_up/. stairclimber_vision picks the right one (see its README).
 
 real_robot:=true uses the postures measured on the real robot (stair_climber_vision/config/vision_robot_real.yaml)
-instead of the Gazebo ones.
+instead of the Gazebo ones, and the climb calibrated on the real robot (emote climb_178_real, 2026-12-18) instead of
+climb_178. climb_emote:=<name> overrides the emote.
 """
 import os
 
@@ -26,7 +27,10 @@ def vision_nodes(context):
     vision_dir = os.path.join(get_package_share_directory('stair_climber_vision'), 'config')
     with open(os.path.join(vision_dir, 'vision.yaml')) as f:
         vision_params = yaml.safe_load(f)['stair_vision_node']['ros__parameters']
-    if LaunchConfiguration('real_robot').perform(context) == 'true':
+    real = LaunchConfiguration('real_robot').perform(context) == 'true'
+    climb = LaunchConfiguration('climb_emote').perform(context) or ('climb_178_real' if real else '')
+    manager_extra = {'climb_emote': climb} if climb else {}
+    if real:
         # Postures measured on the real robot (2026-12-16) instead of the Gazebo ones
         with open(os.path.join(vision_dir, 'vision_robot_real.yaml')) as f:
             vision_params.update(yaml.safe_load(f)['stair_vision_node']['ros__parameters'])
@@ -50,8 +54,8 @@ def vision_nodes(context):
              output='screen',
              # Contract of docs/estado_robot: the state goes to /calleja/behavior_state (LEDs, log)
              remappings=[('/stairclimber_vision/state', '/calleja/behavior_state')],
-             parameters=[config, {'use_sim_time': LaunchConfiguration('use_sim_time'),
-                                  'avoid_side': LaunchConfiguration('avoid_side')}]),
+             parameters=[config, manager_extra, {'use_sim_time': LaunchConfiguration('use_sim_time'),
+                                                 'avoid_side': LaunchConfiguration('avoid_side')}]),
     ]
 
 
@@ -62,7 +66,10 @@ def generate_launch_description():
         DeclareLaunchArgument('vision', default_value='true',
                               description='Start stair_vision_node (false if already running)'),
         DeclareLaunchArgument('real_robot', default_value='false',
-                              description='true: postures measured on the real robot (vision_robot_real.yaml)'),
+                              description='true: postures measured on the real robot (vision_robot_real.yaml) '
+                                          'and the real climb emote climb_178_real'),
+        DeclareLaunchArgument('climb_emote', default_value='',
+                              description='Climb emote (empty: climb_178_real with real_robot:=true, else the yaml)'),
         DeclareLaunchArgument('nose_up_height', default_value='',
                               description='m, second posture (empty: alt_posture.height of the yaml)'),
         DeclareLaunchArgument('nose_up_pitch', default_value='',

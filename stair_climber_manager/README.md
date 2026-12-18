@@ -83,8 +83,9 @@ ros2 run rqt_image_view rqt_image_view /vision/debug_image
 
 `stairclimber_vision.launch.py` lanza el nodo y `stair_vision_node`, que mide cada imagen con las dos posturas (ver
 abajo). Argumentos: `use_sim_time`, `avoid_side` (`auto` por defecto), `vision` (`false` si el nodo de visión ya está
-lanzado), `real_robot` (`true`: posturas medidas en el robot real, `stair_climber_vision/config/vision_robot_real.yaml`)
-y `nose_up_height` / `nose_up_pitch` (segunda postura; vacíos, la del yaml: en Gazebo, morro arriba).
+lanzado), `real_robot` (`true`: posturas medidas en el robot real, `stair_climber_vision/config/vision_robot_real.yaml`,
+y la subida calibrada en el robot real, emote `climb_178_real`, 84.6 s), `climb_emote` (otro emote de subida) y
+`nose_up_height` / `nose_up_pitch` (segunda postura; vacíos, la del yaml: en Gazebo, morro arriba).
 
 ### El problema de la postura (y por qué hay dos juegos de ángulos)
 
@@ -214,8 +215,10 @@ comparte con `stairclimber_simple` tienen el mismo valor. Los propios:
   `straight_after_first_step: false`, se usa el barrido del sonar.
 - Correcciones pequeñas del rumbo (3-4°) a veces casi no giran el robot (el gait tarda en arrancar); por eso se repite
   la medida hasta 3 veces.
-- **Robot real (sin probar):** hay que medir sus posturas de reposo (¿también dos?), las velocidades de gateo y giro,
-  y comprobar que la Pi 3B mueve el nodo de visión con las dos posturas (o bajar `processing.every_n`).
+- **Robot real (sin probar):** hay que medir las velocidades de gateo y giro con el gait calibrado
+  ([`medir_gateo`](../stair_climber_bringup/tools/medir_gateo/README.md)) y ponerlas en `stairclimber_vision.yaml`:
+  con las de Gazebo el rodeo del tubo sale mal. La Pi 3B mueve la visión con las dos posturas con la cámara a 5 fps
+  ([recursos de la Pi](../docs/robot_real/recursos_pi/README.md)).
 
 
 

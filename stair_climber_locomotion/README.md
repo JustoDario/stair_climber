@@ -170,7 +170,7 @@ La subida del robot real quedó calibrada en la escalera del Lab III el **2026-1
 |---|---|
 | Receta de la subida | `config/climb_178_real.yaml` |
 | Emote de la subida | `climb_178_real` en `config/stair_climber_emotes.yaml` (los demás emotes no cuentan) |
-| Gait del robot real | `config/stair_climber_gait_real.yaml` (2026-12-17; **pendiente de recalibrar con los pesos**) |
+| Gait del robot real | `config/stair_climber_gait_real.yaml` (recalibrado con los pesos el 2026-12-18) |
 | Servos | `stair_climber_description/config/servos.yaml` y `servo_ranges.yaml` |
 
 - **La CI falla** si alguna cambia y no coincide con su huella en `config/calibracion_protegida.yaml` (SHA-256 del
@@ -208,7 +208,7 @@ Los nodos van en el namespace `/stair_climber` (argumento `robot_name`).
 | Archivo | Contenido |
 |---|---|
 | `config/stair_climber_locomotion.yaml` | Patas, joints, origen de cada pata (eje de la cadera), postura de standby, parámetros de la IK y del gait (simulación), velocidad (`speed.*`) y gait tuner (`tuner.*`) |
-| `config/stair_climber_gait_real.yaml` | Gait del robot real: se carga encima del anterior en `robot.launch.py`. Lo escribe el gait tuner al guardar. Calibrado el 2026-12-17; protegido (ver arriba) |
+| `config/stair_climber_gait_real.yaml` | Gait del robot real: se carga encima del anterior en `robot.launch.py`. Lo escribe el gait tuner al guardar. Calibrado con los pesos el 2026-12-18; protegido (ver arriba) |
 | `launch/stair_climber_locomotion.launch.py` | FTG + KT (`gait:=sim` por defecto, `gait:=real` en el robot real) |
 | `launch/gait_tuner.launch.py` | gait_tuner + KT, para calibrar (`calleja tune`; `gait:=sim use_sim_time:=true` para probarlo en Gazebo) |
 | `launch/gait_tuner_gui.launch.py` | GUI del gait tuner en el portátil (`robot_ip:=`) |

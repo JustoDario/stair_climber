@@ -20,7 +20,7 @@ Para que se sepa quién eres: `export CALLEJA_WHO="<nombre> (<tarea>)"` antes de
 
 | En marcha | Se puede | NO se puede |
 |---|---|---|
-| Robot (`calleja start` / `tune` / `climb`) | `calleja teleop`, `emote`, `bag`, `check`, leer topics | compilar, calibrar servos, otro `ros2 launch`, otro robot |
+| Robot (`calleja start` / `tune` / `climb`) | `calleja teleop`, `emote`, `bag`, `check`, `auto` (solo con `calleja start`), leer topics | compilar, calibrar servos, otro `ros2 launch`, otro robot |
 | Compilación (`calleja build`) | leer ficheros, `git`, editar | arrancar el robot, calibrar, otra compilación |
 | Calibración de servos (`servo_calibration`) | leer ficheros | arrancar el robot, compilar, otra calibración |
 | Nada | lo que sea, por las órdenes de abajo | |

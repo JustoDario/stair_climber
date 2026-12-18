@@ -2,7 +2,9 @@
 # position (open loop, no velocity state interface).
 controller_manager:
   ros__parameters:
-    update_rate: 100  # Hz
+    # 50 Hz: the PCA9685 sends the pulses at 50 Hz (servos.yaml), so the servo only sees a new position every 20 ms,
+    # and an I2C write takes up to 15 ms on the Pi (it did not fit in 10 ms). Saves CPU on the Pi (recursos_pi).
+    update_rate: 50  # Hz
 
     joint_state_broadcaster:
       type: joint_state_broadcaster/JointStateBroadcaster
@@ -38,3 +40,9 @@ legs_position_controller:
       - right_hip_joint
       - right_femur_joint
       - right_tibia_joint
+
+# /joint_states at 25 Hz (must divide update_rate): only the RViz twin, the TF and the supervisor read it (open-loop
+# servos, it is the commanded position). Saves CPU in robot_state_publisher and robot_supervisor (recursos_pi).
+joint_state_broadcaster:
+  ros__parameters:
+    update_rate: 25  # Hz
