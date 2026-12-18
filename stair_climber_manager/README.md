@@ -155,7 +155,7 @@ velocidades medidas en Gazebo, y el ángulo de la escalera reinicia el rumbo. Lo
 
 | Estado | Qué hace | Sale cuando |
 |---|---|---|
-| `WAIT_START` | Espera a `/front_distance`, al servidor de emotes y `start_delay_s` | Todo listo (sin visión avisa y sigue solo con el sonar) |
+| `WAIT_START` | Espera a `/front_distance`, al servidor de emotes, `start_delay_s` y a los ángulos de la visión (hasta `vision_wait_s`, 60 s: en la Pi la visión tarda ≈ 10 s en arrancar) | Todo listo (sin visión tras `vision_wait_s` avisa y sigue solo con el sonar) |
 | `MEASURE` | Parado: muestrea la visión y el sonar | Muestras tomadas: decide según para qué medía (salida, tubo o rumbo) |
 | `BACKOFF` | Retrocede lo calculado | Distancia recorrida |
 | `TURN_AWAY` | Gira 90° hacia el lado elegido | Giro completado. Falla si hay algo a ese lado |

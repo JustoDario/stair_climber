@@ -55,6 +55,9 @@ stairclimber_vision:
     sensor_timeout_s: 0.5           # > 0.5 s without /front_distance = sensor fault: stop
     vision_timeout_s: 1.0
     start_delay_s: 3.0
+    # Wait up to this long for the vision angles before the first look (the vision node takes ~10 s to start on the Pi);
+    # after that, go on with the sonar only.
+    vision_wait_s: 60.0
     emote_action: /stair_climber/execute_emote
     stairs_angle_topic: /vision/stairs/angle
     stairs_angle_nose_up_topic: /vision/nose_up/stairs/angle   # vision alt_posture; empty = not used

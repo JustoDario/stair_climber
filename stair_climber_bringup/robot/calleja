@@ -19,7 +19,7 @@
 #                           auto log [-f]: su log. args = los del launch, p. ej. avoid_side:=right
 #   calleja teleop          teclado (solo uno a la vez)
 #   calleja emote <nombre>  manda un emote (p. ej. climb_178) y espera a que acabe (solo uno a la vez)
-#   calleja bag start [nombre] | bag stop   rosbag de todo menos las imágenes en bruto, con prioridad baja
+#   calleja bag start [nombre] | bag stop   rosbag sin imágenes ni estadísticas de ros2_control, prioridad baja
 #   calleja build <paquete>... | all   compila en segundo plano (una sola compilación, nunca con el robot en marcha)
 #   calleja build log [-f] | stop      progreso o parada de la compilación
 #   calleja busy            qué ocupa la Pi ahora (robot, grabación, compilación, calibración, carga); vacío = libre
@@ -242,7 +242,7 @@ cmd_status() {
   # Para verla: vcgencmd get_throttled
   # Calibraciones del robot real (subida, gait, servos) cambiadas respecto a las huellas del repo
   local chk="$CALLEJA_WS/src/stair_climber/stair_climber_locomotion/tools/calibracion_protegida.py"
-  if [ -f "$chk" ] && ! python3 "$chk" >/dev/null 2>&1; then
+  if [ -f "$chk" ] && ! nice -n 10 python3 "$chk" >/dev/null 2>&1; then
     echo "AVISO: calibraciones protegidas cambiadas sin actualizar su huella: python3 $chk"
   fi
   echo "pi:     carga $(cut -d' ' -f1-3 /proc/loadavg)"
@@ -347,7 +347,7 @@ cmd_bag() {
         t=$((t + 2)); [ $t -le 90 ] || die "la grabación no empieza tras 90 s (journalctl -u $BAG_UNIT)"
         sleep 2
       done
-      say "grabando en $BAG_DIR/$name (sin /camera/image_raw*, empezó a los ≈ $t s); parar con: calleja bag stop" ;;
+      say "grabando en $BAG_DIR/$name (sin imágenes ni estadísticas de ros2_control, empezó a los ≈ $t s); parar con: calleja bag stop" ;;
     stop)
       systemctl is-active -q $BAG_UNIT || die "no se está grabando"
       systemctl stop $BAG_UNIT && say "grabación parada" ;;
@@ -359,10 +359,9 @@ cmd_auto() {
   case "${1:-}" in
     stop)
       systemctl is-active -q $AUTO_UNIT || die "la autonomía no está en marcha"
+      # El nodo, al recibir SIGINT, manda velocidad 0 y cancela la subida en curso; además el gait se para solo
+      # 0.6 s sin /cmd_vel (twist_timeout_s). Un 'ros2 topic pub' aquí tardaba ≈ 20 s en la Pi: no se usa.
       systemctl stop $AUTO_UNIT
-      # Por si el nodo se ha parado a mitad de un /cmd_vel: el gait se para con una velocidad 0
-      load_env
-      timeout 20 ros2 topic pub --once -w 0 /cmd_vel geometry_msgs/msg/Twist '{}' >/dev/null 2>&1
       say "autonomía parada (el robot sigue en marcha, quieto)" ;;
     log) shift; exec journalctl -u $AUTO_UNIT -b --no-pager -o cat "$@" ;;
     *)
@@ -481,7 +480,11 @@ case "${1:-help}" in
     exec ros2 launch stair_climber_manager stairclimber_vision.launch.py real_robot:=true "$@" ;;
   _bag)    # lo ejecuta calleja-bag
     load_env
-    exec ros2 bag record -a --exclude-regex '^/camera/image_raw' -o "$2" ;;
+    # Sin imágenes: ni la de la cámara ni las de depuración de la visión (/vision/.../debug_image), que la visión solo
+    # dibuja si alguien se suscribe. Sin las estadísticas e introspección del controller_manager, el estado del JTC ni
+    # /dynamic_joint_states (50 Hz cada uno, 2/3 de los mensajes; /joint_states ya tiene las posiciones).
+    exec ros2 bag record -a -o "$2" --exclude-regex \
+      '^/camera/image_raw|/debug_image|^/controller_manager/(statistics|introspection_data)|^/dynamic_joint_states|/controller_state$' ;;
   help|-h|--help) sed -n '2,29p' "$0" | sed 's/^# \{0,1\}//' ;;
   *) die "orden desconocida '$1' (calleja help)" ;;
 esac
