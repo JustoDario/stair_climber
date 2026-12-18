@@ -33,9 +33,13 @@ ITEMS = {
 }
 
 
+# El lector en C (libyaml) es ≈ 10 veces más rápido: el YAML de emotes tarda 30 s en la Pi con el de Python.
+LOADER = getattr(yaml, 'CSafeLoader', yaml.SafeLoader)
+
+
 def load(path):
     with open(os.path.join(ROOT, path)) as f:
-        return yaml.safe_load(f)
+        return yaml.load(f, Loader=LOADER)
 
 
 def fingerprint(path, emote):

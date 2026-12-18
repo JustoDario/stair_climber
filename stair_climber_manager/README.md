@@ -155,7 +155,7 @@ velocidades medidas en Gazebo, y el ángulo de la escalera reinicia el rumbo. Lo
 
 | Estado | Qué hace | Sale cuando |
 |---|---|---|
-| `WAIT_START` | Espera a `/front_distance`, al servidor de emotes y `start_delay_s` | Todo listo (sin visión avisa y sigue solo con el sonar) |
+| `WAIT_START` | Espera a `/front_distance`, al servidor de emotes, `start_delay_s` y a los ángulos de la visión (hasta `vision_wait_s`, 60 s: en la Pi la visión tarda ≈ 10 s en arrancar) | Todo listo (sin visión tras `vision_wait_s` avisa y sigue solo con el sonar) |
 | `MEASURE` | Parado: muestrea la visión y el sonar | Muestras tomadas: decide según para qué medía (salida, tubo o rumbo) |
 | `BACKOFF` | Retrocede lo calculado | Distancia recorrida |
 | `TURN_AWAY` | Gira 90° hacia el lado elegido | Giro completado. Falla si hay algo a ese lado |
@@ -215,6 +215,9 @@ comparte con `stairclimber_simple` tienen el mismo valor. Los propios:
   `straight_after_first_step: false`, se usa el barrido del sonar.
 - Correcciones pequeñas del rumbo (3-4°) a veces casi no giran el robot (el gait tarda en arrancar); por eso se repite
   la medida hasta 3 veces.
+- **Parar a mitad de una subida no funciona** [V, ensayo en la Pi 2026-12-18]: al pararse, el nodo cancela el emote en
+  curso, pero el FTG de `lsrc_mov_control` manda la subida entera al KT y solo mira la cancelación al terminar. En el
+  robot real, el freno durante una subida es `calleja stop`. Arreglo pendiente en `lsrc_mov_control`.
 - **Robot real (sin probar):** hay que medir las velocidades de gateo y giro con el gait calibrado
   ([`medir_gateo`](../stair_climber_bringup/tools/medir_gateo/README.md)) y ponerlas en `stairclimber_vision.yaml`:
   con las de Gazebo el rodeo del tubo sale mal. La Pi 3B mueve la visión con las dos posturas con la cámara a 5 fps

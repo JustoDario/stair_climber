@@ -10,7 +10,7 @@ Por qué existe (ensayo en la escalera del 2026-12-16; nada de esto se puede rep
 | Dos stacks de `ros2_control` a la vez sobre la misma PCA9685 (397 trayectorias `preempted`) | Una sola instancia: es un servicio de systemd. `calleja start` con el robot ya en marcha no lanza otro, y no arranca si queda vivo algún proceso del robot lanzado a mano (`ros2_control_node`, `kinematic_translator`, `camera_node`, `hc_sr04_node`, ...) |
 | Al parar el duplicado, el HC-SR04 se fue con él | `calleja stop` para todo el grupo de procesos del servicio (systemd: SIGINT y, a los 20 s, SIGKILL) y mata los procesos del robot que queden sueltos; acaba comprobando que no queda ninguno |
 | Cámara colgada: `calleja_env.sh` se cargó después de `libcamera_ws` y la tapó la libcamera de apt | `calleja_env.sh` carga siempre ROS → workspace → libcamera de la Pi (la última). Antes de arrancar, `ldd` comprueba que `camera_ros` va a cargar la libcamera de `libcamera_ws`; si no, no arranca |
-| Pi saturada (carga 21) por grabar la imagen en bruto (≈ 7 MB/s) | `calleja bag` graba todo menos `/camera/image_raw*` (≈ 0.8 MB/s), con prioridad baja de CPU y disco, y no arranca con < 2 GB libres |
+| Pi saturada (carga 21) por grabar la imagen en bruto (≈ 7 MB/s) | `calleja bag` graba todo menos las imágenes (`/camera/image_raw*`, `*/debug_image`) y las estadísticas de `ros2_control` (`/controller_manager/statistics*`, `introspection_data*`, `/dynamic_joint_states`, `*/controller_state`) (≈ 0.3 MB/s), con prioridad baja de CPU y disco, y no arranca con < 2 GB libres |
 
 Además, el robot sigue en marcha aunque se caiga el SSH, y el log queda en el journal (`calleja logs`).
 
@@ -31,7 +31,8 @@ calleja calib                      # post-calibración de servos: comandos en µ
                                    # la GUI va en el portátil
 calleja emote climb_178_real       # manda un emote y espera a que acabe; solo uno a la vez
 calleja auto                       # autonomía (cámara + sonar, sube con climb_178_real) sobre 'calleja start'
-calleja auto stop                  # la para y deja el robot quieto ('calleja stop' también la para)
+calleja auto stop                  # la para y deja el robot quieto ('calleja stop' también la para); NO para una
+                                   # subida ya empezada: para eso, calleja stop (servos congelados en su postura)
 calleja auto log -f                # log de la autonomía (estados: también en /calleja/behavior_state)
 calleja bag start escalera_1       # graba en /root/bags/escalera_1 (sin la imagen en bruto)
 calleja bag stop
@@ -107,7 +108,10 @@ calleja stop
 ```
 
 La autonomía (`stairclimber_vision.launch.py real_robot:=true`) usa las posturas de la cámara medidas en el robot real
-y la subida `climb_178_real`. Se para sola si se para o se cae el robot (`BindsTo`). No abrir RViz ni la GUI durante la
+y la subida `climb_178_real`. **Freno:** andando, `calleja auto stop` (≈ 2.5 s; el gait se para 0.6 s después del
+último `/cmd_vel`). **Durante una subida, solo `calleja stop`** (≈ 3 s): el FTG de `lsrc_mov_control` manda los 85 s de
+la subida de una vez y no atiende la cancelación hasta el final. Al parar `ros2_control`, la PCA9685 sigue con el último
+pulso: los servos se quedan quietos en su postura, no se sueltan. Se para sola si se para o se cae el robot (`BindsTo`). No abrir RViz ni la GUI durante la
 prueba: cargan la Pi.
 
 ## Ficheros

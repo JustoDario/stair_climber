@@ -121,6 +121,7 @@ public:
     sensor_timeout_ = declare_parameter<double>("sensor_timeout_s", 0.5);
     vision_timeout_ = declare_parameter<double>("vision_timeout_s", 1.0);
     start_delay_ = declare_parameter<double>("start_delay_s", 3.0);
+    vision_wait_ = declare_parameter<double>("vision_wait_s", 60.0);
     const auto emote_action = declare_parameter<std::string>("emote_action", "/stair_climber/execute_emote");
     const auto stairs_topic = declare_parameter<std::string>("stairs_angle_topic", "/vision/stairs/angle");
     const auto stairs_up_topic =
@@ -166,6 +167,18 @@ public:
     // ROS time: in simulation the behaviour follows the simulated clock.
     timer_ = rclcpp::create_timer(this, get_clock(), 100ms, [this]() {step();});
     set_state(State::WAIT_START, "waiting for /front_distance, the vision angles and the emote action server");
+    // 'calleja auto stop' (SIGINT): stop the gait and cancel a climb in progress before the node goes. Without it the
+    // emote action server would go on with the climb (the goal outlives its client).
+    shutdown_cb_ = get_node_base_interface()->get_context()->add_pre_shutdown_callback([this]() {
+          stop();
+          emote_client_->async_cancel_all_goals();
+          RCLCPP_WARN(get_logger(), "Shutting down: robot stopped and any emote in progress cancelled");
+        });
+  }
+
+  ~StairClimberVision() override
+  {
+    get_node_base_interface()->get_context()->remove_pre_shutdown_callback(shutdown_cb_);
   }
 
 private:
@@ -284,7 +297,9 @@ private:
       case State::WAIT_START:
         if (!sensor_ok() || !emote_client_->action_server_is_ready()) {
           state_start_ = now();
-        } else if (elapsed() > start_delay_) {
+        } else if (elapsed() > start_delay_ && (vision_ok() || elapsed() > start_delay_ + vision_wait_)) {
+          // On the Pi the vision node needs ~10 s to start: wait for its angles (up to vision_wait_s), or the first
+          // look (where the tube is) would use only the sonar.
           if (!vision_ok()) {
             RCLCPP_WARN(get_logger(), "No vision angles: going on with the sonar and dead reckoning only");
           }
@@ -726,7 +741,7 @@ private:
   double obstacle_detect_, centred_, spin_clearance_, obstacle_radius_, obstacle_default_, half_width_, margin_, sensor_x_;
   double sonar_cone_deg_, tube_match_deg_, tube_match_dist_, settle_wait_s_, sample_s_, min_valid_, heading_tol_, recheck_distance_;
   double recheck_min_range_, tread_advance_, tread_stop_, align_sweep_, align_tol_, riser_max_range_, climb_trigger_, approach_timeout_;
-  double forward_speed_, backward_speed_, spin_rate_, sensor_timeout_, vision_timeout_, start_delay_;
+  double forward_speed_, backward_speed_, spin_rate_, sensor_timeout_, vision_timeout_, start_delay_, vision_wait_;
   double lateral_needed_;
   int max_corrections_, max_steps_;
   bool straight_after_first_;
@@ -756,6 +771,7 @@ private:
   rclcpp::Subscription<sensor_msgs::msg::Range>::SharedPtr range_sub_;
   rclcpp::Subscription<std_msgs::msg::Float64>::SharedPtr stairs_sub_, stairs_up_sub_, obstacle_sub_, obstacle_up_sub_;
   rclcpp_action::Client<ExecuteEmote>::SharedPtr emote_client_;
+  rclcpp::PreShutdownCallbackHandle shutdown_cb_;
   rclcpp::TimerBase::SharedPtr timer_;
 };
 
