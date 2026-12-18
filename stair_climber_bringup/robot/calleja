@@ -19,7 +19,7 @@
 #                           auto log [-f]: su log. args = los del launch, p. ej. avoid_side:=right
 #   calleja teleop          teclado (solo uno a la vez)
 #   calleja emote <nombre>  manda un emote (p. ej. climb_178) y espera a que acabe (solo uno a la vez)
-#   calleja bag start [nombre] | bag stop   rosbag de todo menos las imágenes en bruto, con prioridad baja
+#   calleja bag start [nombre] | bag stop   rosbag de todo menos las imágenes (cámara y debug), prioridad baja
 #   calleja build <paquete>... | all   compila en segundo plano (una sola compilación, nunca con el robot en marcha)
 #   calleja build log [-f] | stop      progreso o parada de la compilación
 #   calleja busy            qué ocupa la Pi ahora (robot, grabación, compilación, calibración, carga); vacío = libre
@@ -347,7 +347,7 @@ cmd_bag() {
         t=$((t + 2)); [ $t -le 90 ] || die "la grabación no empieza tras 90 s (journalctl -u $BAG_UNIT)"
         sleep 2
       done
-      say "grabando en $BAG_DIR/$name (sin /camera/image_raw*, empezó a los ≈ $t s); parar con: calleja bag stop" ;;
+      say "grabando en $BAG_DIR/$name (sin imágenes en bruto, empezó a los ≈ $t s); parar con: calleja bag stop" ;;
     stop)
       systemctl is-active -q $BAG_UNIT || die "no se está grabando"
       systemctl stop $BAG_UNIT && say "grabación parada" ;;
@@ -481,7 +481,9 @@ case "${1:-help}" in
     exec ros2 launch stair_climber_manager stairclimber_vision.launch.py real_robot:=true "$@" ;;
   _bag)    # lo ejecuta calleja-bag
     load_env
-    exec ros2 bag record -a --exclude-regex '^/camera/image_raw' -o "$2" ;;
+    # Sin imágenes: ni la de la cámara ni las de depuración de la visión (/vision/.../debug_image), que la visión solo
+    # dibuja si alguien se suscribe: con 'record -a' dibujaría y publicaría dos imágenes en bruto más por foto.
+    exec ros2 bag record -a --exclude-regex '^/camera/image_raw|/debug_image' -o "$2" ;;
   help|-h|--help) sed -n '2,29p' "$0" | sed 's/^# \{0,1\}//' ;;
   *) die "orden desconocida '$1' (calleja help)" ;;
 esac

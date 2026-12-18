@@ -10,7 +10,7 @@ Por qué existe (ensayo en la escalera del 2026-12-16; nada de esto se puede rep
 | Dos stacks de `ros2_control` a la vez sobre la misma PCA9685 (397 trayectorias `preempted`) | Una sola instancia: es un servicio de systemd. `calleja start` con el robot ya en marcha no lanza otro, y no arranca si queda vivo algún proceso del robot lanzado a mano (`ros2_control_node`, `kinematic_translator`, `camera_node`, `hc_sr04_node`, ...) |
 | Al parar el duplicado, el HC-SR04 se fue con él | `calleja stop` para todo el grupo de procesos del servicio (systemd: SIGINT y, a los 20 s, SIGKILL) y mata los procesos del robot que queden sueltos; acaba comprobando que no queda ninguno |
 | Cámara colgada: `calleja_env.sh` se cargó después de `libcamera_ws` y la tapó la libcamera de apt | `calleja_env.sh` carga siempre ROS → workspace → libcamera de la Pi (la última). Antes de arrancar, `ldd` comprueba que `camera_ros` va a cargar la libcamera de `libcamera_ws`; si no, no arranca |
-| Pi saturada (carga 21) por grabar la imagen en bruto (≈ 7 MB/s) | `calleja bag` graba todo menos `/camera/image_raw*` (≈ 0.8 MB/s), con prioridad baja de CPU y disco, y no arranca con < 2 GB libres |
+| Pi saturada (carga 21) por grabar la imagen en bruto (≈ 7 MB/s) | `calleja bag` graba todo menos `/camera/image_raw*` y las imágenes de depuración de la visión (`*/debug_image`; con el bag suscrito la visión las dibujaría) (≈ 0.8 MB/s), con prioridad baja de CPU y disco, y no arranca con < 2 GB libres |
 
 Además, el robot sigue en marcha aunque se caiga el SSH, y el log queda en el journal (`calleja logs`).
 
