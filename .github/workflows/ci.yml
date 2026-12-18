@@ -37,6 +37,11 @@ jobs:
             echo "::error::Files larger than 10 MB:"; echo "$big"; exit 1
           fi
 
+      - name: Real-robot calibrations not overwritten (calibracion_protegida.py)
+        run: |
+          python3 -c "import yaml" 2>/dev/null || pip install pyyaml
+          python3 stair_climber_locomotion/tools/calibracion_protegida.py
+
       - name: Every ROS package has a README
         run: |
           fail=0

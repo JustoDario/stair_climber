@@ -161,6 +161,34 @@ fase lanzada sin estar en su inicio se rechaza, y el emote guardado es idéntico
 probó en una pantalla virtual: lee los parámetros del robot, los cambia (también `deriva_x` y un keyframe, simétrico),
 ejecuta fases y muestra el margen a los límites. Falta probarlo en el robot real.
 
+## Calibraciones del robot real protegidas
+
+La subida del robot real quedó calibrada en la escalera del Lab III el **2026-12-18** (Justo: sube la escalera con
+`climb_178_real`). Estas calibraciones **no se pisan sin querer**:
+
+| Calibración | Fichero |
+|---|---|
+| Receta de la subida | `config/climb_178_real.yaml` |
+| Emote de la subida | `climb_178_real` en `config/stair_climber_emotes.yaml` (los demás emotes no cuentan) |
+| Gait del robot real | `config/stair_climber_gait_real.yaml` (2026-12-17; **pendiente de recalibrar con los pesos**) |
+| Servos | `stair_climber_description/config/servos.yaml` y `servo_ranges.yaml` |
+
+- **La CI falla** si alguna cambia y no coincide con su huella en `config/calibracion_protegida.yaml` (SHA-256 del
+  contenido; los comentarios, como la fecha de guardado, no cuentan). Lo comprueba
+  [`tools/calibracion_protegida.py`](tools/calibracion_protegida.py). En la Pi, `calleja status` avisa si una no coincide.
+- **CODEOWNERS:** los cambios en esos ficheros piden la revisión de Justo.
+- **Versión buena marcada con un tag:** `calibracion-real-2026-12-18`. Para recuperar un fichero:
+  `git checkout calibracion-real-2026-12-18 -- stair_climber_locomotion/config/climb_178_real.yaml`.
+
+**Recalibrar** (p. ej. el gait con los pesos) es lo normal y no está bloqueado: el tuner guarda como siempre; tras probarlo
+en el robot, en el mismo commit:
+
+```bash
+python3 stair_climber_locomotion/tools/calibracion_protegida.py --actualizar "gait real recalibrado con los pesos"
+```
+
+Agentes de IA: no toquéis estos ficheros ni actualicéis las huellas sin que Justo lo pida.
+
 ## Topics e interfaces
 
 Los nodos van en el namespace `/stair_climber` (argumento `robot_name`).
@@ -180,12 +208,13 @@ Los nodos van en el namespace `/stair_climber` (argumento `robot_name`).
 | Archivo | Contenido |
 |---|---|
 | `config/stair_climber_locomotion.yaml` | Patas, joints, origen de cada pata (eje de la cadera), postura de standby, parámetros de la IK y del gait (simulación), velocidad (`speed.*`) y gait tuner (`tuner.*`) |
-| `config/stair_climber_gait_real.yaml` | Gait del robot real: se carga encima del anterior en `robot.launch.py`. Lo escribe el gait tuner al guardar. Ahora es una copia del de simulación (estimado) |
+| `config/stair_climber_gait_real.yaml` | Gait del robot real: se carga encima del anterior en `robot.launch.py`. Lo escribe el gait tuner al guardar. Calibrado el 2026-12-17; protegido (ver arriba) |
 | `launch/stair_climber_locomotion.launch.py` | FTG + KT (`gait:=sim` por defecto, `gait:=real` en el robot real) |
 | `launch/gait_tuner.launch.py` | gait_tuner + KT, para calibrar (`calleja tune`; `gait:=sim use_sim_time:=true` para probarlo en Gazebo) |
 | `launch/gait_tuner_gui.launch.py` | GUI del gait tuner en el portátil (`robot_ip:=`) |
 | `launch/climb_tuner.launch.py` | climb_tuner + KT, para calibrar la subida (`calleja climb`; `recipe:=sim use_sim_time:=true` en Gazebo) |
-| `config/climb_178_real.yaml` | Receta de la subida del robot real (la escribe el climb tuner al guardar; si no existe, se parte de `climb_178`) |
+| `config/climb_178_real.yaml` | Receta de la subida del robot real (la escribe el climb tuner al guardar; si no existe, se parte de `climb_178`). Calibrada el 2026-12-18; protegida |
+| `config/calibracion_protegida.yaml`, `tools/calibracion_protegida.py` | Huellas de las calibraciones del robot real y su comprobación (CI) |
 | `src/climb_recipe.cpp`, `include/.../climb_recipe.hpp` | La subida partida en fases con sus parámetros (librería `climb_recipe`, también la usa la GUI) |
 | `src/climb_tuner.cpp` | Nodo `climb_tuner` |
 | `test/test_climb_recipe.cpp` | La receta por defecto reproduce `climb_178` punto a punto; escritura de la receta y del emote |

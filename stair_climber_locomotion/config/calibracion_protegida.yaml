@@ -1,0 +1,25 @@
+# Huellas de las calibraciones del robot real. NO editar a mano: lo escribe
+# stair_climber_locomotion/tools/calibracion_protegida.py --actualizar "<motivo>" (README de locomotion).
+huellas:
+  receta_subida_real:
+    fichero: stair_climber_locomotion/config/climb_178_real.yaml
+    emote: null
+    sha256: 528da9c8dc35c5d2936a687f464c8b5e99f9c03087f317b2310afca72054bfa2
+  emote_climb_178_real:
+    fichero: stair_climber_locomotion/config/stair_climber_emotes.yaml
+    emote: climb_178_real
+    sha256: d34e0a95ac761b69715540986fdb5bb701923c93c42c86c7765ac84e1fc04816
+  gait_real:
+    fichero: stair_climber_locomotion/config/stair_climber_gait_real.yaml
+    emote: null
+    sha256: aceabcae0cdfd1cd9f2f95a76f1d82ba80cfab4ed7629387f9bf2886e3826fd6
+  servos:
+    fichero: stair_climber_description/config/servos.yaml
+    emote: null
+    sha256: c806e8b25be3cc0cd120f1d7c6e2e5635a39498f09a77ecebab4f4e94eec007b
+  rangos_servos:
+    fichero: stair_climber_description/config/servo_ranges.yaml
+    emote: null
+    sha256: eb98aec24290958011bb0af0ba5ed525ca9a11243f65df6da719697c5e5e70bd
+actualizado: '2026-12-18: subida real calibrada en la escalera del Lab III (Justo);
+  gait real del 2026-12-17, pendiente de recalibrar con los pesos'

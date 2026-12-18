@@ -1,0 +1,9 @@
+# Calibraciones del robot real: cualquier cambio necesita la revisión de Justo
+# (además, la CI comprueba sus huellas: stair_climber_locomotion/tools/calibracion_protegida.py).
+/stair_climber_locomotion/config/climb_178_real.yaml               @JustoDario
+/stair_climber_locomotion/config/climb_178_real_intentos.yaml      @JustoDario
+/stair_climber_locomotion/config/stair_climber_emotes.yaml         @JustoDario
+/stair_climber_locomotion/config/stair_climber_gait_real.yaml      @JustoDario
+/stair_climber_locomotion/config/calibracion_protegida.yaml        @JustoDario
+/stair_climber_description/config/servos.yaml                      @JustoDario
+/stair_climber_description/config/servo_ranges.yaml                @JustoDario
