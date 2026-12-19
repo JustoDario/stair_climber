@@ -36,6 +36,7 @@ calleja auto stop                  # la para y deja el robot quieto ('calleja st
 calleja auto log -f                # log de la autonomía (estados: también en /calleja/behavior_state)
 calleja grabar evasion_1           # teleop que GRABA tus comandos y la subida (e); f guarda. Ver stair_climber_macro
 calleja play [evasion_1]           # sin nombre: lista; con nombre: la reproduce tramo a tramo
+calleja play full_stairs           # demo: esquiva el tubo y sube los 11 peldaños (macros: stair_climber_macro)
 calleja play stop                  # para la macro, también a mitad de una subida (pausa | continuar | log -f)
 calleja bag start escalera_1       # graba en /root/bags/escalera_1 (sin la imagen en bruto)
 calleja bag start escalera_1 imagenes   # igual, más la cámara en JPEG (/camera/image_raw/compressed); ≈ 19 MB/min
