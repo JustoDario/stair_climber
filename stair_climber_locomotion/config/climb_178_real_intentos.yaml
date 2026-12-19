@@ -23,3 +23,8 @@
   velocidad: 1
   nota: 'OK: '
   parametros: {x: [-50], aperturas: [62, 52, 35, 15, 0], z: [-59.9, -71.9, -83.9, -95.9, -107.9], tiempos: [2, 2, 2, 2, 1.5]}
+- fecha: '2026-12-18 11:29:54'
+  fase: aproximacion
+  velocidad: 1
+  nota: 'OK: '
+  parametros: {ciclos: [5], x_apoyo: [25], x_final: [-20], apertura: [70], z: [-45.4], z_aire: [-17.9], t_subir: [0.4], t_adelantar: [0.5], t_bajar: [0.3], t_empuje: [0.4]}

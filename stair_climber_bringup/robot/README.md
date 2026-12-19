@@ -114,8 +114,9 @@ calleja stop
 
 La autonomía (`stairclimber_vision.launch.py real_robot:=true`) usa las posturas de la cámara medidas en el robot real
 y la subida `climb_178_real`. **Freno:** andando, `calleja auto stop` (≈ 2.5 s; el gait se para 0.6 s después del
-último `/cmd_vel`). **Durante una subida, solo `calleja stop`** (≈ 3 s): el FTG de `lsrc_mov_control` manda los 85 s de
-la subida de una vez y no atiende la cancelación hasta el final. Al parar `ros2_control`, la PCA9685 sigue con el último
+último `/cmd_vel`). Durante una subida, `calleja auto stop` también la corta y el robot se queda quieto donde está
+(cancelación de emotes de `lsrc_mov_control`, 2026-12-18; probado en la Pi con `dry_run`, sin servos). Si algo no
+responde, `calleja stop` (≈ 3 s) lo para todo. Al parar `ros2_control`, la PCA9685 sigue con el último
 pulso: los servos se quedan quietos en su postura, no se sueltan. Se para sola si se para o se cae el robot (`BindsTo`). No abrir RViz ni la GUI durante la
 prueba: cargan la Pi.
 
