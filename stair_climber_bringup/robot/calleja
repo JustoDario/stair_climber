@@ -69,7 +69,8 @@ kinematic_translator foot_trajectory_generator gait_tuner climb_tuner pulse_watc
 stair_vision_node macro_player"
 
 die() { echo "calleja: $*" >&2; exit 1; }
-who_am() { echo "${CALLEJA_WHO:-ssh desde ${SSH_CLIENT%% *}}"; }   # CALLEJA_WHO=<nombre> para identificarse
+# CALLEJA_WHO=<nombre> para identificarse. Fuera de SSH (servicio de systemd, consola) no hay SSH_CLIENT.
+who_am() { local c=${SSH_CLIENT:-}; if [ -n "$c" ]; then c="ssh desde ${c%% *}"; else c=local; fi; echo "${CALLEJA_WHO:-$c}"; }
 say() { echo "calleja: $*"; }
 
 load_env() { set +u; source "$LIB/calleja_env.sh"; set -u; }
