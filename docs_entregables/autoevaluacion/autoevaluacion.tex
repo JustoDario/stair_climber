@@ -1,0 +1,126 @@
+% Informe de autoevaluación del grupo (Mecatrónica, proyecto Robot Sube Escaleras).
+% Compilar:  cd docs_entregables/autoevaluacion && latexmk -pdf autoevaluacion.tex   (o pdflatex dos veces)
+%
+% Lo marcado con \pendiente{...} sale en rojo: hay que rellenarlo o confirmarlo.
+% Las tareas sin \pendiente salen del repo (git log, docs/contribuciones.md, docs/tareas/, docs/bom.md).
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-noshorthands]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2cm]{geometry}
+\usepackage{array,tabularx,booktabs,colortbl}
+\usepackage[table]{xcolor}
+\usepackage{enumitem}
+\usepackage{hyperref}
+
+% ---------------------------------------------------------------- estilo
+\definecolor{acento}{HTML}{0B5CAD}
+\definecolor{mec}{HTML}{E8F0FA}
+\definecolor{ele}{HTML}{FFF4E0}
+\definecolor{sw}{HTML}{E9F6EC}
+\definecolor{tinta}{HTML}{57606A}
+\definecolor{pend}{HTML}{B42318}
+\hypersetup{colorlinks=true, urlcolor=acento, linkcolor=acento}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\renewcommand{\arraystretch}{1.35}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+
+\newcommand{\pendiente}[1]{\textcolor{pend}{\textbf{[#1]}}}
+\newcommand{\seccion}[1]{\par\vspace{8pt}{\large\bfseries\color{acento}#1}\par\vspace{2pt}}
+% Cada área es una tabla: \begin{tabularx}{\linewidth}{CRL} \cabecera{color}{Título} filas \bottomrule \end{tabularx}
+\newcolumntype{C}{>{\raggedright\arraybackslash}p{4.2cm}}\newcolumntype{R}{>{\raggedright\arraybackslash}p{3.4cm}}
+\newcommand{\cabecera}[2]{\rowcolor{#1}\multicolumn{3}{l}{\bfseries #2}\\
+  \textbf{Componente} & \textbf{Responsable(s)} & \textbf{Qué se hizo}\\ \midrule}
+
+% Integrantes (cambiar aquí si hace falta)
+\newcommand{\justo}{Justo Darío Valverde}
+\newcommand{\erik}{Erik Aymat}
+\newcommand{\juan}{Juan San Miguel}
+\newcommand{\andres}{Andrés Rosal}
+
+% ---------------------------------------------------------------- documento
+\begin{document}
+
+{\LARGE\bfseries Informe de autoevaluación}\par
+\vspace{2pt}
+{\large Proyecto Robot Sube Escaleras: \textbf{Calleja}}\par
+{\color{tinta} Mecatrónica · Grado en Ingeniería de Robótica Software · URJC · Diciembre 2026}\par
+\vspace{6pt}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\textbf{Integrantes} & \justo{} (vocero), \erik, \juan, \andres\\
+\textbf{Repositorio} & \url{https://github.com/JustoDario/stair_climber}\\
+\end{tabularx}
+
+\seccion{1. Quién hizo qué}
+Reparto por componente del robot. El detalle con fechas y PRs está en
+\href{https://github.com/JustoDario/stair_climber/blob/main/docs/contribuciones.md}{\texttt{docs/contribuciones.md}}.
+
+\noindent\begin{tabularx}{\linewidth}{CRL}
+\cabecera{mec}{Mecánica}
+Concepto de locomoción y primeros bocetos & Equipo & Gateo con dos piernas de 3 servos y subida apoyando la cabeza en la contrahuella; validado luego en simulación \\
+Diseño piernas & \justo & Fémures, tibias, bar linkage y conexión de los motores (\texttt{cad/piernas/})\\
+Diseño Cabeza, tapa y cubierta de la cámara & \andres & Diseño en 3D freecad de la cabeza del robot,varias versiones(\texttt{cad/cabeza/}) \\
+Diseño conector de servo & \juan & Diseño del "hombro" de calleja,conector entre cabeza y piernas. \\
+Modelo URDF & \justo & Acople del robot entero y exportación a URDF con Phobos (\texttt{stair\_climber\_description}) \\
+Impresión 3D y montaje & Justo y Andrés & Impresión mayormente en la impresora de Justo y montaje junto a Andrés \\
+\bottomrule
+\end{tabularx}
+\vspace{8pt}
+
+
+\noindent\begin{tabularx}{\linewidth}{CRL}
+\cabecera{ele}{Electrónica}
+Esquema de conexiones y guía de cableado & \andres & \texttt{docs/cableado/}: alimentación separada de servos (UBEC 5 V) y Raspberry, PCA9685, HC-SR04 con divisor, LEDs y pulsador \\
+Lista de componentes (BOM) & \andres & Recopilación de componentes (\andres) y datos de compra y rodamientos (\texttt{docs/bom.md}) \\
+Cableado, soldadura y montaje eléctrico & \justo & Montaje del robot en RoboTech asistido por \andres \\
+\bottomrule
+\end{tabularx}
+\vspace{8pt}
+
+
+\noindent\begin{tabularx}{\linewidth}{CRL}
+\cabecera{sw}{Software}
+Arquitectura ROS 2, CI y reglas del repo & \justo & Paquetes, plantilla de PR, CI y documentación del proyecto \\
+Simulación & \juan, \justo & Simulación inicial en PyBullet (\juan); Simuñación en Gazebo con la escalera medida del Lab III (\justo) \\
+Locomoción & \justo & IK de la pierna, gait de gateo y emotes con el framework \texttt{legged\_servo\_robot\_control} \\
+Calibración en el robot real & \justo, \andres & Gait tuner y climb tuner; subida \texttt{climb\_178\_real} \\
+Visión & \erik & \texttt{stair\_climber\_vision} (OpenCV): ángulo respecto a la escalera y rumbo del tubo; cámara real en la Pi y su calibración \\
+Sensor de ultrasonidos & \juan & Nodo del HC-SR04 (\texttt{stair\_climber\_sensors}) \\
+LEDs y supervisor & \juan & LEDs de estado y \texttt{robot\_supervisor} (\juan) \\
+Autonomía & \justo, \erik & Orquestador \texttt{stair\_climber\_manager}; torneo de controllers (\texttt{controllers/}) \\
+Setup Raspberry P i3b & \erik & Ubuntu + ROS 2 en la Pi, red (Tailscale y Calleja-AP) y lanzador \texttt{calleja} \\
+Grabación y reproducción & \justo & \texttt{stair\_climber\_macro}: teleop que graba y reproducción vigilada \\
+\bottomrule
+\end{tabularx}
+\vspace{8pt}
+
+
+\noindent\begin{tabularx}{\linewidth}{CRL}
+\cabecera{mec}{Documentación y defensa}
+Manuales Usuario & \pendiente{quién} & \pendiente{por completar} \\
+Manuales Mantenimiento & \pendiente{quién} & \pendiente{por completar} \\
+Informe Técnico & \pendiente{quién} & \pendiente{por completar} \\
+\bottomrule
+\end{tabularx}
+\vspace{8pt}
+
+
+\seccion{2. Ponderación}
+Porcentaje del trabajo total que cada integrante considera haber aportado. La justificación de cada uno debe tener al menos 250 caracteres.
+
+\vspace{4pt}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{3.6cm} >{\centering\arraybackslash}p{2.2cm} L}
+\toprule
+\textbf{Integrante} & \textbf{Ponderación} & \textbf{Justificación} \\ \midrule
+\justo  & 40\% & Vocero y coordinación del grupo: reparto de tareas, reglas del repositorio y revisión de los PRs. Diseñé el concepto de gateo y subida, el CAD de las piernas y el modelo del robot. Programé la base en ROS 2: simulación en Gazebo, locomoción y puesta en marcha de la Raspberry. También calibré en el robot real el gait y la subida. La última semana antes de la entrega estuve en RoboTech y en la universidad de 9:00 a 21:00 trabajando en el robot. \\
+\erik   & \pendiente{\,\%} & \pendiente{justificación} \\
+\juan   & \pendiente{\,\%} & \pendiente{justificación} \\
+\andres & \pendiente{\,\%} & \pendiente{justificación} \\ \midrule
+\textbf{Total} & \textbf{100\,\%} & \\
+\bottomrule
+\end{tabularx}
+
+\end{document}
