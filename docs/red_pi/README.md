@@ -163,6 +163,12 @@ journalctl -u calleja-netwatch -u NetworkManager -b      # qué ha pasado desde 
 
 - **Nueva contraseña de eduroam:** desde el portátil, si ya tiene eduroam guardado, sin que se vea:
   `nmcli -s -g 802-1x.password con show eduroam | ssh root@calleja /root/red_pi/setup_red_pi.sh edu-plain`.
+- **DNS en el rango de Tailscale (2026-12-19):** algunos operadores (Digi) dan por DHCP servidores DNS en
+  100.64.0.0/10 (p. ej. 100.90.1.1), el rango que Tailscale enruta por su túnel: la Pi se queda sin DNS, sin NTP y con
+  la hora atrasada (horas: nombres de bags y logs mal, y `make` puede no recompilar). Síntoma:
+  `timedatectl show -p NTPSynchronized` = `no` y `getent hosts github.com` vacío. Arreglo en esa conexión (sin cortar
+  la Wi-Fi): `nmcli con mod <red> ipv4.ignore-auto-dns yes ipv4.dns "1.1.1.1 8.8.8.8" && nmcli dev reapply wlan0`.
+  Aplicado a la conexión `casa`.
 - **Ojo con las redes de 5 GHz:** la Pi 3B no las ve. Del hotspot del iPhone: activar "Maximizar compatibilidad".
 - **Si nada funciona:** con la Pi fuera del robot, cable Ethernet al portátil con "Compartida con otros equipos"
   (en NetworkManager: `ipv4.method shared`). La Pi coge IP por DHCP (`nmap -sn 10.42.0.0/24`).
