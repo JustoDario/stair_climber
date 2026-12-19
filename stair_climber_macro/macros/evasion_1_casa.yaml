@@ -1,0 +1,9 @@
+# Macro de Calleja grabada con 'calleja grabar' (stair_climber_macro/macro_teleop).
+# Se reproduce tramo a tramo con 'calleja play evasion_1_casa'. Se puede editar a mano: duraciones,
+# velocidades o borrar tramos. sonar_ini/sonar_fin (m) son solo informativos.
+nombre: evasion_1_casa
+grabada: '2026-12-19 12:20:48'
+tramos:
+  - {tipo: retroceder, duracion_s: 8.60, vx: -0.500, wz: 0.000, sonar_ini: 0.132, sonar_fin: 0.370}
+  - {tipo: girar_der, duracion_s: 13.10, vx: 0.000, wz: -1.000, sonar_ini: 0.370, sonar_fin: 0.521}
+  - {tipo: avanzar, duracion_s: 11.30, vx: 0.500, wz: 0.000, sonar_ini: 0.521, sonar_fin: 0.552}
