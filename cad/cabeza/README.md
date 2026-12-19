@@ -43,18 +43,20 @@ dato de Justo) entran a presión en su alojamiento (Ø 12 × 5 mm en el CAD; con
 
 ## Tornillería
 
-Elegida por el tamaño de cada agujero (tabla de `planos_cabeza.pdf`). Para los agujeros ciegos en el plástico se usan
-tornillos de rosca chapa, que se hacen la rosca al entrar. Justo dio por buena esta lista (2026-12-17): coincide con lo montado.
+Elegida por el tamaño de cada agujero (tabla de `planos_cabeza.pdf`). Todos los tornillos son M3, salvo los de la cámara:
+en los agujeros ciegos de ≈ 4 mm va un **inserto térmico M3** (se mete con el soldador antes de montar). Largo: el mayor
+estándar que no pasa de grosor de la pieza que sujeta + profundidad del agujero − 0.5 mm (Justo, 2026-12-19; sustituye a
+la lista anterior con rosca chapa ST4.2).
 
 | Dónde | Agujeros | Tornillo | Cant. |
 |---|---|---|---|
-| Servos de cadera (DS3225) a la cabeza y a la tapa | Ø 3.9 ciego, 6 mm: 4 en la cabeza y 4 en la tapa | Rosca chapa ST4.2 × 9.5 (DIN 7981) | 8 |
-| Tapa a la cabeza (columnas de las esquinas) | Ø 4 pasante en la tapa (3 mm) + Ø 4 ciego de 7 mm en la columna | Rosca chapa ST4.2 × 9.5 (DIN 7981) | 4 |
+| Servos de cadera (DS3225) a la cabeza y a la tapa | Ø 3.9 ciego, 6 mm: 4 en la cabeza y 4 en la tapa | Inserto M3 + M3 × 6 (oreja del servo 2 mm + agujero 6 mm) | 8 |
+| Tapa a la cabeza (columnas de las esquinas) | Ø 4 pasante en la tapa (3 mm) + Ø 4 ciego de 7 mm en la columna | Inserto M3 + M3 × 8 (tapa 3 mm + agujero 7 mm) | 4 |
 | Ball casters, en los extremos de la cara frontal | Ø 3 pasante con avellanado Ø 6.5 por dentro: 2 por bola | M3 × 8 cabeza cilíndrica (DIN 912) + tuerca M3 | 4 |
 | Cámara v1.3, en el centro de arriba de la cara frontal: cubierta + placa a la cabeza | Ø 2.2 pasante en la cubierta (7.3 mm) + Ø 1.8 ciego de 6.5 mm en la cabeza | Rosca chapa M2 × 12 | 4 |
 | HC-SR04, en el centro de abajo de la cara frontal | 4 colisos de 2.2 mm para M2 con tuerca | **No se usan:** el sensor va pegado con silicona (si no: M2 × 8 + tuerca M2) | 0 |
 
-Total: 12 ST4.2 × 9.5, 4 M3 × 8 con tuerca y 4 M2 × 12.
+Total: 12 insertos M3, 8 M3 × 6, 4 M3 × 8 con inserto, 4 M3 × 8 con tuerca y 4 M2 × 12.
 
 Otros huecos: 3 × Ø 5.1 para los **LEDs** de 5 mm, el del **interruptor** (KCD1 redondo), el de los pines del
 HC-SR04 y el del cable de la batería. Hay además 4 agujeros Ø 3 de 3 mm de profundidad en la cara frontal, entre las

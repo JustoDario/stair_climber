@@ -1,0 +1,50 @@
+% =================================================================== 4 · PRUEBAS, RESULTADOS Y TRABAJO FUTURO
+\setcajetin{4 \textperiodcentered{} PRUEBAS Y RESULTADOS}
+\section{Pruebas, resultados y trabajo futuro}\label{sec:pruebas}
+Todos los ensayos, incluidos los fallidos, están en \texttt{docs/ensayos.md} con fecha, condiciones y resultado.
+Primero se validó cada cosa en Gazebo y después en el robot real.
+
+{\scriptsize\noindent\begin{tabularx}{\linewidth}{@{}l L l@{}}
+\toprule
+\textbf{Ensayo} & \textbf{Resultado} & \textbf{Dónde}\\\midrule
+Subida con \texttt{climb\_178} & 3 peldaños en 5 de 5 (recto, girado 5° y 10°); 122 s por peldaño & Gazebo \\
+Autonomía \texttt{stairclimber\_vision} & Rodea el tubo y sube 3 peldaños en 5 de 5; $\approx$\,2 min hasta la 1.ª subida & Gazebo \\
+Cubo de 25 cm & Plegado: 242 $\times$ 214 $\times$ 125 mm, cabe & FK de las mallas \\
+Servos & Los 6 calibrados con la GUI (offsets $\le$\,6°) & Robot real \\
+Gateo con teleop & Funciona; gait recalibrado con los pesos puestos (2026-12-18) & Robot real \\
+HC-SR04 & Pared a 27.6 cm: 50 lecturas, desviación 0.01 cm, 15 Hz & Robot real \\
+Cámara & 640 $\times$ 480; calibración con 45 imágenes, error RMS 0.17 px & Robot real \\
+\texttt{climb\_178} de la simulación & \textbf{No sube}: la cabeza se separa de la pared y cae hacia atrás & Robot real \\
+\texttt{climb\_178\_real} (climb tuner) & \textbf{Sube la escalera} (emote de 85 s por peldaño) & Robot real \\
+Teleoperación \texttt{ev1} & En el Lab III: esquiva el tubo y sube 2 peldaños. Reproducida como macro en casa: \texttt{DONE(2)} & Robot real \\
+Autonomía en casa & Falla al desplazarse de lado: el sonar ve algo delante (pared o mueble, sin confirmar) & Robot real \\
+Recursos de la Pi 3B & Todo junto: 392\,\% de CPU de 400 (a 600 MHz por subtensión) & Robot real \\
+\bottomrule
+\end{tabularx}}
+
+\vspace{1mm}
+\noindent\hspace*{3mm}\recorte[-2]{3.2cm}{figuras/fotos/escalera_calibracion.jpg}{Calibrando en la escalera}\hspace{5mm}%
+\recorte[1.5]{5.2cm}{figuras/fotos/lateral_mesa.jpg}{Calleja montado}\hspace{5mm}%
+\recorte[-1]{3.2cm}{figuras/fotos/impresion_piernas.jpg}{Piernas recién impresas}
+
+\noindent\begin{minipage}[t]{0.48\linewidth}
+\subsubsection{Lo que aprendimos}
+\begin{itemize}\small
+  \item \textbf{La simulación no basta para la subida}: con la misma receta el robot real no subía. Calibrarla fase a
+        fase sobre la escalera real (climb tuner) fue lo que funcionó.
+  \item \textbf{Un único lanzador} (\texttt{calleja}) evitó repetir los fallos del primer ensayo real: dos stacks a la
+        vez y la Pi saturada.
+  \item Una Pi 3B va justa: cámara, visión, sonar y control a la vez la saturan.
+\end{itemize}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\linewidth}
+\subsubsection{Mejoras y trabajo futuro}
+\begin{itemize}\small
+  \item \textbf{$\le$\,1 min por peldaño}: la subida rápida (\texttt{climb\_178\_real\_rapido}, 56.4 s) solo se ha probado
+        sin servos.
+  \item \textbf{Autonomía en la escalera real} y en menos de 1 min, y código para el botón de inicio y parada.
+  \item Odometría (IMU o visual) en vez de integrar comandos.
+  \item Un ordenador más potente o la OAK-D Lite para la visión.
+  \item Emote para plegar y desplegar el robot dentro del cubo de 25 cm.
+\end{itemize}
+\end{minipage}

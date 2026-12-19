@@ -1,0 +1,71 @@
+% =================================================================== FICHA: PIERNA
+\setcajetin{1.2 \textperiodcentered{} PIERNA}
+\subsection{Pierna}\label{sec:pierna}\label{sec:servos}
+Diseño de Justo Valverde, impresa en PA6-GF (nailon con fibra de vidrio). Tres servos DS3225 por pierna: el de la
+\textbf{cadera} va fijo a la cabeza y abre la pierna hacia el lado; el del \textbf{fémur} y el de la \textbf{tibia} van
+juntos arriba, y la tibia se mueve con un \textbf{bar linkage} (paralelogramo) que copia el giro de su servo. Las dos
+piernas son simétricas (espejo).
+
+\noindent
+\begin{minipage}[b]{10.2cm}
+  {\color{tenue}\scriptsize VISTA LATERAL \textperiodcentered{} pierna izquierda en la postura de gateo}\\[1mm]
+  \begin{anotado}{10.0cm}{0.413}{figuras/esquema/pierna_lat.png}
+    \etiqueta{0.93}{0.42}{1} \etiqueta{0.69}{0.97}{2} \etiqueta{0.36}{0.70}{3}
+    \etiqueta{0.25}{0.95}{4} \etiqueta{0.42}{0.40}{5} \etiqueta{0.82}{0.18}{6}
+  \end{anotado}
+\end{minipage}\hfill
+\begin{minipage}[b]{5.8cm}\scriptsize
+  \llamada{1} Servo de cadera (abducción)\\
+  \llamada{2} Servos del fémur y de la tibia\\
+  \llamada{3} Fémur (2 piezas atornilladas)\\
+  \llamada{4} Bar linkage (varilla de carbono)\\
+  \llamada{5} Tibia, sobre 2 rodamientos\\
+  \llamada{6} Calcetín de TPU (agarre)\\[1mm]
+  {\color{tenue}Fémur 116 mm entre ejes; barra 115 mm entre pivotes: paralelogramo. Tibia efectiva con el calcetín:
+  154.5 mm.}
+\end{minipage}
+
+\vspace{3mm}
+\noindent\hspace*{1mm}%
+\recorte[1.5]{2.9cm}{figuras/render/left_femur2.jpg}{Fémur, parte 2}\hspace{2.5mm}%
+\recorte[-2]{2.9cm}{figuras/render/left_femur1.jpg}{Fémur, parte 1}\hspace{2.5mm}%
+\recorte[2]{2.5cm}{figuras/render/conexion_motores.jpg}{Conexión motores}\hspace{2.5mm}%
+\recorte[-1.5]{3.3cm}{figuras/render/pierna_iso.jpg}{Pierna montada}
+
+\subsubsection{Fémur}\label{sec:femur} Dos piezas (5 y 17.9 mm de grueso) que se atornillan entre sí y encierran el
+servo de la tibia y el asiento del rodamiento del eje de la tibia.
+
+\noindent
+\begin{minipage}[c]{5.8cm}
+  \begin{anotado}{5.6cm}{0.672}{figuras/esquema/left_femur2.png}
+    \foreach \u/\v in {0.078/0.217, 0.114/0.124, 0.393/0.488, 0.430/0.394} {\agujero{\u}{\v}}
+    \foreach \u/\v in {0.474/0.586, 0.716/0.673, 0.911/0.867} {\agujero{\u}{\v}}
+    \etiqueta{0.21}{0.08}{F} \etiqueta{0.53}{0.40}{F} \etiqueta{0.40}{0.66}{G} \etiqueta{0.72}{0.81}{I} \etiqueta{0.91}{0.67}{H}
+  \end{anotado}\\
+  {\color{tenue}\scriptsize PLANTA \textperiodcentered{} fémur izquierdo, parte 2}
+\end{minipage}\hfill
+\begin{minipage}[c]{10.4cm}
+{\scriptsize\renewcommand{\arraystretch}{1.15}\begin{tabularx}{\linewidth}{@{}c L l c@{}}
+\toprule
+ & \textbf{Agujero (mm, medido en el STL)} & \textbf{Fijación} & \textbf{Cant.}\\ \midrule
+\llamada{F} & $\varnothing$\,4.5 ciego 4; orejas del servo de la tibia & Inserto + M3 $\times$ 5 & 3 \\
+\llamada{F} & $\varnothing$\,4.5 ciego 17.2, bajo la parte 1 (5 mm) & Inserto + M3 $\times$ 20 & 1 \\
+\llamada{G} & $\varnothing$\,4.5 ciego 5, bajo la parte 1 & Inserto + M3 $\times$ 8 & 1 \\
+\llamada{I} & Pasante de la parte 1, debajo solo un rebaje de 1 mm & \pend{por confirmar} & 1 \\
+\llamada{H} & Asiento $\varnothing$\,10.5 + $\varnothing$\,3 (eje de la tibia) & Rodamiento 10$\times$3$\times$3 & 1 \\
+\bottomrule
+\end{tabularx}}
+\end{minipage}
+
+\subsubsection{Tibia, bar linkage y conexión de los motores}\label{sec:tibia}\label{sec:barra}
+\begin{itemize}
+  \item \textbf{Tibia} (2 iguales, 179 mm): gira sobre 2 rodamientos de $\varnothing$\,10 $\times$ 3 $\times$ 3 mm. Su
+        pivote del bar linkage es un $\varnothing$\,3 ciego de 8.5 mm: M3 roscado en el plástico, sin inserto
+        (barra de 4 mm + 8.5 $-$ 0.5 $\Rightarrow$ M3 $\times$ 12). El calcetín de TPU entra a presión en la punta.
+  \item \textbf{Bar linkage}: barra principal (77 mm) y barra del lado del calcetín (44 mm), con una varilla de fibra de
+        carbono de $\approx$\,97 mm dentro; pivotes de $\varnothing$\,3.
+  \item \textbf{Conexión de los motores}: une dos servos (hueco para el cuerpo de uno y brida para el horn del otro).
+        4 agujeros $\varnothing$\,3 ciegos de 4.5 mm alrededor del cubo del horn: M3 roscado en el plástico, de largo
+        grosor del horn \pend{sin medir} + 4 mm.
+\end{itemize}
+\newpage
