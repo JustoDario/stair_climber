@@ -1,0 +1,220 @@
+% =================================================================== 3 · SOFTWARE
+\setcajetin{3 \textperiodcentered{} SOFTWARE}
+\section{Software}\label{sec:software}
+
+ROS 2 Jazzy en la Raspberry Pi 3B (Ubuntu Server) y en el portátil, con \texttt{ros2\_control}. Los nodos son de C++.
+El mismo stack corre en \textbf{Gazebo Harmonic} y en el robot real: solo cambia el plugin de hardware, y los sensores
+simulados publican los mismos topics que los reales. Los paquetes van en el repositorio
+\href{https://github.com/JustoDario/stair_climber}{\texttt{stair\_climber}}; la locomoción usa el framework
+\href{https://github.com/JustoDario/legged_servo_robot_control}{\texttt{legged\_servo\_robot\_control}} (\texttt{lsrc}).
+
+\vspace{1mm}
+\noindent\begin{tikzpicture}[x=1cm, y=1cm,
+  pkg/.style={draw=tiza, line width=0.6pt, fill=plano, rounded corners=0.6mm, align=center, font=\scriptsize,
+              minimum height=9mm, inner sep=1mm, text width=#1},
+  pkg/.default=2.6cm,
+  capa/.style={font=\scriptsize\bfseries, text=acento, anchor=west, align=left},
+  fl/.style={-{Stealth[length=1.8mm]}, tiza, line width=0.6pt},
+  tp/.style={font=\tiny, text=tenue, fill=plano, inner sep=0.6pt}]
+  \foreach \y/\n in {0/HARDWARE, 1.6/DRIVERS, 3.2/{PERCEPCIÓN Y\\LOCOMOCIÓN}, 4.8/COMPORTAMIENTO, 6.4/OPERACIÓN} {
+    \draw[rejilla, line width=0.5pt] (0,\y-0.8) -- (16.4,\y-0.8);
+    \node[capa] at (0,\y) {\n};}
+  \def\A{4.5}\def\B{7.5}\def\C{10.5}\def\D{13.5}
+  \node[pkg] (hw1) at (\A,0) {PCA9685 + 6 DS3225};
+  \node[pkg] (hw2) at (\B,0) {Cámara v1.3 (CSI)};
+  \node[pkg] (hw3) at (\C,0) {HC-SR04 (GPIO)};
+  \node[pkg] (hw4) at (\D,0) {LEDs (GPIO)};
+  \node[pkg] (d1) at (\A,1.6) {\textbf{lsrc\_hardware}\\ros2\_control};
+  \node[pkg] (d2) at (\B,1.6) {\textbf{camera\_ros}};
+  \node[pkg] (d3) at (\C,1.6) {\textbf{\_sensors}\\\texttt{hc\_sr04}};
+  \node[pkg] (d4) at (\D,1.6) {\hyperref[sec:sw-sup]{\textbf{\_leds}}\\\texttt{status\_leds}};
+  \node[pkg] (l1) at (\A,3.2) {\hyperref[sec:sw-loco]{\textbf{\_locomotion}}\\gait, IK, emotes (lsrc)};
+  \node[pkg] (l2) at (\B,3.2) {\hyperref[sec:sw-auto]{\textbf{\_vision}}\\ángulos escalera y tubo};
+  \node[pkg] (l4) at (\D,3.2) {\hyperref[sec:sw-sup]{\textbf{\_supervisor}}\\\texttt{/diagnostics}};
+  \node[pkg] (c1) at (\A,4.8) {\hyperref[sec:sw-auto]{\textbf{\_manager}}\\autonomía (prueba 2+1)};
+  \node[pkg] (c2) at (\B,4.8) {\hyperref[sec:sw-macro]{\textbf{\_macro}}\\grabar y reproducir};
+  \node[pkg] (o1) at (\A,6.4) {\hyperref[sec:sw-calleja]{\textbf{calleja}} (en la Pi)\\arranque y parada};
+  \node[pkg=3.6cm] (o2) at (9.0,6.4) {\hyperref[sec:sw-loco]{\textbf{GUIs en el portátil}}\\servos, gait y subida};
+  \node[pkg] (o3) at (\D,6.4) {\textbf{\_bringup}\\launch real y Gazebo};
+  \draw[fl] (d1) -- (hw1); \draw[fl] (hw2) -- (d2); \draw[fl] (hw3) -- (d3); \draw[fl] (d4) -- (hw4);
+  \draw[fl] (l1) -- node[tp, right]{trayectorias} (d1);
+  \draw[fl] (d2) -- node[tp, right]{\texttt{/camera}} (l2);
+  \draw[fl] (l4) -- (d4);
+  \draw[fl] (l2) -- node[tp, right, pos=0.4]{ángulos} (c1.south east);
+  \draw[fl] (c1) -- node[tp, right]{\texttt{/cmd\_vel}, emotes} (l1);
+  \draw[fl] (c2.south west) -- (l1.north east);
+  \draw[fl] (d3.north) -- node[tp, right, pos=0.5]{\texttt{/front\_distance}} (\C,4.05) -- (6.1,4.05) -- (6.1,4.35);
+  \draw[fl] (o1) -- (c1); \draw[fl] (o1.south east) -- (c2.north west);
+  \draw[fl, dashed] (o2.south) -- node[tp, right, pos=0.3]{Wi-Fi / Tailscale} (9.0,5.6) -- (\C,5.6) -- (\C,4.3)
+        node[tp, below, text width=2.4cm, align=center]{climb / gait tuner,\\calibración de servos};
+\end{tikzpicture}
+
+{\color{tenue}\scriptsize Prefijo \texttt{\_} = \texttt{stair\_climber\_}. Todos usan el modelo de \texttt{stair\_climber\_description}. Haz clic en un paquete para ir a su ficha.}
+
+\vspace{1mm}
+{\scriptsize\noindent\begin{tabularx}{\linewidth}{@{}l L l@{}}
+\toprule
+\textbf{Paquete} & \textbf{Para qué sirve} & \textbf{Dónde corre}\\\midrule
+\texttt{stair\_climber\_description} & Modelo del robot (xacro, mallas), \texttt{ros2\_control} y calibración de los servos (\texttt{servos.yaml}, \texttt{servo\_ranges.yaml}) & Pi, PC \\
+\texttt{stair\_climber\_bringup} & Launch del robot real y de Gazebo, mundos con la escalera del Lab III, lanzador \texttt{calleja}, GUI de calibración de servos & Pi, PC \\
+\texttt{stair\_climber\_locomotion} & Gateo y subida sobre \texttt{lsrc}: IK de la pierna, gait, emotes, gait tuner y climb tuner & Pi \\
+\texttt{stair\_climber\_climb\_tuner\_gui} & GUI Qt del calibrador de la subida, con gemelo en RViz & Portátil \\
+\texttt{stair\_climber\_sensors} & Driver del HC-SR04 por GPIO (\texttt{libgpiod}) $\rightarrow$ \texttt{/front\_distance} a 15 Hz & Pi \\
+\texttt{stair\_climber\_sim\_sensors} & HC-SR04 simulado con los mismos topics que el real & PC \\
+\texttt{stair\_climber\_vision} & Ángulo de la escalera y del obstáculo a partir de la cámara & Pi \\
+\texttt{stair\_climber\_manager} & Autonomía: esquivar el tubo, encararse y subir (\texttt{stairclimber\_vision} / \texttt{\_simple}) & Pi \\
+\texttt{stair\_climber\_macro} & Grabar una teleoperación y reproducirla tramo a tramo, vigilando el robot & Pi \\
+\texttt{stair\_climber\_supervisor} & Comprueba sensores, servos, red y ROS cada segundo $\rightarrow$ \texttt{/diagnostics} & Pi \\
+\texttt{stair\_climber\_leds} & Muestra el estado del robot con los LEDs verde, rojo y azul & Pi \\
+\bottomrule
+\end{tabularx}}
+\newpage
+
+% ------------------------------------------------------------------- fichas
+\setcajetin{3.1 \textperiodcentered{} LOCOMOCIÓN Y OPERACIÓN}
+\subsection{Locomoción}\label{sec:sw-loco}
+\noindent\begin{minipage}[t]{0.55\linewidth}\small
+\vspace{0pt}
+\texttt{lsrc} separa la marcha en dos nodos: el \textbf{FTG} genera los pasos (CPG con las dos piernas en fase) a
+partir de \texttt{/cmd\_vel}, y el \textbf{KT} los pasa a ángulos con la IK analítica de la pierna (plugin de
+\texttt{stair\_climber\_locomotion}, error FK(IK) $<$ 0.003 mm) y los manda a \texttt{ros2\_control}. La subida es un
+\textbf{emote}: una coreografía de posiciones de los pies que se lanza con la acción
+\texttt{/stair\_climber/execute\_emote} y se puede cancelar a mitad.
+
+\begin{itemize}
+  \item \textbf{Gait tuner} (\texttt{calleja tune}): ajustar en vivo frecuencia, altura de paso y postura, con la GUI
+        en el portátil. Guarda \texttt{stair\_climber\_gait\_real.yaml}.
+  \item \textbf{Climb tuner} (\texttt{calleja climb}): la subida en 8 fases, ejecutadas una a una sobre la escalera
+        real, con keyframes editables y siempre simétrica. Guarda el emote \texttt{climb\_178\_real}.
+  \item \textbf{Calibraciones protegidas}: \texttt{climb\_178\_real}, el gait real, \texttt{servos.yaml} y
+        \texttt{servo\_ranges.yaml} solo se cambian a propósito.
+\end{itemize}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.42\linewidth}
+\vspace{0pt}\centering
+\recorte[2]{5.4cm}{figuras/software/climb_tuner_gui.png}{Climb tuner: fases y keyframes}\\[3mm]
+\recorte[-1.5]{3.4cm}{figuras/software/gait_tuner_gui.png}{Gait tuner}
+\end{minipage}
+
+\subsection{Lanzador \texttt{calleja}}\label{sec:sw-calleja}
+\noindent\begin{minipage}[t]{0.50\linewidth}\small
+\vspace{0pt}
+Único punto de arranque y parada del robot real. El robot corre como servicio de systemd (\texttt{calleja-robot}): sigue
+en marcha aunque se caiga el SSH y no se pueden lanzar dos a la vez. Nació de un ensayo fallido en la escalera (dos
+stacks sobre la misma PCA9685, cámara colgada y Pi saturada por el rosbag).
+\end{minipage}\hfill
+\begin{minipage}[t]{0.46\linewidth}
+\vspace{0pt}
+{\scriptsize\begin{tabularx}{\linewidth}{@{}l L@{}}
+\toprule
+\texttt{calleja start | stop} & Robot + gateo + cámara + sonar ($\approx$\,2 min) \\
+\texttt{calleja status | check} & Estado, procesos y topics \\
+\texttt{calleja teleop} & Teclado \\
+\texttt{calleja emote climb\_178\_real} & Subir un peldaño \\
+\texttt{calleja auto} & Autonomía (prueba 2 + 1) \\
+\texttt{calleja grabar | play <macro>} & Macros \\
+\texttt{calleja bag start | stop} & Rosbag ligero \\
+\texttt{calleja tune | climb | calib} & Modos de calibración \\
+\bottomrule
+\end{tabularx}}
+\end{minipage}
+
+\subsection{Macros}\label{sec:sw-macro}
+\noindent\begin{minipage}[t]{0.55\linewidth}\small
+\vspace{0pt}
+\texttt{stair\_climber\_macro} graba una teleoperación (gateo + subidas) y la reproduce \textbf{tramo a tramo}: cada
+tramo espera a que el anterior acabe y comprueba que el robot responde, en vez de mandar todo de golpe. Se puede
+pausar, continuar, parar y empezar en cualquier tramo (\texttt{desde:=}). \texttt{ev1} es la teleoperación de la escalera
+real convertida desde su rosbag; \texttt{full\_stairs} la repite para subir los 11 peldaños.
+\end{minipage}\hfill
+\begin{minipage}[t]{0.42\linewidth}
+\vspace{0pt}
+{\scriptsize\begin{tabularx}{\linewidth}{@{}l L@{}}
+\toprule
+\texttt{ev1} & Esquiva el tubo y sube 2 peldaños (19 tramos, 287 s) \\
+\texttt{full\_stairs} & 11 peldaños, $\approx$\,17.5 min \\
+\texttt{full\_stairs\_rapido} & Con la subida $\times$1.5 (56.4 s), $\approx$\,12.3 min \\
+\bottomrule
+\end{tabularx}}
+\end{minipage}
+
+\newpage
+
+\setcajetin{3.2 \textperiodcentered{} AUTONOMÍA Y SUPERVISIÓN}
+\subsection{Autonomía y visión}\label{sec:sw-auto}
+\texttt{stair\_climber\_vision} (Erik Aymat) publica, a partir de la imagen de la cámara, el ángulo de la escalera y
+el del obstáculo (tubo gris de $\varnothing$\,11 cm). \texttt{stairclimber\_vision}, en \texttt{stair\_climber\_manager},
+los combina con el HC-SR04 en una máquina de estados. No hay odometría: la pose se integra a partir de los comandos con
+las velocidades medidas, y el ángulo de la escalera reinicia el rumbo. Los ángulos solo se leen con el robot parado.
+
+\vspace{1mm}
+\noindent\begin{tikzpicture}[
+  st/.style={draw=tiza, line width=0.6pt, fill=plano, rounded corners=2.5mm, font=\scriptsize\ttfamily, inner sep=1.3mm,
+             minimum height=6mm},
+  fin/.style={st, draw=acento, text=acento},
+  fl/.style={-{Stealth[length=1.6mm]}, tiza, line width=0.6pt},
+  et/.style={font=\tiny, text=tenue, align=center}]
+  \node[st] (w) at (0,0) {WAIT\_START};
+  \node[st] (m) at (2.6,0) {MEASURE};
+  \node[st] (b) at (5.0,0) {BACKOFF};
+  \node[st] (t) at (7.4,0) {TURN\_AWAY};
+  \node[st] (s) at (10.0,0) {SIDESTEP};
+  \node[st] (f) at (12.8,0) {FACE\_STAIRS};
+  \node[st] (c) at (12.8,-1.6) {CORRECT};
+  \node[st] (a) at (9.6,-1.6) {APPROACH};
+  \node[st] (cw) at (6.8,-1.6) {CLIMB\_WAIT};
+  \node[st] (cl) at (4.4,-1.6) {CLIMB};
+  \node[st] (o) at (2.0,-1.6) {ON\_TREAD};
+  \node[fin] (d) at (0,-1.6) {DONE};
+  \draw[fl] (w) -- (m); \draw[fl] (m) -- node[et, above]{tubo} (b); \draw[fl] (b) -- (t); \draw[fl] (t) -- (s);
+  \draw[fl] (s) -- (f); \draw[fl] (f) -- (c); \draw[fl] (c) -- node[et, above]{rumbo OK} (a);
+  \draw[fl] (a) -- node[et, above]{$<$ 5 cm} (cw); \draw[fl] (cw) -- (cl); \draw[fl] (cl) -- (o);
+  \draw[fl] (o) -- node[et, above]{arriba} (d);
+  \draw[fl] (o.south) -- ++(0,-0.45) -| node[et, below, pos=0.25]{siguiente peldaño: recto a la contrahuella} (a.south);
+  \draw[fl] (m.north) -- ++(0,0.45) -| node[et, above, pos=0.25]{sin tubo: directo a la escalera} (f.north);
+\end{tikzpicture}
+
+\vspace{1mm}
+\vspace{3mm}\noindent\foreach \i/\p in {1/{t = 23 s}, 2/{159 s: rodeando}, 3/{250 s: subiendo}, 4/{385 s: 2.º peldaño}}{%
+  \recorte[\ifodd\i -1.5\else 1.5\fi]{3.0cm}{figuras/sim/autonomia_\i.jpg}{\p}\hspace{0.8mm}}
+
+{\color{tenue}\scriptsize Gazebo, tiempo de simulación. 5 de 5 ensayos rodean el tubo sin tocarlo y suben los 3 peldaños
+(tubo centrado, desplazado $\pm$8 cm y robot girado 10°).}
+
+\noindent\begin{minipage}[t]{0.62\linewidth}\small
+\vspace{0pt}
+\begin{itemize}
+  \item \textbf{Postura}: en reposo el robot queda morro arriba o morro abajo, y los ángulos cambian mucho. La visión mide
+        cada imagen con las dos posturas y el comportamiento elige.
+  \item \textbf{Tras el primer peldaño} solo va recto a la contrahuella y sube: el emote cuadra el robot contra la
+        pared. Girar sobre la huella lo hacía caer.
+  \item \textbf{Respaldo}: \texttt{stairclimber\_simple} hace lo mismo solo con el sonar (barrido de $\pm$20°), más
+        lento ($\approx$\,4.5 min hasta subir).
+\end{itemize}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.34\linewidth}
+\vspace{0pt}\centering\recorte[2]{4.4cm}{figuras/software/p7_debug_morro_arriba.png}{Imagen de depuración de la visión}
+\end{minipage}
+
+\subsection{Supervisor y LEDs}\label{sec:sw-sup}
+\noindent\begin{minipage}[t]{0.62\linewidth}\small
+\vspace{0pt}
+El \textbf{supervisor} comprueba cada segundo sensores, servos, locomoción, red y salud de la Pi, y lo resume en
+\texttt{/robot\_status}. \textbf{\texttt{status\_leds}} lo enseña sin pantalla: \textcolor{green!70!white}{\textbf{verde}}
+todo bien, \textcolor{red!60!white}{\textbf{rojo}} algo para al robot, \textcolor{cyan!70!white}{\textbf{azul}}
+información (red, actividad, motivo del fallo). Cada combinación tiene un código (L01\ldots) en el README. Los dos
+arrancan con la Pi (servicio \texttt{calleja-status}), con o sin robot.
+\end{minipage}\hfill
+\begin{minipage}[t]{0.34\linewidth}
+\vspace{0pt}
+{\scriptsize\begin{tabularx}{\linewidth}{@{}c c c L@{}}
+\toprule
+\textbf{V} & \textbf{R} & \textbf{A} & \\\midrule
+-- & -- & fijo & Parado, Pi conectada \\
+-- & -- & rápido & Parado, sin Wi-Fi \\
+fijo & -- & fijo & Listo y conectado \\
+-- & N$\times$ & -- & Error n.º N \\
+\bottomrule
+\end{tabularx}}
+\end{minipage}
+\newpage

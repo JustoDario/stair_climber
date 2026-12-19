@@ -1,0 +1,62 @@
+% =================================================================== 0 · INTRODUCCIÓN
+\setcajetin{0 \textperiodcentered{} INTRODUCCIÓN}
+\setcounter{section}{-1}
+\section{Introducción}\label{sec:intro}
+
+\begin{minipage}[t]{0.56\linewidth}
+\subsubsection{El reto} La asignatura pide un robot terrestre \textbf{sin ruedas}, de diseño y fabricación propios, que
+supere dos pruebas en la escalera interior del Laboratorio III (Fuenlabrada):
+
+\begin{itemize}
+  \item \textbf{Prueba 1 · Subir.} Al menos un peldaño (se valora subir más y la estabilidad), en $\le$\,1 min por peldaño.
+  \item \textbf{Prueba 2 · Evasión y autonomía.} Desde 20 cm de la contrahuella, esquivar un obstáculo y detectar la
+        contrahuella en $\le$\,1 min.
+\end{itemize}
+
+Restricciones: envolvente de 25 $\times$ 25 $\times$ 25 cm en reposo, baterías recargables, estructura propia e
+interfaz de inicio y parada. Incumplir una limita la nota al 50\,\%.
+\end{minipage}\hfill
+\begin{minipage}[t]{0.40\linewidth}
+\vspace{1mm}
+{\small\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\multicolumn{2}{@{}l}{\textcolor{acento}{\textbf{ESCALERA DEL LAB III}} \scriptsize(medida)}\\\midrule
+Contrahuella & 178 mm de media (177--181) \\
+Huella & 298 mm, chaflán de 10 mm \\
+Ancho & $\approx$\,1.95 m \\
+Peldaños & 11 en el primer tramo \\
+\bottomrule
+\end{tabularx}}
+\end{minipage}
+
+\subsubsection{El concepto: gatear y apoyarse en la pared} Calleja no camina en equilibrio: \textbf{gatea}. La cabeza,
+que lleva casi toda la masa (batería y electrónica), apoya en el suelo y dos piernas de 3 grados de libertad empujan
+desde atrás. Para subir, la cabeza se pega a la contrahuella y las piernas la elevan deslizando la cara frontal por la
+pared, que es el apoyo que impide caer hacia atrás. Cuando la cabeza supera el borde, las piernas se recogen sobre la
+huella y el robot sigue gateando. Nunca se pone de pie.
+
+\vspace{5mm}
+\noindent\foreach \i in {1,...,5}{%
+  \recorte[\ifodd\i 2\else -2\fi]{2.35cm}{figuras/sim/subida_\i.jpg}{}\hspace{0.4mm}}
+
+{\color{tenue}\scriptsize Subida de un peldaño en Gazebo con el emote \texttt{climb\_178}: aproximación, elevación
+contra la contrahuella, coronar, recoger las piernas y seguir.}
+
+\vspace{-2mm}
+
+\noindent\begin{minipage}[t]{0.56\linewidth}
+\vspace{0pt}
+\subsubsection{Fase inicial} El diseño conceptual (octubre de 2026) comparó varias soluciones con una matriz de calidad
+(QFD) y eligió un robot de dos piernas de 3 grados de libertad. Con una masa estimada de 0.65 kg (máximo admisible
+calculado: 0.75 kg) se dimensionó la batería: $\ge$\,1050 mAh y $\ge$\,7\,C, de ahí la LiPo 2S de 2200 mAh.
+Después cambiaron tres cosas: los servos Parallax pasaron a \textbf{DS3225} (más par), la Raspberry Pi 4 a una
+\textbf{Pi 3B}, y el bípedo que se ponía de pie pasó a \textbf{gatear}, porque en simulación era la única forma estable
+de subir 178 mm.
+\end{minipage}\hfill
+\begin{minipage}[t]{0.41\linewidth}
+\vspace{7mm}\centering
+\recorte[-2]{1.6cm}{figuras/fase_inicial/boceto-000.jpg}{Bocetos}\hspace{0.3mm}%
+\recorte[1.5]{1.6cm}{figuras/fase_inicial/boceto-003.jpg}{Gateo}\hspace{0.3mm}%
+\recorte[-1]{1.85cm}{figuras/fase_inicial/boceto-007.png}{Pierna}
+\end{minipage}
+\newpage
