@@ -108,7 +108,18 @@ ros2 topic pub --once /calleja/macro/command std_msgs/msg/String "{data: parar}"
 | `pausa` 3 s a mitad de un retroceso de 4 s y `continuar` | 1.7 + 2.35 = 4.05 s de retroceso, 3.0 s parado |
 | `parar` a los 6 s de `climb_178_real` | `STOPPED`; el KT corta la subida a los 6.3 s y el robot se queda quieto |
 
-Sin probar todavía en el robot real.
+
+### En la Pi, `dry_run:=true` (sin I2C ni servos), 2026-12-18 noche
+
+| Ensayo | Resultado |
+|---|---|
+| `calleja grabar` con teclas (pty): avanzar, girar, parar, `e` + `s` (`climb_178_real` entera), girar, `f` | 6 tramos; subida `ok` en 85.0 s; sonar real (≈ 0.95 m) en cada tramo; rosbag con imágenes de 18 MB |
+| `calleja play` de esa macro | `DONE(1)` |
+| `calleja play stop` a los 12 s de la subida | `STOPPED`; el KT corta el paso a los 13.2 de 84.6 s y el FTG se queda quieto; la orden tarda 1.2 s |
+| `calleja grabar` con la subida cancelada con `x` | Queda `resultado: cancelado` (12.05 s); `macro_player` se niega a reproducirla (probado en el PC) |
+| Compilación en la Pi | `stair_climber_macro` 7 min 45 s (`-j1`); `lsrc_mov_control` 22 min (`calleja build -j1`; con `-j2` se quedó sin RAM) |
+
+Sin probar todavía con los servos moviéndose.
 
 ## Dependencias
 

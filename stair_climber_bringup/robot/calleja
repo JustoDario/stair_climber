@@ -483,6 +483,9 @@ cmd_play() {
       [ -f "$file" ] || die "no existe la macro '$name' ($file). Lista: calleja play"
       lock cli
       need_normal_robot
+      # Justo al acabar 'calleja grabar' el lock puede tardar un instante en soltarse (ensayo del 2026-12-18).
+      local w=0
+      while held grabar && [ $w -lt 10 ]; do sleep 0.5; w=$((w + 1)); done
       held grabar && die "se está grabando una macro"
       mkdir -p "$RUN"; rm -f "$RUN/play.cmd"
       systemctl reset-failed $PLAY_UNIT 2>/dev/null
