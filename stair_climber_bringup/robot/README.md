@@ -34,12 +34,17 @@ calleja auto                       # autonomía (cámara + sonar, sube con climb
 calleja auto stop                  # la para y deja el robot quieto ('calleja stop' también la para); NO para una
                                    # subida ya empezada: para eso, calleja stop (servos congelados en su postura)
 calleja auto log -f                # log de la autonomía (estados: también en /calleja/behavior_state)
+calleja grabar evasion_1           # teleop que GRABA tus comandos y la subida (e); f guarda. Ver stair_climber_macro
+calleja play [evasion_1]           # sin nombre: lista; con nombre: la reproduce tramo a tramo
+calleja play stop                  # para la macro, también a mitad de una subida (pausa | continuar | log -f)
 calleja bag start escalera_1       # graba en /root/bags/escalera_1 (sin la imagen en bruto)
+calleja bag start escalera_1 imagenes   # igual, más la cámara en JPEG (/camera/image_raw/compressed); ≈ 19 MB/min
 calleja bag stop
 calleja logs -f                    # log del robot en directo
 calleja restart sensors:=false     # cambiar de argumentos
 calleja stop                       # para la grabación y el robot, y comprueba que no queda nada
 calleja build lsrc_mov_control     # compila en segundo plano (o 'all'); nunca con el robot en marcha
+calleja build -j1 lsrc_mov_control # igual, un fichero cada vez: si la compilación se atasca sin RAM (swap)
 calleja build log -f               # progreso de la compilación ('calleja build stop' para pararla)
 calleja busy                       # qué ocupa la Pi ahora (vacío = libre)
 calleja ap                         # red de rescate Calleja-AP YA (corta el SSH); 'calleja ap off' para volver
@@ -109,8 +114,9 @@ calleja stop
 
 La autonomía (`stairclimber_vision.launch.py real_robot:=true`) usa las posturas de la cámara medidas en el robot real
 y la subida `climb_178_real`. **Freno:** andando, `calleja auto stop` (≈ 2.5 s; el gait se para 0.6 s después del
-último `/cmd_vel`). **Durante una subida, solo `calleja stop`** (≈ 3 s): el FTG de `lsrc_mov_control` manda los 85 s de
-la subida de una vez y no atiende la cancelación hasta el final. Al parar `ros2_control`, la PCA9685 sigue con el último
+último `/cmd_vel`). Durante una subida, `calleja auto stop` también la corta y el robot se queda quieto donde está
+(cancelación de emotes de `lsrc_mov_control`, 2026-12-18; probado en la Pi con `dry_run`, sin servos). Si algo no
+responde, `calleja stop` (≈ 3 s) lo para todo. Al parar `ros2_control`, la PCA9685 sigue con el último
 pulso: los servos se quedan quietos en su postura, no se sueltan. Se para sola si se para o se cae el robot (`BindsTo`). No abrir RViz ni la GUI durante la
 prueba: cargan la Pi.
 

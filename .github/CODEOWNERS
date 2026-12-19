@@ -7,3 +7,4 @@
 /stair_climber_locomotion/config/calibracion_protegida.yaml        @JustoDario
 /stair_climber_description/config/servos.yaml                      @JustoDario
 /stair_climber_description/config/servo_ranges.yaml                @JustoDario
+/stair_climber_macro/macros/                                      @JustoDario
