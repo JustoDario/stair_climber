@@ -1,0 +1,24 @@
+# Macro de Calleja sacada del rosbag ev1 con stair_climber_macro/tools/bag_a_macro.py.
+# Se reproduce con 'calleja play ev1'. Se puede editar a mano. sonar_ini/sonar_fin (m): informativos.
+nombre: ev1
+grabada: 'rosbag ev1'
+tramos:
+  - {tipo: girar_izq, duracion_s: 0.05, vx: 0.000, wz: 1.000, sonar_ini: 0.125, sonar_fin: 0.125}
+  - {tipo: pausa, duracion_s: 2.26, vx: 0.000, wz: 0.000, sonar_ini: 0.125, sonar_fin: 0.144}
+  - {tipo: retroceder, duracion_s: 5.12, vx: -0.500, wz: 0.000, sonar_ini: 0.144, sonar_fin: 0.307}
+  - {tipo: pausa, duracion_s: 2.25, vx: 0.000, wz: 0.000, sonar_ini: 0.307, sonar_fin: 0.367}
+  - {tipo: girar_der, duracion_s: 5.78, vx: 0.000, wz: -1.000, sonar_ini: 0.367, sonar_fin: 0.965}
+  - {tipo: pausa, duracion_s: 2.04, vx: 0.000, wz: 0.000, sonar_ini: 0.965, sonar_fin: 0.985}
+  - {tipo: avanzar, duracion_s: 20.88, vx: 0.500, wz: 0.000, sonar_ini: 0.985, sonar_fin: 0.379}
+  - {tipo: pausa, duracion_s: 0.42, vx: 0.000, wz: 0.000, sonar_ini: 0.379, sonar_fin: 0.370}
+  - {tipo: girar_izq, duracion_s: 6.93, vx: 0.000, wz: 1.000, sonar_ini: 0.370, sonar_fin: 0.608}
+  - {tipo: pausa, duracion_s: 1.47, vx: 0.000, wz: 0.000, sonar_ini: 0.608, sonar_fin: 0.617}
+  - {tipo: girar_der, duracion_s: 0.05, vx: 0.000, wz: -1.000, sonar_ini: 0.617, sonar_fin: 0.617}
+  - {tipo: pausa, duracion_s: 1.63, vx: 0.000, wz: 0.000, sonar_ini: 0.617, sonar_fin: 0.616}
+  - {tipo: avanzar, duracion_s: 19.44, vx: 0.500, wz: 0.000, sonar_ini: 0.616, sonar_fin: 0.090}
+  - {tipo: pausa, duracion_s: 22.16, vx: 0.000, wz: 0.000, sonar_ini: 0.090, sonar_fin: 0.044}
+  - {tipo: emote, nombre: climb_178_real, duracion_s: 84.90, resultado: ok}
+  - {tipo: pausa, duracion_s: 0.66, vx: 0.000, wz: 0.000, sonar_ini: 0.112, sonar_fin: 0.119}
+  - {tipo: avanzar, duracion_s: 3.08, vx: 0.500, wz: 0.000, sonar_ini: 0.119, sonar_fin: 0.074}
+  - {tipo: pausa, duracion_s: 22.81, vx: 0.000, wz: 0.000, sonar_ini: 0.074, sonar_fin: 0.041}
+  - {tipo: emote, nombre: climb_178_real, duracion_s: 85.11, resultado: ok}

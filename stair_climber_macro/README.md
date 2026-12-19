@@ -36,6 +36,33 @@ calleja play log -f
   lento ese día.
 - `calleja stop` también para la macro. Grabar o reproducir excluye a `calleja auto`, `teleop` y `emote`.
 
+## Macros guardadas (`macros/`)
+
+| Macro | Qué hace | Origen |
+|---|---|---|
+| `ev1` | Esquiva el tubo y sube 2 peldaños del Lab III (19 tramos, 287 s) | Teleop de Justo en la escalera real (rosbag `ev1`, 2026-12-18), convertida con `tools/bag_a_macro.py` |
+| `full_stairs` | `ev1` + 9 subidas más: esquiva el tubo y sube los 11 peldaños del tramo 1 (55 tramos, ≈ 17.5 min) | `ev1` repitiendo el bloque entre su 1.ª y su 2.ª subida (pausa 0.66 s, avanzar 3.08 s, pausa, `climb_178_real`); las pausas de ≈ 22 s antes de cada subida (lo que tardaba en arrancar `calleja emote` al grabar) se dejan en 1 s |
+| `full_stairs_rapido` | Igual que `full_stairs` con `climb_178_real_rapido` (56.4 s por subida, ≈ 12.3 min) | Subida rápida: README de `stair_climber_locomotion` |
+| `evasion_1_casa`, `evasion_2_casa` | Pruebas de `calleja grabar` en casa (3 tramos) | `calleja grabar`, 2026-12-19 |
+
+Las subidas 3-11 de `full_stairs*` no se han grabado: repiten la 2.ª de `ev1`. Se puede empezar en cualquier peldaño con
+`desde:=N` (subidas en los tramos 15, 19, 23, …, 55).
+
+### Sacar una macro de un rosbag (`tools/bag_a_macro.py`)
+
+Para una teleoperación hecha con `calleja teleop` + `calleja emote` y grabada con `calleja bag` (sin `calleja grabar`):
+
+```bash
+source /opt/ros/jazzy/setup.bash
+python3 stair_climber_macro/tools/bag_a_macro.py ~/Escritorio/calleja_rosbags/ev1 ev1 ev1.yaml
+```
+
+- `/cmd_vel`: mensajes seguidos iguales con menos de 0.6 s entre ellos forman un tramo (del primero al último); el
+  tiempo entre tramos, una pausa. En `ev1` no había huecos de más de 0.6 s dentro de los tramos (el robot no se paraba).
+- Emotes: de `/rosout` del `foot_trajectory_generator` («Playing emote» … «Emote finished»). El `/cmd_vel` recibido
+  durante un emote se descarta (el FTG también lo ignora).
+- No se sobrescribe un fichero existente.
+
 ## Formato de la macro
 
 ```yaml
@@ -120,6 +147,13 @@ ros2 topic pub --once /calleja/macro/command std_msgs/msg/String "{data: parar}"
 | Compilación en la Pi | `stair_climber_macro` 7 min 45 s (`-j1`); `lsrc_mov_control` 22 min (`calleja build -j1`; con `-j2` se quedó sin RAM) |
 
 Sin probar todavía con los servos moviéndose.
+
+### Robot real, 2026-12-19 (en casa de Justo, suelo distinto del Lab III)
+
+| Ensayo | Resultado |
+|---|---|
+| `calleja grabar` × 2 (`evasion_1_casa`, `evasion_2_casa`) | Grabadas, con rosbag con imágenes (40 y 25 MB) |
+| `calleja play ev1` (macro sacada del rosbag del Lab III) | `DONE(2)`: 19 tramos con las duraciones grabadas (p. ej. 5.80 s frente a 5.78, 20.90 frente a 20.88) y las 2 subidas acabadas bien; sin pérdidas de sonar ni de `/joint_states`. Justo: «está muy bien». Lo que hizo el robot sobre el suelo de casa no es comparable con el Lab III |
 
 ## Dependencias
 
