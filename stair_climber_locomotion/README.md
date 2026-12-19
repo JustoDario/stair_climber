@@ -161,6 +161,21 @@ fase lanzada sin estar en su inicio se rechaza, y el emote guardado es idéntico
 probó en una pantalla virtual: lee los parámetros del robot, los cambia (también `deriva_x` y un keyframe, simétrico),
 ejecuta fases y muestra el margen a los límites. Falta probarlo en el robot real.
 
+### Subida rápida `climb_178_real_rapido` (2026-12-19, sin probar con el robot)
+
+Copia de `climb_178_real` con los tiempos divididos entre 1.5 (84.6 → 56.4 s, para acercarse al ≤ 1 min por peldaño):
+mismas posiciones de los pies, sin calibrar aparte. La genera `tools/acelerar_emote.py` en su propio bloque del YAML
+de emotes (`# [acelerar_emote] ...`), así que `climb_178_real` no cambia y el climb tuner no la borra al guardar. Si se
+recalibra `climb_178_real`, hay que volver a generarla:
+
+```bash
+python3 stair_climber_locomotion/tools/acelerar_emote.py stair_climber_locomotion/config/stair_climber_emotes.yaml \
+  climb_178_real climb_178_real_rapido 1.5
+```
+
+[H] Más rápido puede resbalar o caer hacia atrás: la subida se calibró casi en estático (empujes de 2 s, esperas de 1 s).
+El KT frena los pasos que pasen del 90 % de la velocidad del servo, así que puede durar algo más de 56.4 s.
+
 ## Calibraciones del robot real protegidas
 
 La subida del robot real quedó calibrada en la escalera del Lab III el **2026-12-18** (Justo: sube la escalera con
