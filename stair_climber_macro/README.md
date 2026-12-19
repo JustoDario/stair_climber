@@ -173,6 +173,7 @@ También en [`docs/ensayos.md`](../docs/ensayos.md).
 |---|---|
 | `calleja grabar` × 2 (`evasion_1_casa`, `evasion_2_casa`) | Grabadas, con rosbag con imágenes (40 y 25 MB) |
 | `calleja play ev1` (macro sacada del rosbag del Lab III) | `DONE(2)`: 19 tramos con las duraciones grabadas (p. ej. 5.80 s frente a 5.78, 20.90 frente a 20.88) y las 2 subidas acabadas bien; sin pérdidas de sonar ni de `/joint_states`. Justo: «está muy bien». Lo que hizo el robot sobre el suelo de casa no es comparable con el Lab III |
+| `dry_run:=true`: `calleja play full_stairs_rapido desde:=51` y `full_stairs desde:=51` | Las dos `DONE(2)`; subida rápida 56.8 s (61.5 s por peldaño con el avance), normal 85 s (89.9 s). Sin servos: no dice si sube |
 
 ## Limitaciones
 
