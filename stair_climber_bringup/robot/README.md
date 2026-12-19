@@ -38,7 +38,7 @@ calleja grabar evasion_1           # teleop que GRABA tus comandos y la subida (
 calleja play [evasion_1]           # sin nombre: lista; con nombre: la reproduce tramo a tramo
 calleja play stop                  # para la macro, también a mitad de una subida (pausa | continuar | log -f)
 calleja bag start escalera_1       # graba en /root/bags/escalera_1 (sin la imagen en bruto)
-calleja bag start escalera_1 imagenes   # igual, más la cámara en JPEG (/camera/image_raw/compressed)
+calleja bag start escalera_1 imagenes   # igual, más la cámara en JPEG (/camera/image_raw/compressed); ≈ 19 MB/min
 calleja bag stop
 calleja logs -f                    # log del robot en directo
 calleja restart sensors:=false     # cambiar de argumentos

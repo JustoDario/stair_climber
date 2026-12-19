@@ -25,7 +25,8 @@
 #   calleja teleop          teclado (solo uno a la vez)
 #   calleja emote <nombre>  manda un emote (p. ej. climb_178) y espera a que acabe (solo uno a la vez)
 #   calleja bag start [nombre] [imagenes] | bag stop   rosbag sin estadísticas de ros2_control, prioridad baja;
-#                           con 'imagenes' graba también la cámara en JPEG (/camera/image_raw/compressed, ≈ 15 MB/min)
+#                           con 'imagenes' graba también la cámara en JPEG (/camera/image_raw/compressed); el bag
+#                           entero ocupa ≈ 19 MB/min (medido 2026-12-18)
 #   calleja build [-j1] <paquete>... | all   compila en segundo plano (una sola compilación, nunca con el robot en
 #                           marcha). -j1: un fichero cada vez (si con 2 se queda sin RAM y tira de swap)
 #   calleja build log [-f] | stop      progreso o parada de la compilación
@@ -615,6 +616,6 @@ case "${1:-help}" in
     fi
     exec ros2 bag record -a -o "$2" --exclude-regex \
       '^/camera/image_raw|/debug_image|^/controller_manager/(statistics|introspection_data)|^/dynamic_joint_states|/controller_state$' ;;
-  help|-h|--help) sed -n '2,36p' "$0" | sed 's/^# \{0,1\}//' ;;
+  help|-h|--help) sed -n '2,37p' "$0" | sed 's/^# \{0,1\}//' ;;
   *) die "orden desconocida '$1' (calleja help)" ;;
 esac
