@@ -230,9 +230,9 @@ Todos están en [`config/vision.yaml`](config/vision.yaml), comentados. Los prin
 | `processing.width` / `every_n` / `smoothing` | 320 / 1 / 0.5 | Velocidad y filtrado |
 | `stairs.canny_low/high` | 20 / 60 | Bajos: contrahuella y huella suelen ser del mismo material |
 | `stairs.max_angle` | 1.0 rad | Mayor \|ángulo\| plausible: el robot está de cara a la escalera |
-| `stairs.min_support` | 0.1 | Súbelo si ve "escaleras" en juntas del suelo |
+| `stairs.min_support` | 0.1 | Súbelo si ve "escaleras" en juntas del suelo. Robot real: 0.05, con `blur_kernel` 7 y `hough_min_length` 0.10 (rosbag `ev1`) |
 | `stairs.max_spread` | 0 (desactivado) | `NaN` si la dispersión de las aristas es mayor. Fijarlo con imágenes reales |
-| `obstacle.method` | `floor_contrast` | `color` (con `obstacle.hsv_*`) o `vertical_edges`. Con el tubo gris y el fondo beige: `vertical_edges` o `color` con el fondo; falta probarlos en Gazebo y con imágenes reales |
+| `obstacle.method` | `floor_contrast` | `color` (con `obstacle.hsv_*`) o `vertical_edges`. **Robot real: `vertical_edges`** (ajustado con el rosbag `ev1`, ver Resultados) |
 | `obstacle.chroma/bright/dark_threshold` | 12 / 90 / 90 | Diferencia Lab con el suelo |
 | `obstacle.vertical_step/drift_threshold` | 10 / 25 | Detección de columnas tapadas por un objeto vertical (0 = desactivada) |
 | `obstacle.floor_lab` | auto | Color del suelo fijo `[L, a, b]` (OpenCV, 0-255). Con el color del suelo dado, `floor_contrast` también ve el tubo a 16 cm. Depende de la luz (sobre todo L): medirlo en el laboratorio |
@@ -281,7 +281,34 @@ Escenario de `autonomy_simulation.launch.py`. Los resultados están en la secci�
 
 ## Resultados
 
-Todas las pruebas son del 2026-12-15, a 320 × 240 y en Gazebo Harmonic, salvo las unitarias. Error = medido − real.
+### Robot real: ajuste con el rosbag `ev1` (2026-12-20)
+
+Rosbag de la teleop del Lab III del 2026-12-18 (`ev1`, 340 s, 1688 imágenes a 5 fps, luz y tubo reales): arranque a
+20 cm con el tubo delante y parado 40 s, retroceso, rodeo, aproximación a la contrahuella y subidas. Los detectores se
+pasaron sin conexión por todas las imágenes, igual que el nodo: calibración y pose de la cámara del propio bag,
+`real_robot:=true` y 320 px. No hay ángulos reales medidos; se compara la estabilidad con el robot parado y la
+geometría vista en las imágenes (el tubo, ligeramente a la derecha del centro, y la base de la contrahuella, casi
+horizontal en la imagen al inicio).
+
+| Medida (filtro del nodo + mediana de 2.5 s, como el manager) | Antes | Ajustado |
+|---|---|---|
+| Tubo al inicio, parado (10 / 20 / 30 / 38 s) | sin detección (0 de 185 imágenes) | −2.2 / −2.2 / −2.2 / −2.3° (183 de 185) |
+| Escalera al inicio, parado (10 / 20 / 30 / 38 s) | −13.2 / 1.0 / −3.5 / −18.3° | 1.4 / 2.1 / 0.4 / 1.2° |
+| Escalera acercándose a la contrahuella tras el rodeo (92.5 / 96 / 100 s) | sin detección / 5.4 / 13.6° | 7.4 / 7.8 / 6.0° |
+| Tubo detectado sin tubo a la vista (100-340 s) | 93 imágenes | 2 imágenes |
+
+- **Tubo:** con `floor_contrast` el gris del tubo apenas se distingue del suelo beige claro; `vertical_edges` encuentra
+  sus dos lados contra la pared.
+- **Escalera:** al inicio, la base del tubo se tomaba como la contrahuella (−13 a −18°). Con más desenfoque
+  (`stairs.blur_kernel` 7) desaparece; con segmentos más cortos (`hough_min_length` 0.10) se encuentra el trozo de la
+  base de la contrahuella que queda junto al tubo, y con `min_support` 0.05 se acepta la contrahuella al acercarse.
+- Solo en [`config/vision_robot_real.yaml`](config/vision_robot_real.yaml); la simulación no cambia.
+- CPU: en el portátil, ≈ 1.1 ms por imagen frente a ≈ 0.7 ms (sin decodificar). En la Pi, **sin medir**.
+- Limitaciones: un solo bag, con una sola luz; durante las subidas la escalera da valores sin sentido (la cámara mira a
+  la huella), pero entonces el manager no la usa. El rosbag de la prueba de autonomía en casa (2026-12-19) no sirve
+  para la escalera (no hay); en él el tubo se detecta en todas las imágenes del arranque.
+
+Las pruebas siguientes son del 2026-12-15, a 320 × 240 y en Gazebo Harmonic, salvo las unitarias. Error = medido − real.
 
 ### Ciclo girar-parar-medir (robot completo, sin obstáculo a la vista)
 

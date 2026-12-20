@@ -21,3 +21,9 @@ stair_vision_node:
     alt_posture.height: 0.034       # [m] same posture
     alt_posture.pitch: 0.052        # [rad]
     alt_posture.roll: 0.0
+    # Tuned 2026-12-20 offline on the rosbag of the Lab III teleop of 2026-12-18 (ev1: 1688 images, real lighting,
+    # real tube, start at 20 cm with the tube in front). Details: README, "Robot real: ajuste con el rosbag ev1".
+    obstacle.method: vertical_edges   # floor_contrast: 0 of 185 images at the start (grey tube on light beige floor)
+    stairs.blur_kernel: 7             # 5: the tube base was taken as the riser at the start (-13 / -18 deg)
+    stairs.hough_min_length: 0.10     # 0.15: the riser base beside the tube is too short to be found
+    stairs.min_support: 0.05          # 0.10: no stairs on the approach to the riser after the evasion

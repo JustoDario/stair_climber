@@ -320,6 +320,9 @@ simulación; si no da, hay que cambiar el diseño (casters empotrados o piernas 
   - Robot real (2026-12-16): una sola postura, cuerpo plano en el suelo; `base_link` 0.034 m (CAD) y cámara 3.0° hacia
     abajo (medido con un tablero; las medidas de 1.6-2.3° eran la tablet inclinada). `real_robot:=true` en `vision.launch.py` y
     `stairclimber_vision.launch.py` carga `stair_climber_vision/config/vision_robot_real.yaml`.
+  - Ajuste con el rosbag `ev1` del Lab III (2026-12-20, sin conexión, solo robot real): `obstacle.method: vertical_edges`,
+    `stairs.blur_kernel` 7, `hough_min_length` 0.10, `min_support` 0.05. Antes: tubo sin detectar al inicio y escalera
+    entre −18 y +1° parado; ahora tubo −2.2° estable y escalera 0.4-2.1°. Falta probarlo en la Pi (CPU) y con otra luz.
   - Falso obstáculo en la base de la contrahuella vista de frente: se filtra con la posición conocida del tubo. Desde
     2026-12-16 la visión también lo descarta (base recta y larga = contrahuella, no tubo).
   - 2026-12-16, dato del equipo: tubo de PVC gris de Ø 11 cm; escalera y suelo beige claro. La visión añade
