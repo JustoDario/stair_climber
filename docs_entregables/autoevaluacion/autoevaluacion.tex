@@ -91,7 +91,7 @@ Visión & \erik & \texttt{stair\_climber\_vision} (OpenCV): ángulo respecto a l
 Sensor de ultrasonidos & \juan & Nodo del HC-SR04 (\texttt{stair\_climber\_sensors}) \\
 LEDs y supervisor & \juan & LEDs de estado y \texttt{robot\_supervisor} (\juan) \\
 Autonomía & \justo, \erik & Orquestador \texttt{stair\_climber\_manager}; torneo de controllers (\texttt{controllers/}) \\
-Setup Raspberry P i3b & \erik & Ubuntu + ROS 2 en la Pi, red (Tailscale y Calleja-AP) y lanzador \texttt{calleja} \\
+Setup Raspberry Pi 3B & \erik, \justo & Ubuntu + ROS 2 en la Pi (\erik); red (Tailscale y Calleja-AP) y lanzador \texttt{calleja} (\justo) \\
 Grabación y reproducción & \justo & \texttt{stair\_climber\_macro}: teleop que graba y reproducción vigilada \\
 \bottomrule
 \end{tabularx}
@@ -100,9 +100,9 @@ Grabación y reproducción & \justo & \texttt{stair\_climber\_macro}: teleop que
 
 \noindent\begin{tabularx}{\linewidth}{CRL}
 \cabecera{mec}{Documentación y defensa}
-Manuales Usuario & \pendiente{quién} & \pendiente{por completar} \\
-Manuales Mantenimiento & \pendiente{quién} & \pendiente{por completar} \\
-Informe Técnico & \pendiente{quién} & \pendiente{por completar} \\
+Manual de usuario & \juan & Preparación, arranque, manejo y parada del robot, y lectura de los LEDs de estado \\
+Manual de mantenimiento & \juan & Revisiones periódicas, sustitución de piezas, recalibración de servos y diagnóstico de fallos \\
+Informe técnico & \justo & Informe con el diseño mecánico, eléctrico y de software y las pruebas (\texttt{docs\_entregables/informe\_tecnico/}) \\
 \bottomrule
 \end{tabularx}
 \vspace{8pt}
@@ -115,11 +115,26 @@ Porcentaje del trabajo total que cada integrante considera haber aportado. La ju
 \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{3.6cm} >{\centering\arraybackslash}p{2.2cm} L}
 \toprule
 \textbf{Integrante} & \textbf{Ponderación} & \textbf{Justificación} \\ \midrule
-\justo  & 40\% & Vocero y coordinación del grupo: reparto de tareas, reglas del repositorio y revisión de los PRs. Diseñé el concepto de gateo y subida, el CAD de las piernas y el modelo del robot. Programé la base en ROS 2: simulación en Gazebo, locomoción y puesta en marcha de la Raspberry. También calibré en el robot real el gait y la subida. La última semana antes de la entrega estuve en RoboTech y en la universidad de 9:00 a 21:00 trabajando en el robot. \\
-\erik   & \pendiente{\,\%} & \pendiente{justificación} \\
-\juan   & \pendiente{\,\%} & \pendiente{justificación} \\
-\andres & \pendiente{\,\%} & \pendiente{justificación} \\ \midrule
+\justo  & 40\,\% & Vocero y coordinación del grupo: reparto de tareas, reglas del repositorio y revisión de los PRs. Diseñé el concepto de gateo y subida, el CAD de las piernas y el modelo del robot. Programé la base en ROS 2: simulación en Gazebo, locomoción y puesta en marcha de la Raspberry. También calibré en el robot real el gait y la subida. La última semana antes de la entrega estuve en RoboTech y en la universidad de 9:00 a 21:00 trabajando en el robot. \\
+\erik   & 15\,\% & Hice la visión del robot: el paquete \texttt{stair\_climber\_vision} (C++ con OpenCV), que calcula con la cámara el ángulo respecto a la escalera y el rumbo del tubo, y lo probé y corregí en Gazebo. Instalé Ubuntu y ROS 2 en la Raspberry, y en ella puse en marcha la cámara real (imagen girada y libcamera compilada en la Pi) y la calibré. En el torneo de controllers presenté \texttt{subida\_rapida} (sube los 3 peldaños a $\approx$\,55~s por peldaño) y \texttt{autonomia\_lateral} (rodea el tubo de lado y sube), los dos con 100/100 en la batería oficial de simulación. \\
+\juan   & 20\,\% & Diseñé el conector de servo (el ``hombro'' que une la cabeza con las piernas) e hice la primera simulación del robot en PyBullet con una escalera de 6 peldaños. En software programé el nodo del sensor de ultrasonidos HC-SR04 (\texttt{stair\_climber\_sensors}), los LEDs de estado (\texttt{stair\_climber\_leds}) y el supervisor del robot (\texttt{stair\_climber\_supervisor}), con el contrato de estados que usan los controllers. También escribí el manual de usuario y el manual de mantenimiento. \\
+\andres & 25\,\% & Me encargué de la electrónica: hice el esquema de conexiones y la guía de cableado (alimentación de los servos con UBEC a 5~V separada de la Raspberry, PCA9685, HC-SR04 con divisor, LEDs y pulsador) y recopilé la lista de componentes (\texttt{docs/bom.md}). Diseñé en FreeCAD la cabeza, la tapa y la cubierta de la cámara, con varias versiones, planos con cotas, STL para imprimir y tornillería. Con Justo imprimí y monté el robot, le ayudé en el cableado en RoboTech y en la calibración del robot real, y ayudé en las pruebas finales. \\ \midrule
 \textbf{Total} & \textbf{100\,\%} & \\
+\bottomrule
+\end{tabularx}
+
+\seccion{3. Comentarios sobre el trabajo en grupo}
+Valoración del funcionamiento del grupo, positiva y negativa. Es indicativa y sirve para valorar el desempeño como grupo.
+
+\vspace{4pt}
+\noindent\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{3.6cm} L}
+\rowcolor{sw}\multicolumn{2}{l}{\bfseries Lo positivo}\\ \midrule
+Organización & Reparto de tareas por componente desde el principio (\texttt{docs/tareas/}), con un vocero que coordinaba y un repositorio único para todo el proyecto. \\
+Forma de trabajar & Cada cambio en una rama con PR revisado por un compañero y CI que compila y prueba los paquetes; las contribuciones quedan registradas en \texttt{docs/contribuciones.md}. \\
+Pruebas & Los ensayos se documentan, también los fallidos (\texttt{docs/ensayos.md}); el torneo de controllers permitió comparar varias soluciones en la misma batería antes de elegir la del robot real. \\
+\midrule
+\rowcolor{ele}\multicolumn{2}{l}{\bfseries Lo que se podría mejorar}\\ \midrule
+Diseño 3D & No fuimos lo bastante precisos con el diseño 3D desde el principio, y hubo que hacer muchas versiones de las piezas. \\
 \bottomrule
 \end{tabularx}
 
