@@ -1,44 +1,44 @@
-# Recursos de la Raspberry Pi: medir y optimizar
+# Raspberry Pi resources: measure and optimise
 
-Dos herramientas para la Pi 3B del robot. El informe con las mediciones del 2026-12-18 y las conclusiones está en
+Two tools for the robot's Pi 3B. The report with the 2026-12-18 measurements and conclusions is in
 [`docs/robot_real/recursos_pi/`](../../../docs/robot_real/recursos_pi/README.md).
 
-## `medir.py`: CPU, RAM y temperatura mientras corre algo
+## `medir.py`: CPU, RAM and temperature while something runs
 
-Solo la biblioteca estándar de Python 3. Cada `periodo` segundos lee `/proc` y `vcgencmd` y escribe una fila en
-`<salida>/<nombre>.csv`. Al acabar imprime un resumen: CPU total, RAM, swap, carga, temperatura, reloj de la CPU,
-estado de `throttled` y la CPU y memoria de los procesos que más gastan (con el nombre del nodo ROS).
-
-```bash
-# En la Pi, con lo que se quiera medir ya en marcha (p. ej. calleja start dry_run:=true)
-python3 medir.py m1_robot_parado 120 2 /root/medidas    # nombre, segundos, periodo (s), carpeta
-```
-
-- CPU en % de un núcleo: la Pi tiene 4, así que el máximo es 400 %.
-- La propia medición gasta ≈ 10 % de un núcleo (sobre todo las llamadas a `vcgencmd`).
-- Apunta siempre `throttled`: con subtensión (`0x50005`) la CPU va a 600 MHz y todo cuesta el doble.
-
-## `optimizar_pi.sh`: apagar lo que el robot no usa
+Python 3 standard library only. Every `periodo` seconds it reads `/proc` and `vcgencmd` and writes a row to
+`<salida>/<nombre>.csv`. At the end it prints a summary: total CPU, RAM, swap, load, temperature, CPU clock,
+`throttled` state, and the CPU and memory of the heaviest processes (with the ROS node name).
 
 ```bash
-# En la Pi, como root y con el robot y la compilación parados
-bash optimizar_pi.sh            # aplicar (se puede repetir)
-bash optimizar_pi.sh --revert   # deshacer
+# On the Pi, with whatever you want to measure already running (e.g. calleja start dry_run:=true)
+python3 medir.py m1_robot_parado 120 2 /root/medidas    # name, seconds, period (s), folder
 ```
 
-| Cambio | Por qué |
+- CPU in % of one core: the Pi has 4, so the maximum is 400 %.
+- The measurement itself costs ≈ 10 % of one core (mostly the `vcgencmd` calls).
+- Always note `throttled`: under-voltage (`0x50005`) runs the CPU at 600 MHz and everything costs twice as much.
+
+## `optimizar_pi.sh`: turn off what the robot does not use
+
+```bash
+# On the Pi, as root, with the robot and any build stopped
+bash optimizar_pi.sh            # apply (can be repeated)
+bash optimizar_pi.sh --revert   # undo
+```
+
+| Change | Why |
 |---|---|
-| Desactiva `snapd` (+ socket, seeded, apparmor) | No hay ningún snap instalado |
-| Desactiva `ModemManager` | No hay módem |
-| Desactiva `lttng-sessiond` | Trazas de ROS 2 que no se usan |
-| Desactiva `udisks2` | Automontaje de discos, no hace falta |
-| Desactiva `rsyslog` | Duplica en `/var/log/syslog` todo lo del journal (el log del robot: `calleja logs`) |
-| Desactiva `fwupd` y `fwupd-refresh.timer` | Actualizaciones de firmware |
-| Desactiva `unattended-upgrades` y los timers `apt-daily`, `apt-daily-upgrade`, `man-db`, `motd-news` | Tareas de fondo que se despiertan solas |
-| **Enmascara** `apt-daily.service` y `apt-daily-upgrade.service` | El 2026-12-18 `apt-daily` arrancó solo en mitad de una medida y se comió un núcleo entero varios minutos. Para actualizar: `apt update && apt upgrade` a mano |
-| `touch /etc/cloud/cloud-init.disabled` | cloud-init solo configura el primer arranque; la red ya la lleva NetworkManager |
-| Journal ≤ 200 MB (`/etc/systemd/journald.conf.d/calleja.conf`) | Ocupaba 830 MB en la SD |
-| `ros2 daemon stop` | El daemon de la CLI de ROS (≈ 65 MB) se queda vivo tras cualquier `ros2 topic ...`; vuelve solo si hace falta |
+| Disables `snapd` (+ socket, seeded, apparmor) | No snap is installed |
+| Disables `ModemManager` | There is no modem |
+| Disables `lttng-sessiond` | ROS 2 tracing, unused |
+| Disables `udisks2` | Disk automount, not needed |
+| Disables `rsyslog` | Duplicates everything from the journal into `/var/log/syslog` (robot log: `calleja logs`) |
+| Disables `fwupd` and `fwupd-refresh.timer` | Firmware updates |
+| Disables `unattended-upgrades` and the `apt-daily`, `apt-daily-upgrade`, `man-db`, `motd-news` timers | Background jobs that wake up on their own |
+| **Masks** `apt-daily.service` and `apt-daily-upgrade.service` | On 2026-12-18 `apt-daily` started by itself in the middle of a measurement and ate a whole core for several minutes. To update: `apt update && apt upgrade` by hand |
+| `touch /etc/cloud/cloud-init.disabled` | cloud-init only configures the first boot; NetworkManager already handles the network |
+| Journal ≤ 200 MB (`/etc/systemd/journald.conf.d/calleja.conf`) | It took 830 MB on the SD card |
+| `ros2 daemon stop` | The ROS CLI daemon (≈ 65 MB) stays alive after any `ros2 topic ...`; it comes back by itself when needed |
 
-No desinstala nada. Aplicado en la Pi el 2026-12-18 y comprobado con un reinicio (arranca en 45 s, sin servicios
-fallidos, red y servicios de Calleja activos).
+It uninstalls nothing. Applied on the Pi on 2026-12-18 and checked with a reboot (boots in 45 s, no failed services,
+network and Calleja services up).

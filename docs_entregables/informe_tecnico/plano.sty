@@ -35,6 +35,10 @@
 
 % ---------------------------------------------------------------- fondo: cuadrícula, marco y cajetín
 \newcommand{\cajetintitulo}{}
+% Textos fijos del cajetín (el informe en inglés los redefine)
+\newcommand{\cajetinrobot}{CALLEJA \textperiodcentered{} ROBOT SUBE ESCALERAS}
+\newcommand{\cajetinasignatura}{MECATRÓNICA \textperiodcentered{} URJC}
+\newcommand{\cajetinhoja}{HOJA}
 \newcommand{\setcajetin}[1]{\renewcommand{\cajetintitulo}{#1}}
 \AddToShipoutPictureBG{%
   \begin{tikzpicture}[remember picture, overlay]
@@ -50,10 +54,10 @@
     \draw[tiza, line width=0.6pt] ($(c)+(-110mm,0)$) rectangle ($(c)+(0,16mm)$);
     \draw[tiza, line width=0.3pt] ($(c)+(-110mm,8mm)$) -- ($(c)+(0,8mm)$)
       ($(c)+(-22mm,0)$) -- ($(c)+(-22mm,16mm)$) ($(c)+(-80mm,0)$) -- ($(c)+(-80mm,8mm)$);
-    \node[anchor=west, font=\tiny\bfseries] at ($(c)+(-108mm,12mm)$) {CALLEJA \textperiodcentered{} ROBOT SUBE ESCALERAS};
-    \node[anchor=west, font=\tiny, text=tenue] at ($(c)+(-108mm,4mm)$) {MECATRÓNICA \textperiodcentered{} URJC};
+    \node[anchor=west, font=\tiny\bfseries] at ($(c)+(-108mm,12mm)$) {\cajetinrobot};
+    \node[anchor=west, font=\tiny, text=tenue] at ($(c)+(-108mm,4mm)$) {\cajetinasignatura};
     \node[anchor=west, font=\tiny] at ($(c)+(-78mm,4mm)$) {\cajetintitulo};
-    \node[font=\tiny, text=tenue] at ($(c)+(-11mm,12.6mm)$) {HOJA};
+    \node[font=\tiny, text=tenue] at ($(c)+(-11mm,12.6mm)$) {\cajetinhoja};
     \node[font=\small\bfseries] at ($(c)+(-11mm,5.5mm)$) {\thepage};
   \end{tikzpicture}}
 \pagestyle{empty}

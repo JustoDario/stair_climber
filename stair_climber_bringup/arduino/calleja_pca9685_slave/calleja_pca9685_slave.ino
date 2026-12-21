@@ -8,7 +8,7 @@
 // So the offsets calibrated with this slave give the same pulses on the Raspberry (same PCA9685 board).
 //
 // Wiring (Mega -> PCA9685): 5V -> VCC, GND -> GND, pin 20 -> SDA, pin 21 -> SCL. Servo power goes to the V+ terminal
-// of the PCA9685 from a 5-6 V supply (UBEC), never from the Mega. See docs/cableado/arduino_mega_calibracion.pdf.
+// of the PCA9685 from a 5-6 V supply (UBEC), never from the Mega. See docs/cableado/arduino_mega_calibration.pdf.
 //
 // Serial protocol: 115200 baud, one ASCII command per line ('\n'):
 //   P            ping            -> "OK <pca_ok>"   (pca_ok = 1 if the PCA9685 answers on I2C; retries the init)

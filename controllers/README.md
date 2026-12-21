@@ -1,55 +1,56 @@
 # stair_climber_controllers
 
-Controllers de la escalera del **torneo** del equipo: cada integrante desarrolla sus versiones en su carpeta
-(`erik/`, `justo/`, `juan/`, `rosi/`) y al final se elige la mejor de cada categoría. **Reglas, contrato, métricas y
-calendario: [`TORNEO.md`](TORNEO.md).**
+Stair controllers from the team's **tournament**: each member develops their versions in their own folder (`erik/`,
+`justo/`, `juan/`, `rosi/`) and at the end the best one in each category is chosen. **Rules, contract, metrics and
+schedule: [`TORNEO.md`](TORNEO.md).**
 
-| Carpeta / fichero | |
+| Folder / file | |
 |---|---|
-| `TORNEO.md` | Reglas del torneo (para personas y agentes) |
-| `seleccion.txt` | Controller elegido por categoría (`subida`, `autonomia`); solo lo cambia el árbitro |
-| `referencia/climb_178/` | Referencia de subida (el emote `climb_178` por peldaño) y plantilla de controller |
-| `erik/`, `justo/`, `juan/`, `rosi/` | Controllers de cada uno |
-| `torneo/evaluar.py` | Evaluador común (Gazebo sin GUI + verdad de Gazebo → JSON con métricas y puntuación) |
-| `torneo/escenarios.yaml` | Escenarios y baterías (`rapida`, `oficial`) |
-| `launch/seleccion.launch.py` | Lanza el controller seleccionado: `categoria:=subida|autonomia` |
+| `TORNEO.md` | Tournament rules (for people and agents) |
+| `seleccion.txt` | Selected controller per category (`subida` = climb, `autonomia` = autonomy); only the referee changes it |
+| `referencia/climb_178/` | Climb reference (the `climb_178` emote per step) and controller template |
+| `erik/`, `justo/`, `juan/`, `rosi/` | Each member's controllers |
+| `torneo/evaluar.py` | Common evaluator (headless Gazebo + Gazebo ground truth → JSON with metrics and score) |
+| `torneo/escenarios.yaml` | Scenarios and batteries (`rapida` = quick, `oficial` = official) |
+| `launch/seleccion.launch.py` | Launches the selected controller: `categoria:=subida|autonomia` |
 
-## Compilar
+## Build
 
-Por defecto solo se compilan los controllers de `seleccion.txt` (lo que hace la Pi). Para los tuyos:
+By default only the controllers in `seleccion.txt` are built (what the Pi does). For your own:
 
 ```bash
 colcon build --symlink-install --packages-select stair_climber_controllers --cmake-args -DCONTROLLERS=justo
-# o -DCONTROLLERS=justo/empuje_corto, -DCONTROLLERS=all (todos), -DCONTROLLERS=seleccion (volver al defecto)
+# or -DCONTROLLERS=justo/empuje_corto, -DCONTROLLERS=all (all of them), -DCONTROLLERS=seleccion (back to the default)
 ```
 
-## Evaluar
+## Evaluate
 
-Con el ordenador libre (sin otras simulaciones):
+With the computer free (no other simulations running):
 
 ```bash
-# 4 intentos a la vez y Gazebo a la máxima velocidad: la batería oficial de subida tarda 21-24 min (16 núcleos)
-ros2 run stair_climber_controllers evaluar.py referencia/climb_178 subida --velocidad 0 --paralelo 4   # batería rapida
+# 4 attempts at once and Gazebo at full speed: the official climb battery takes 21-24 min (16 cores)
+ros2 run stair_climber_controllers evaluar.py referencia/climb_178 subida --velocidad 0 --paralelo 4   # rapida battery
 ros2 run stair_climber_controllers evaluar.py justo/empuje_corto subida --bateria oficial --velocidad 0 --paralelo 4 \
   --salida src/stair_climber/controllers/justo/empuje_corto/resultados/
-# Depurar: --escenario resbala --repeticiones 1 --gui
+# Debug: --escenario resbala --repeticiones 1 --gui
 ```
 
-`--velocidad` es el `real_time_factor` de Gazebo (1 = tiempo real, por defecto; 0 = lo más rápido posible) y
-`--paralelo` el número de intentos a la vez (por defecto 1; como mucho núcleos / 4). Cada intento debe ir a RTF ≥ 1:
-por debajo, el watchdog del KT corta los emotes y el intento sale inválido (`TORNEO.md`, sección 6).
+`--velocidad` is Gazebo's `real_time_factor` (1 = real time, the default; 0 = as fast as possible) and `--paralelo`
+the number of attempts at once (default 1; at most cores / 4). Each attempt must run at RTF ≥ 1: below that, the KT
+watchdog cuts the emotes and the attempt is invalid (`TORNEO.md`, section 6).
 
-Cada intento lanza `stair_climber_bringup simulation.launch.py` (o `autonomy_simulation.launch.py`) con
-`locomotion:=false`, su propio `ROS_DOMAIN_ID` y `GZ_PARTITION`, y el launch del controller. Llama a
-`/stair_climber/start` y mide con `/world/stairs/pose/info` de Gazebo: peldaños, tiempos, caídas, roll/pitch, contacto
-con el tubo, RTF y CPU del controller. Los logs de cada intento quedan en `/tmp/torneo_*` (con `--paralelo`, en una subcarpeta por intento).
+Each attempt launches `stair_climber_bringup simulation.launch.py` (or `autonomy_simulation.launch.py`) with
+`locomotion:=false`, its own `ROS_DOMAIN_ID` and `GZ_PARTITION`, and the controller launch file. It calls
+`/stair_climber/start` and measures with Gazebo's `/world/stairs/pose/info`: steps, times, falls, roll/pitch, contact
+with the pipe, RTF and controller CPU. The logs of each attempt stay in `/tmp/torneo_*` (with `--paralelo`, in one
+subfolder per attempt).
 
-## Lanzar el seleccionado
+## Launch the selected one
 
 ```bash
 ros2 launch stair_climber_controllers seleccion.launch.py categoria:=subida use_sim_time:=true
 ros2 service call /stair_climber/start std_srvs/srv/Trigger
 ```
 
-Dependencias: las de `package.xml` (comunes a todos los controllers: no añadir sin acordarlo), `lsrc_mov_control`,
-`stair_climber_locomotion`, `stair_climber_bringup` y `python3-yaml` para el evaluador.
+Dependencies: those in `package.xml` (shared by all controllers: do not add any without agreeing on it),
+`lsrc_mov_control`, `stair_climber_locomotion`, `stair_climber_bringup` and `python3-yaml` for the evaluator.

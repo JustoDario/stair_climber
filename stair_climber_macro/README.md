@@ -1,74 +1,75 @@
 # stair_climber_macro
 
-Grabar una teleoperación del experto (gateo + subida) y reproducirla después, **tramo a tramo y vigilando el robot**:
-un «emote grande» que no se manda de golpe. Pensado para la prueba 2: se pone el obstáculo, Justo lleva el robot a
-mano hasta la escalera y lo sube, y el día de la demo se reproduce.
+Record an expert teleoperation (crawling + climbing) and replay it later, **segment by segment and watching the
+robot**: a "big emote" that is not sent all at once. Meant for test 2: the obstacle is placed, Justo drives the robot
+by hand to the staircase and climbs it, and on demo day it is replayed.
 
-| Nodo | Qué hace |
+| Node | What it does |
 |---|---|
-| `macro_teleop` | Teleop de teclado (en un terminal) que manda `/cmd_vel` y la subida, y lo graba como macro |
-| `macro_player` | Reproduce una macro: cada tramo con su `cmd_vel` y su duración, y los emotes esperando su resultado |
+| `macro_teleop` | Keyboard teleop (in a terminal) that sends `/cmd_vel` and the climb, and records them as a macro |
+| `macro_player` | Replays a macro: each segment with its `cmd_vel` and its duration, and the emotes waiting for their result |
 
-En el robot real se usan con el lanzador `calleja` (`stair_climber_bringup/robot/`), no con `ros2 run` a mano.
+On the real robot they are used through the `calleja` launcher (`stair_climber_bringup/robot/`), not with `ros2 run`
+by hand.
 
-## Contenido
+## Contents
 
-1. [Uso en el robot real](#uso-en-el-robot-real)
-2. [Macros guardadas](#macros-guardadas-macros)
-3. [Formato de la macro](#formato-de-la-macro)
-4. [Sacar una macro de un rosbag](#sacar-una-macro-de-un-rosbag-toolsbag_a_macropy)
-5. [Qué vigila `macro_player`](#qué-vigila-macro_player)
-6. [Parámetros](#parámetros)
-7. [En simulación](#en-simulación)
-8. [Ensayos](#ensayos)
-9. [Limitaciones](#limitaciones)
-10. [Dependencias](#dependencias)
+1. [Usage on the real robot](#usage-on-the-real-robot)
+2. [Saved macros](#saved-macros-macros)
+3. [Macro format](#macro-format)
+4. [Extracting a macro from a rosbag](#extracting-a-macro-from-a-rosbag-toolsbag_a_macropy)
+5. [What `macro_player` watches](#what-macro_player-watches)
+6. [Parameters](#parameters)
+7. [In simulation](#in-simulation)
+8. [Trials](#trials)
+9. [Limitations](#limitations)
+10. [Dependencies](#dependencies)
 
-## Uso en el robot real
+## Usage on the real robot
 
 ```bash
-calleja start                       # robot normal (gateo + cámara + sonar)
-calleja grabar evasion_1            # teleop que graba (y un rosbag macro_evasion_1_HHMM con la cámara en JPEG)
-#   i avanzar | , retroceder | j / l girar | k o espacio parar
-#   q / z  velocidad ±10 %  |  e subida climb_178_real (confirmar con s)  |  x cancelar el emote en curso
-#   f terminar y guardar (Ctrl+C también guarda; si se cae el SSH, se guarda hasta el último tramo)
-calleja play                        # lista las macros
-calleja play evasion_1              # reproducirla (≈ 10 s en arrancar)
-calleja play evasion_1 paso_a_paso:=true   # cada tramo espera a 'calleja play continuar'
-calleja play evasion_1 desde:=5     # empezar en el tramo 5 (p. ej. tras parar a mitad)
-calleja play pausa | continuar      # pausa en un tramo de gateo (un emote no se pausa)
-calleja play stop                   # PARAR: también a mitad de una subida (el robot se queda quieto)
+calleja start                       # normal robot (gait + camera + sonar)
+calleja grabar evasion_1            # recording teleop (and a rosbag macro_evasion_1_HHMM with the camera as JPEG)
+#   i forward | , backward | j / l turn | k or space stop
+#   q / z  speed ±10 %  |  e climb climb_178_real (confirm with s)  |  x cancel the running emote
+#   f finish and save (Ctrl+C also saves; if SSH drops, it is saved up to the last segment)
+calleja play                        # lists the macros
+calleja play evasion_1              # replay it (≈ 10 s to start)
+calleja play evasion_1 paso_a_paso:=true   # step by step: each segment waits for 'calleja play continuar'
+calleja play evasion_1 desde:=5     # start at segment 5 (e.g. after stopping halfway)
+calleja play pausa | continuar      # pause / resume during a crawling segment (an emote cannot be paused)
+calleja play stop                   # STOP: also halfway through a climb (the robot stays still)
 calleja play log -f
 ```
 
-Para la demo (macros de la tabla de abajo, robot en la marca de salida de `ev1`, mirando al tubo):
+For the demo (macros in the table below, robot on the `ev1` start mark, facing the pipe):
 
 ```bash
-calleja play full_stairs            # esquiva el tubo y sube los 11 peldaños con climb_178_real (≈ 17.5 min)
-calleja play full_stairs_rapido     # igual con la subida rápida (≈ 12.3 min, sin probar todavía)
-calleja play full_stairs desde:=23  # retomar en la 3.ª subida (subidas en los tramos 15, 19, 23, …, 55)
+calleja play full_stairs            # avoids the pipe and climbs the 11 steps with climb_178_real (≈ 17.5 min)
+calleja play full_stairs_rapido     # the same with the fast climb (≈ 12.3 min, not tested yet)
+calleja play full_stairs desde:=23  # resume at the 3rd climb (climbs at segments 15, 19, 23, …, 55)
 ```
 
-- Las macros se guardan en `stair_climber_macro/macros/<nombre>.yaml` (en la Pi, dentro del repo) y **nunca se
-  sobrescriben**: un nombre que ya existe se rechaza. Las buenas se suben al repo (`CODEOWNERS`: las revisa Justo).
-- El robot arranca la reproducción donde y como estaba al grabar: **misma posición y orientación de salida**.
-  La reproducción es por tiempo, tal cual (decisión de Justo, 2026-12-18): no corrige si el robot va más rápido o más
-  lento ese día.
-- `calleja stop` también para la macro. Grabar o reproducir excluye a `calleja auto`, `teleop` y `emote`.
+- Macros are saved in `stair_climber_macro/macros/<name>.yaml` (on the Pi, inside the repo) and **are never
+  overwritten**: an existing name is rejected. The good ones are committed to the repo (`CODEOWNERS`: Justo reviews
+  them).
+- The robot starts the replay where and how it was when recording: **same start position and heading**. The replay
+  is by time, as is (Justo's decision, 2026-12-18): it does not correct if the robot goes faster or slower that day.
+- `calleja stop` also stops the macro. Recording or replaying excludes `calleja auto`, `teleop` and `emote`.
 
-## Macros guardadas (`macros/`)
+## Saved macros (`macros/`)
 
-| Macro | Qué hace | Origen |
+| Macro | What it does | Origin |
 |---|---|---|
-| `ev1` | Esquiva el tubo y sube 2 peldaños del Lab III (19 tramos, 287 s) | Teleop de Justo en la escalera real (rosbag `ev1`, 2026-12-18), convertida con `tools/bag_a_macro.py` |
-| `full_stairs` | `ev1` + 9 subidas más: esquiva el tubo y sube los 11 peldaños del tramo 1 (55 tramos, ≈ 17.5 min) | `ev1` repitiendo el bloque entre su 1.ª y su 2.ª subida (pausa 0.66 s, avanzar 3.08 s, pausa, `climb_178_real`); las pausas de ≈ 22 s antes de cada subida (lo que tardaba en arrancar `calleja emote` al grabar) se dejan en 1 s |
-| `full_stairs_rapido` | Igual que `full_stairs` con `climb_178_real_rapido` (56.4 s por subida, ≈ 12.3 min) | Subida rápida: README de `stair_climber_locomotion` |
-| `evasion_1_casa`, `evasion_2_casa` | Pruebas de `calleja grabar` en casa (3 tramos) | `calleja grabar`, 2026-12-19 |
+| `ev1` | Avoids the pipe and climbs 2 steps of the Lab III staircase (19 segments, 287 s) | Justo's teleop on the real staircase (rosbag `ev1`, 2026-12-18), converted with `tools/bag_a_macro.py` |
+| `full_stairs` | `ev1` + 9 more climbs: avoids the pipe and climbs the 11 steps of flight 1 (55 segments, ≈ 17.5 min) | `ev1` repeating the block between its 1st and 2nd climb (pause 0.66 s, forward 3.08 s, pause, `climb_178_real`); the ≈ 22 s pauses before each climb (what `calleja emote` took to start while recording) are cut to 1 s |
+| `full_stairs_rapido` | Same as `full_stairs` with `climb_178_real_rapido` (56.4 s per climb, ≈ 12.3 min) | Fast climb: `stair_climber_locomotion` README |
+| `evasion_1_casa`, `evasion_2_casa` | `calleja grabar` tests at home (3 segments) | `calleja grabar`, 2026-12-19 |
 
-Las subidas 3-11 de `full_stairs*` no se han grabado: repiten la 2.ª de `ev1`. Se puede empezar en cualquier peldaño con
-`desde:=N` (subidas en los tramos 15, 19, 23, …, 55).
+Climbs 3-11 of `full_stairs*` were not recorded: they repeat the 2nd climb of `ev1`. You can start at any step with
+`desde:=N` (climbs at segments 15, 19, 23, …, 55).
 
-## Formato de la macro
+## Macro format
 
 ```yaml
 nombre: evasion_1
@@ -80,114 +81,117 @@ tramos:
   - {tipo: emote, nombre: climb_178_real, duracion_s: 85.30, resultado: ok}
 ```
 
-- `tipo`: `avanzar`, `retroceder`, `girar_izq`, `girar_der`, `pausa` (el `cmd_vel` `vx`, `wz` durante `duracion_s`) o
-  `emote`. `sonar_ini`/`sonar_fin` (m) son informativos (para comparar con lo que mide el robot al reproducir).
-- Se puede editar a mano: cambiar duraciones o velocidades, borrar tramos o añadir un emote. Un emote que al grabar
-  acabó `cancelado` o `fallo` hace que `play` se niegue hasta que se edite.
-- El tiempo antes de la primera tecla y la pausa tras el último movimiento no se graban.
-- Velocidad por defecto: la de referencia del gait (0.5 m/s, 1.0 rad/s, factor 1 de `speed.*` en
-  `stair_climber_locomotion`), la misma que `teleop_twist_keyboard`.
+- The keys are in Spanish (`nombre` = name, `grabada` = recorded, `tramos` = segments, `duracion_s` = duration).
+- `tipo` (type): `avanzar` (forward), `retroceder` (backward), `girar_izq` (turn left), `girar_der` (turn right),
+  `pausa` (pause) — the `cmd_vel` `vx`, `wz` during `duracion_s` — or `emote`. `sonar_ini`/`sonar_fin` (m) are
+  informative (to compare with what the robot measures when replaying).
+- It can be edited by hand: change durations or speeds, delete segments or add an emote. An emote that ended
+  `cancelado` (cancelled) or `fallo` (failed) when recording makes `play` refuse until it is edited.
+- The time before the first key and the pause after the last motion are not recorded.
+- Default speed: the gait reference (0.5 m/s, 1.0 rad/s, factor 1 of `speed.*` in `stair_climber_locomotion`), the same
+  as `teleop_twist_keyboard`.
 
-## Sacar una macro de un rosbag (`tools/bag_a_macro.py`)
+## Extracting a macro from a rosbag (`tools/bag_a_macro.py`)
 
-Para una teleoperación hecha con `calleja teleop` + `calleja emote` y grabada con `calleja bag` (sin `calleja grabar`):
+For a teleoperation done with `calleja teleop` + `calleja emote` and recorded with `calleja bag` (without
+`calleja grabar`):
 
 ```bash
 source /opt/ros/jazzy/setup.bash
 python3 stair_climber_macro/tools/bag_a_macro.py ~/Escritorio/calleja_rosbags/ev1 ev1 ev1.yaml
 ```
 
-- `/cmd_vel`: mensajes seguidos iguales con menos de 0.6 s entre ellos forman un tramo (del primero al último); el
-  tiempo entre tramos, una pausa. En `ev1` no había huecos de más de 0.6 s dentro de los tramos (el robot no se paraba).
-- Emotes: de `/rosout` del `foot_trajectory_generator` («Playing emote» … «Emote finished»). El `/cmd_vel` recibido
-  durante un emote se descarta (el FTG también lo ignora).
-- No se sobrescribe un fichero existente.
+- `/cmd_vel`: consecutive equal messages less than 0.6 s apart form a segment (from the first to the last); the time
+  between segments, a pause. In `ev1` there were no gaps over 0.6 s inside the segments (the robot did not stop).
+- Emotes: from the `foot_trajectory_generator` `/rosout` ("Playing emote" … "Emote finished"). `/cmd_vel` received
+  during an emote is discarded (the FTG ignores it too).
+- An existing file is not overwritten.
 
-## Qué vigila `macro_player`
+## What `macro_player` watches
 
-| Situación | Qué hace |
+| Situation | What it does |
 |---|---|
-| Al arrancar: sin `/front_distance`, `/joint_states` o servidor de emotes durante `start_wait_s` (60 s) | `FAILED` |
-| Gateando: se pierde `/front_distance` (> 0.5 s) o `/joint_states` (> 1 s) | Para el robot y congela el reloj del tramo; si no vuelve en `sensor_wait_s` (5 s), `FAILED` |
-| Emote rechazado o que acaba mal | `FAILED` |
-| Emote que acaba en menos del 80 % de lo grabado (`min_emote_fraction`) | `FAILED` (no se ha hecho entero) |
-| Emote sin terminar tras 1.5 × lo grabado + 20 s | Lo cancela y `FAILED` |
-| `parar`, SIGINT (`calleja play stop`, `calleja stop`) | `cmd_vel` 0 y cancela el emote en curso: el robot se queda quieto donde está |
+| At start-up: no `/front_distance`, `/joint_states` or emote server for `start_wait_s` (60 s) | `FAILED` |
+| While crawling: `/front_distance` (> 0.5 s) or `/joint_states` (> 1 s) is lost | Stops the robot and freezes the segment clock; if it does not come back within `sensor_wait_s` (5 s), `FAILED` |
+| Emote rejected or ending badly | `FAILED` |
+| Emote that ends in less than 80 % of the recorded time (`min_emote_fraction`) | `FAILED` (it was not done in full) |
+| Emote not finished after 1.5 × the recorded time + 20 s | Cancels it and `FAILED` |
+| `parar` (stop), SIGINT (`calleja play stop`, `calleja stop`) | `cmd_vel` 0 and cancels the running emote: the robot stays still where it is |
 
-Estado en `/calleja/behavior_state` (lo leen los LEDs): `MACRO: tramo 3/12 ...`, `PAUSED: ...`, `DONE(n): ...`
-(n = emotes hechos), `FAILED: ...`, `STOPPED: ...`. Al acabar, el nodo sale solo a los 2 s.
+State on `/calleja/behavior_state` (the LEDs read it): `MACRO: tramo 3/12 ...` (segment 3/12), `PAUSED: ...`,
+`DONE(n): ...` (n = emotes done), `FAILED: ...`, `STOPPED: ...`. When it ends, the node exits by itself after 2 s.
 
-## Parámetros
+## Parameters
 
-| Nodo | Parámetro | Por defecto | Qué es |
+| Node | Parameter | Default | What it is |
 |---|---|---|---|
-| ambos | `file` | (obligatorio) | Ruta del YAML de la macro |
-| ambos | `cmd_vel`, `range_topic`, `emote_action` | `/cmd_vel`, `/front_distance`, `/stair_climber/execute_emote` | Interfaces del robot |
-| `macro_teleop` | `name` | el nombre del fichero | Nombre de la macro |
-| `macro_teleop` | `linear`, `angular` | 0.5 m/s, 1.0 rad/s | Velocidad inicial (q/z la cambian) |
-| `macro_teleop` | `climb_emote` | `climb_178_real` | Emote de la tecla e |
-| `macro_player` | `start_segment`, `step_mode` | 1, false | `desde:=` y `paso_a_paso:=` de `calleja play` |
-| `macro_player` | `sensor_timeout_s`, `joints_timeout_s`, `sensor_wait_s`, `start_wait_s` | 0.5, 1.0, 5, 60 s | Vigilancia (tabla de arriba) |
-| `macro_player` | `min_emote_fraction`, `emote_timeout_margin_s` | 0.8, 20 s | Comprobación de los emotes |
-| `macro_player` | `command_topic`, `command_file` | `/calleja/macro/command`, vacío | Órdenes `pausa`, `continuar`, `parar` (`calleja` usa el fichero `/run/calleja/play.cmd`: ≈ 0.1 s, frente a ≈ 15 s de `ros2 topic pub` en la Pi) |
+| both | `file` | (mandatory) | Path of the macro YAML |
+| both | `cmd_vel`, `range_topic`, `emote_action` | `/cmd_vel`, `/front_distance`, `/stair_climber/execute_emote` | Robot interfaces |
+| `macro_teleop` | `name` | the file name | Macro name |
+| `macro_teleop` | `linear`, `angular` | 0.5 m/s, 1.0 rad/s | Initial speed (q/z change it) |
+| `macro_teleop` | `climb_emote` | `climb_178_real` | Emote of the e key |
+| `macro_player` | `start_segment`, `step_mode` | 1, false | `desde:=` and `paso_a_paso:=` of `calleja play` |
+| `macro_player` | `sensor_timeout_s`, `joints_timeout_s`, `sensor_wait_s`, `start_wait_s` | 0.5, 1.0, 5, 60 s | Watching (table above) |
+| `macro_player` | `min_emote_fraction`, `emote_timeout_margin_s` | 0.8, 20 s | Emote checks |
+| `macro_player` | `command_topic`, `command_file` | `/calleja/macro/command`, empty | Commands `pausa`, `continuar`, `parar` (pause, resume, stop; `calleja` uses the file `/run/calleja/play.cmd`: ≈ 0.1 s, against ≈ 15 s for `ros2 topic pub` on the Pi) |
 | `macro_player` | `state_topic`, `joint_states_topic` | `/calleja/behavior_state`, `/joint_states` | |
 
-## En simulación
+## In simulation
 
 ```bash
 ros2 launch stair_climber_bringup simulation.launch.py
-# en un terminal (el teleop necesita teclado):
+# in a terminal (the teleop needs a keyboard):
 ros2 run stair_climber_macro macro_teleop --ros-args -p file:=/tmp/prueba.yaml
 ros2 run stair_climber_macro macro_player --ros-args -p file:=/tmp/prueba.yaml -p use_sim_time:=true
 ros2 topic pub --once /calleja/macro/command std_msgs/msg/String "{data: parar}"
 ```
 
-## Ensayos
+## Trials
 
-También en [`docs/ensayos.md`](../docs/ensayos.md).
+Also in [`docs/ensayos.md`](../docs/ensayos.md).
 
-### Gazebo, 2026-12-18 (con la cancelación de emotes de `lsrc_mov_control`)
+### Gazebo, 2026-12-18 (with the emote cancellation of `lsrc_mov_control`)
 
-| Ensayo | Resultado |
+| Trial | Result |
 |---|---|
-| Grabar con el teclado (en un pty): avanzar, girar, parar, `lift_feet`, retroceder, `f` | 6 tramos guardados; las teclas de gateo durante el emote se ignoran; la pausa final no se graba |
-| Reproducir esa macro, midiendo `/cmd_vel` | Tramos de 3.1 / 2.05 / 2.0 s frente a 3.05 / 2.05 / 2.05 grabados; pausas + emote 14.8 s frente a 14.6; `DONE(1)` y sale solo |
-| Igual con `use_sim_time:=true` | Igual (antes del arreglo, la espera inicial se contaba desde el tiempo 0 y fallaba) |
-| `pausa` 3 s a mitad de un retroceso de 4 s y `continuar` | 1.7 + 2.35 = 4.05 s de retroceso, 3.0 s parado |
-| `parar` a los 6 s de `climb_178_real` | `STOPPED`; el KT corta la subida a los 6.3 s y el robot se queda quieto |
+| Recording with the keyboard (in a pty): forward, turn, stop, `lift_feet`, backward, `f` | 6 segments saved; crawling keys during the emote are ignored; the final pause is not recorded |
+| Replaying that macro, measuring `/cmd_vel` | Segments of 3.1 / 2.05 / 2.0 s against 3.05 / 2.05 / 2.05 recorded; pauses + emote 14.8 s against 14.6; `DONE(1)` and it exits by itself |
+| Same with `use_sim_time:=true` | Same (before the fix, the initial wait was counted from time 0 and failed) |
+| `pausa` for 3 s halfway through a 4 s backward segment, then `continuar` | 1.7 + 2.35 = 4.05 s backward, 3.0 s stopped |
+| `parar` 6 s into `climb_178_real` | `STOPPED`; the KT cuts the climb at 6.3 s and the robot stays still |
 
-### En la Pi, `dry_run:=true` (sin I2C ni servos), 2026-12-18 noche
+### On the Pi, `dry_run:=true` (no I2C or servos), night of 2026-12-18
 
-| Ensayo | Resultado |
+| Trial | Result |
 |---|---|
-| `calleja grabar` con teclas (pty): avanzar, girar, parar, `e` + `s` (`climb_178_real` entera), girar, `f` | 6 tramos; subida `ok` en 85.0 s; sonar real (≈ 0.95 m) en cada tramo; rosbag con imágenes de 18 MB |
-| `calleja play` de esa macro | `DONE(1)` |
-| `calleja play stop` a los 12 s de la subida | `STOPPED`; el KT corta el paso a los 13.2 de 84.6 s y el FTG se queda quieto; la orden tarda 1.2 s |
-| `calleja grabar` con la subida cancelada con `x` | Queda `resultado: cancelado` (12.05 s); `macro_player` se niega a reproducirla (probado en el PC) |
-| Compilación en la Pi | `stair_climber_macro` 7 min 45 s (`-j1`); `lsrc_mov_control` 22 min (`calleja build -j1`; con `-j2` se quedó sin RAM) |
+| `calleja grabar` with keys (pty): forward, turn, stop, `e` + `s` (whole `climb_178_real`), turn, `f` | 6 segments; climb `ok` in 85.0 s; real sonar (≈ 0.95 m) in each segment; 18 MB rosbag with images |
+| `calleja play` of that macro | `DONE(1)` |
+| `calleja play stop` 12 s into the climb | `STOPPED`; the KT cuts the step at 13.2 of 84.6 s and the FTG stays still; the command takes 1.2 s |
+| `calleja grabar` with the climb cancelled with `x` | It is left as `resultado: cancelado` (12.05 s); `macro_player` refuses to replay it (tested on the PC) |
+| Build on the Pi | `stair_climber_macro` 7 min 45 s (`-j1`); `lsrc_mov_control` 22 min (`calleja build -j1`; with `-j2` it ran out of RAM) |
 
+### Real robot, 2026-12-19 (at Justo's home, floor different from Lab III)
 
-### Robot real, 2026-12-19 (en casa de Justo, suelo distinto del Lab III)
-
-| Ensayo | Resultado |
+| Trial | Result |
 |---|---|
-| `calleja grabar` × 2 (`evasion_1_casa`, `evasion_2_casa`) | Grabadas, con rosbag con imágenes (40 y 25 MB) |
-| `calleja play ev1` (macro sacada del rosbag del Lab III) | `DONE(2)`: 19 tramos con las duraciones grabadas (p. ej. 5.80 s frente a 5.78, 20.90 frente a 20.88) y las 2 subidas acabadas bien; sin pérdidas de sonar ni de `/joint_states`. Justo: «está muy bien». Lo que hizo el robot sobre el suelo de casa no es comparable con el Lab III |
-| `dry_run:=true`: `calleja play full_stairs_rapido desde:=51` y `full_stairs desde:=51` | Las dos `DONE(2)`; subida rápida 56.8 s (61.5 s por peldaño con el avance), normal 85 s (89.9 s). Sin servos: no dice si sube |
+| `calleja grabar` × 2 (`evasion_1_casa`, `evasion_2_casa`) | Recorded, with rosbags with images (40 and 25 MB) |
+| `calleja play ev1` (macro extracted from the Lab III rosbag) | `DONE(2)`: 19 segments with the recorded durations (e.g. 5.80 s against 5.78, 20.90 against 20.88) and both climbs finished well; no sonar or `/joint_states` losses. Justo: "it is very good". What the robot did on the home floor is not comparable with Lab III |
+| `dry_run:=true`: `calleja play full_stairs_rapido desde:=51` and `full_stairs desde:=51` | Both `DONE(2)`; fast climb 56.8 s (61.5 s per step with the forward segment), normal 85 s (89.9 s). Without servos: it says nothing about whether it climbs |
 
-## Limitaciones
+## Limitations
 
-- **Por tiempo, sin realimentación** (decisión de Justo, 2026-12-18): repite los comandos, no los desplazamientos. El
-  movimiento depende también del gait y del suelo: una macro grabada en el Lab III se desvía sobre otro suelo, y si se
-  recalibra el gait deja de hacer lo mismo. El error se acumula tramo a tramo: misma marca de salida y macros cortas.
-- **Subidas repetidas sin grabar:** en `full_stairs*`, si un peldaño queda distinto (robot girado o más lejos de la
-  contrahuella), las subidas siguientes no lo corrigen; solo se para si una subida acaba mal o demasiado pronto.
-- **Tiempo por peldaño:** con `climb_178_real` son ≈ 90 s por peldaño (la rúbrica pide ≤ 1 min); con
-  `climb_178_real_rapido`, ≈ 61 s, sin probar con el robot.
-- **Parar a mitad de una subida** necesita `lsrc_mov_control` con la cancelación de emotes (PR #2 de
-  `legged_servo_robot_control`, 2026-12-18); sin ella, la subida sigue hasta el final.
+- **By time, without feedback** (Justo's decision, 2026-12-18): it repeats the commands, not the displacements. The
+  motion also depends on the gait and the floor: a macro recorded at Lab III drifts on another floor, and if the gait
+  is recalibrated it no longer does the same. The error accumulates segment by segment: same start mark and short
+  macros.
+- **Repeated climbs that were not recorded:** in `full_stairs*`, if a step ends up different (robot turned or further
+  from the riser), the following climbs do not correct it; it only stops if a climb ends badly or too early.
+- **Time per step:** with `climb_178_real` it is ≈ 90 s per step (the rubric asks for ≤ 1 min); with
+  `climb_178_real_rapido`, ≈ 61 s, not tested with the robot.
+- **Stopping halfway through a climb** needs `lsrc_mov_control` with emote cancellation (PR #2 of
+  `legged_servo_robot_control`, 2026-12-18); without it, the climb goes on to the end.
 
-## Dependencias
+## Dependencies
 
-`rclcpp`, `rclcpp_action`, `geometry_msgs`, `sensor_msgs`, `std_msgs`, `lsrc_interfaces` (acción `ExecuteEmote`),
-`yaml-cpp`. Tests: `colcon test --packages-select stair_climber_macro` (lectura y escritura de macros).
+`rclcpp`, `rclcpp_action`, `geometry_msgs`, `sensor_msgs`, `std_msgs`, `lsrc_interfaces` (`ExecuteEmote` action),
+`yaml-cpp`. Tests: `colcon test --packages-select stair_climber_macro` (macro reading and writing).

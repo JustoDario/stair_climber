@@ -1,44 +1,44 @@
-# Comprobación del cubo de 25 × 25 × 25 cm
+# 25 × 25 × 25 cm cube check
 
-Vídeos generados con
+Videos generated with
 [`stair_climber_description/tools/envelope/envelope_video.py`](../../stair_climber_description/tools/envelope/envelope_video.py)
-el 2026-12-13, con el modelo de ese día: cabeza nueva (con casters frontales, cámara y HC-SR04), tibia larga con el
-calcetín de TPU normal (`foot:=normal`) y límites de joint de la convención A.
+on 2026-12-13, with that day's model: new head (with front casters, camera and HC-SR04), long tibia with the normal
+TPU sock (`foot:=normal`) and convention A joint limits.
 
-El robot se dibuja con las mallas visuales del URDF y la FK, dentro de un cubo de 250 mm fijo a `base_link`.
-- **Rojo:** triángulos que quedan fuera del cubo.
-- **Panel:** ángulos de los joints, caja envolvente, lo que sobresale por cada cara y el % de fotogramas con todo
-  el robot dentro.
-- **Cálculo:** la protrusión se mide con la malla completa (para dibujar se usa una versión simplificada).
-- **No comprueba:** colisiones entre piezas ni con el suelo. La postura plegada nueva sí se comprobó aparte: ningún
-  punto de las piernas dentro del casco convexo de la cabeza y ninguno de una pierna a menos de 3 mm de la otra.
+The robot is drawn with the URDF visual meshes and the FK, inside a 250 mm cube fixed to `base_link`.
+- **Red:** triangles outside the cube.
+- **Panel:** joint angles, bounding box, how much sticks out of each face and the % of frames with the whole robot
+  inside.
+- **Computation:** the protrusion is measured on the full mesh (a simplified version is used for drawing).
+- **Not checked:** collisions between parts or with the floor. The new folded pose was checked separately: no leg
+  point inside the convex hull of the head and no point of one leg closer than 3 mm to the other.
 
-| Vídeo | Postura de referencia y cubo | Fotogramas con todo el robot dentro |
+| Video | Reference pose and cube | Frames with the whole robot inside |
 |---|---|---|
-| [`calleja_envolvente_plegado.mp4`](calleja_envolvente_plegado.mp4) | Plegada nueva (coxa 0.20, fémur 2.00, tibia 2.30472 rad en la izquierda, la derecha en espejo). El cubo apoya en el plano inferior de la cabeza | 11.6 % (plegado 100 %; reposo/marcha y subida 0 %) |
-| [`calleja_envolvente_erguido.mp4`](calleja_envolvente_erguido.mp4) | De pie a su máxima altura (el pie más hondo alcanzable con la coxa cerrada). Cubo recto apoyado en el suelo | 0 % |
-| [`calleja_envolvente_diagonal.mp4`](calleja_envolvente_diagonal.mp4) | La misma postura de pie, con el cubo girado 45° en vertical | 0 % |
+| [`calleja_envolvente_plegado.mp4`](calleja_envolvente_plegado.mp4) | New folded pose (coxa 0.20, femur 2.00, tibia 2.30472 rad on the left, the right one mirrored). The cube rests on the bottom plane of the head | 11.6 % (folded 100 %; rest/gait and climb 0 %) |
+| [`calleja_envolvente_erguido.mp4`](calleja_envolvente_erguido.mp4) | Standing at its maximum height (the deepest reachable foot with the coxa closed). Straight cube resting on the floor | 0 % |
+| [`calleja_envolvente_diagonal.mp4`](calleja_envolvente_diagonal.mp4) | The same standing pose, with the cube turned 45° about the vertical | 0 % |
 
-Conclusiones (modelo del 2026-12-13, cabeza nueva):
+Conclusions (2026-12-13 model, new head):
 
-- **Cabeza nueva:** los casters sobresalen 24 mm por delante. Plegado mide **242 × 214 × 125 mm** (antes
-  222 × 214 × 122) y sigue cabiendo, con 8 mm de margen en largo. De pie mide 168 × 280 × 277 mm.
+- **New head:** the casters stick out 24 mm at the front. Folded it measures **242 × 214 × 125 mm** (before,
+  222 × 214 × 122) and still fits, with 8 mm to spare in length. Standing it measures 168 × 280 × 277 mm.
 
-Conclusiones del 2026-12-09 (tibia larga, cabeza anterior):
+Conclusions of 2026-12-09 (long tibia, previous head):
 
-- **Plegado:** la postura plegada anterior (coxa 0.489, fémur 2.097, tibia 2.172) ya **no cabe** con la tibia
-  larga: mide 213 × 256 × 122 mm y se sale 5.8 mm de ancho. La nueva postura plegada, con la tibia en su tope de
-  plegado, mide **222 × 214 × 122 mm** y cabe con 28 mm de margen. Es la más compacta de una búsqueda en rejilla
-  alrededor de la anterior (coxa 0.2-0.8, fémur 1.8-2.6, tibia 1.6-2.305 rad) sin choques entre piezas.
-- **De pie:** a la máxima altura mide 149 × 280 × 277 mm. Es más alto que el cubo, así que no cabe ni recto ni en
-  diagonal. (Con la tibia antigua medía 141 × 280 × 240 mm y cabía en diagonal.)
-- **Reposo / marcha:** la postura de reposo del YAML de locomoción (coxa abierta 80 mm) no cabe, igual que antes.
-- **Barridos y configuraciones al azar:** recorren todo el rango de los joints, así que muchas posturas se salen.
-  No son posturas que el robot vaya a usar.
-- Justo (2026-12-08): el límite de 25 cm solo aplica en reposo, no durante el movimiento. La postura de arranque
-  para la demo tendría que ser la plegada; falta un emote para plegar y desplegar.
+- **Folded:** the previous folded pose (coxa 0.489, femur 2.097, tibia 2.172) **no longer fits** with the long tibia:
+  it measures 213 × 256 × 122 mm and sticks out 5.8 mm in width. The new folded pose, with the tibia at its folding
+  end stop, measures **222 × 214 × 122 mm** and fits with 28 mm to spare. It is the most compact one of a grid search
+  around the previous one (coxa 0.2-0.8, femur 1.8-2.6, tibia 1.6-2.305 rad) without collisions between parts.
+- **Standing:** at its maximum height it measures 149 × 280 × 277 mm. It is taller than the cube, so it fits neither
+  straight nor on the diagonal. (With the old tibia it measured 141 × 280 × 240 mm and fitted on the diagonal.)
+- **Rest / gait:** the rest pose of the locomotion YAML (coxa open 80 mm) does not fit, as before.
+- **Sweeps and random configurations:** they cover the whole joint range, so many poses stick out. These are not
+  poses the robot will use.
+- Justo (2026-12-08): the 25 cm limit only applies at rest, not while moving. The start pose for the demo would have
+  to be the folded one; an emote to fold and unfold is missing.
 
-Para regenerarlos (workspace sourced, ≈ 2-3 min por vídeo):
+To regenerate them (workspace sourced, ≈ 2-3 min per video):
 
 ```bash
 cd ~/calleja_ws && source install/setup.bash
@@ -47,4 +47,4 @@ D=src/stair_climber/docs/envolvente
 for m in plegado erguido diagonal; do python3 $T $m $D/calleja_envolvente_$m.mp4; done
 ```
 
-Al terminar, el script imprime el % de fotogramas dentro de cada fase. Si cambian las mallas, actualiza esta tabla.
+When it finishes, the script prints the % of frames inside for each phase. If the meshes change, update this table.

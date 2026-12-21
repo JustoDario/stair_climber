@@ -2,7 +2,7 @@
 
   laptop (servo_calibration GUI) --USB serial--> Arduino Mega (arduino/calleja_pca9685_slave) --I2C--> PCA9685
 
-Flash arduino/calleja_pca9685_slave first. Wiring: docs/cableado/arduino_mega_calibracion.pdf. The GUI converts each
+Flash arduino/calleja_pca9685_slave first. Wiring: docs/cableado/arduino_mega_calibration.pdf. The GUI converts each
 servo angle to a pulse with servo_config (same mapping as lsrc_hardware), so the offsets it saves are valid on the
 Raspberry with the same PCA9685 board and servos. The YAML is written on the laptop: commit it to the repo.
 

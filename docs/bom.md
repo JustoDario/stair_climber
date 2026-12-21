@@ -1,48 +1,48 @@
-# Lista de componentes (BOM) de Calleja
+# Calleja bill of materials (BOM)
 
-Lo que lleva el robot montado, sacado sobre todo del esquema de conexiones
-([`cableado/esquema_conexiones.pdf`](cableado/esquema_conexiones.pdf) y su guía, [`cableado/README.md`](cableado/README.md))
-y del CAD de la cabeza ([`../cad/cabeza/`](../cad/cabeza/README.md)). Recopilada por Andrés (tarea 1).
+What the assembled robot carries, taken mostly from the wiring diagram
+([`cableado/wiring_diagram.pdf`](cableado/wiring_diagram.pdf) and its guide, [`cableado/README.md`](cableado/README.md))
+and from the head CAD ([`../cad/cabeza/`](../cad/cabeza/README.md)). Compiled by Andrés (task 1).
 
-Todo se compró en **AliExpress**, salvo la Raspberry Pi, el HC-SR04 y los 3 LEDs, que son un **préstamo de la URJC**.
-El montaje sigue la [guía de cableado](cableado/README.md) (dato de Justo, 2026-12-17).
+Everything was bought on **AliExpress**, except the Raspberry Pi, the HC-SR04 and the 3 LEDs, which are **on loan from
+URJC**. The assembly follows the [wiring guide](cableado/README.md) (Justo's information, 2026-12-17).
 
-Los precios no se anotaron.
+Prices were not recorded.
 
-## Electrónica
+## Electronics
 
-| # | Componente | Cant. | Datos | Para qué | Dónde |
+| # | Component | Qty. | Data | Purpose | Source |
 |---|---|---|---|---|---|
-| 1 | Batería LiPo 2S 7.4 V 2200 mAh, conector XT60 | 1 | 8.4 V cargada | Alimenta todo el robot. Va dentro de la cabeza | AliExpress |
-| 2 | Servo DS3225 (25 kg·cm) | 6 | 4.8-6.8 V; ≈ 2.40 N·m a 5 V; 60 g (datasheet) | 3 por pierna: cadera, fémur y tibia | AliExpress |
-| 3 | Placa controladora de servos PCA9685 (16 canales, I2C) | 1 | Dirección 0x40; bornero V+/GND para la potencia | La Raspberry le manda las posiciones y ella genera los pulsos de los 6 servos | AliExpress |
-| 4 | Raspberry Pi 3B + tarjeta microSD | 1 | Ubuntu 24.04 + ROS 2 Jazzy | Cerebro del robot | URJC (préstamo) |
-| 5 | UBEC 8 A (máx. 12 A), entrada 7-25.5 V | 1 | Jumper en **5.0 V** | Alimenta los servos (a través de la PCA9685) | AliExpress |
-| 6 | Convertidor 5 V con salida USB-A + cable USB-A a micro-USB | 1 | — | Alimenta la Raspberry, separada de los servos para que no se reinicie | AliExpress |
-| 7 | Sensor de ultrasonidos HC-SR04 | 1 | 2-400 cm, cono de 15° (datasheet) | Distancia a la contrahuella y al obstáculo. Pegado con silicona en la cara frontal | URJC (préstamo) |
-| 8 | Raspberry Pi Camera v1.3 (OV5647) + cable plano CSI | 1 | Campo de visión horizontal 53.5° | Ver la escalera y el obstáculo | AliExpress |
-| 9 | Interruptor redondo (tipo KCD1) | 1 | En el cable + de la batería | Encender y apagar el robot | AliExpress |
-| 10 | Pulsador | 1 | Entre GPIO17 y GND | Inicio/parada (obligatorio en el enunciado) | AliExpress |
-| 11 | LED de 5 mm (verde, rojo y amarillo) | 3 | GPIO27, GPIO22 y GPIO5 | Indicar el estado del robot | URJC (préstamo) |
-| 12 | Resistencia 330 Ω | 3 | — | Una por LED | AliExpress |
-| 13 | Resistencia 1 kΩ | 1 | — | Divisor del ECHO del HC-SR04 (5 V → 3.3 V) | AliExpress |
-| 14 | Resistencia 2 kΩ (o 2 de 1 kΩ en serie) | 1 | — | Divisor del ECHO del HC-SR04 | AliExpress |
-| 15 | Conector XT60 hembra con cable | 1 | — | Sacar la potencia de la batería | AliExpress |
-| 16 | Cables (dupont, de silicona) y termorretráctil | — | Empalmes soldados, siempre con termorretráctil | Conexiones | AliExpress |
+| 1 | 2S LiPo battery 7.4 V 2200 mAh, XT60 connector | 1 | 8.4 V when charged | Powers the whole robot. Sits inside the head | AliExpress |
+| 2 | DS3225 servo (25 kg·cm) | 6 | 4.8-6.8 V; ≈ 2.40 N·m at 5 V; 60 g (datasheet) | 3 per leg: hip, femur and tibia | AliExpress |
+| 3 | PCA9685 servo driver board (16 channels, I2C) | 1 | Address 0x40; V+/GND terminal block for power | The Raspberry Pi sends it the positions and it generates the pulses for the 6 servos | AliExpress |
+| 4 | Raspberry Pi 3B + microSD card | 1 | Ubuntu 24.04 + ROS 2 Jazzy | The robot's brain | URJC (loan) |
+| 5 | 8 A UBEC (max 12 A), 7-25.5 V input | 1 | Jumper at **5.0 V** | Powers the servos (through the PCA9685) | AliExpress |
+| 6 | 5 V converter with USB-A output + USB-A to micro-USB cable | 1 | — | Powers the Raspberry Pi, separate from the servos so it does not reboot | AliExpress |
+| 7 | HC-SR04 ultrasonic sensor | 1 | 2-400 cm, 15° cone (datasheet) | Distance to the riser and to the obstacle. Glued with silicone on the front face | URJC (loan) |
+| 8 | Raspberry Pi Camera v1.3 (OV5647) + CSI ribbon cable | 1 | 53.5° horizontal field of view | Seeing the staircase and the obstacle | AliExpress |
+| 9 | Round switch (KCD1 type) | 1 | On the battery + wire | Turning the robot on and off | AliExpress |
+| 10 | Push button | 1 | Between GPIO17 and GND | Start/stop (required by the assignment) | AliExpress |
+| 11 | 5 mm LED (green, red and blue; the wiring diagram says yellow) | 3 | GPIO27, GPIO22 and GPIO5 | Showing the robot state | URJC (loan) |
+| 12 | 330 Ω resistor | 3 | — | One per LED | AliExpress |
+| 13 | 1 kΩ resistor | 1 | — | HC-SR04 ECHO divider (5 V → 3.3 V) | AliExpress |
+| 14 | 2 kΩ resistor (or 2 × 1 kΩ in series) | 1 | — | HC-SR04 ECHO divider | AliExpress |
+| 15 | Female XT60 connector with cable | 1 | — | Taking power from the battery | AliExpress |
+| 16 | Wires (dupont, silicone) and heat-shrink | — | Soldered joints, always with heat-shrink | Connections | AliExpress |
 
-## Mecánica
+## Mechanics
 
-| # | Componente | Cant. | Datos | Para qué | Dónde |
+| # | Component | Qty. | Data | Purpose | Source |
 |---|---|---|---|---|---|
-| 17 | Ball caster (bola de Ø 20 mm) | 2 | 30 × 30 × 24 mm, 22 g | Ruedan por la contrahuella al subir. Cara frontal de la cabeza | AliExpress |
-| 18 | Rodamiento del eje de la pierna (cabeza) | 2 | Ø 11 mm exterior, Ø 5 mm interior, 5 mm de ancho | Apoyo del eje de cada pierna en la cabeza | AliExpress |
-| 19 | Rodamiento de la tibia | 4 | Ø 10 mm exterior, Ø 3 mm interior, 3 mm de ancho | 2 por pierna, en la articulación de la tibia | AliExpress |
-| 20 | Varilla de fibra de carbono | 2 | ≈ 97 mm de largo | Refuerzo dentro de los bar linkage de la tibia | AliExpress |
-| 21 | Piezas impresas en 3D: cabeza, tapa y cubierta de la cámara ([`cad/cabeza/`](../cad/cabeza/README.md)); fémures, tibias, bar linkage y conexión de los motores ([`cad/piernas/`](../cad/piernas/README.md)) | — | Cabeza: PLA Aero (cabeza + tapa ≈ 190 g). Piernas: PA6-GF (≈ 150 g las dos). Relleno 35 % giroide ([ajustes](../cad/README.md#ajustes-de-impresión)) | Estructura | Impresas en la H2D de RoboTech |
-| 22 | Tornillería | — | Ver [`../cad/cabeza/README.md`](../cad/cabeza/README.md#tornillería) (cabeza) | Montaje | AliExpress |
+| 17 | Ball caster (Ø 20 mm ball) | 2 | 30 × 30 × 24 mm, 22 g | Roll along the riser while climbing. Front face of the head | AliExpress |
+| 18 | Leg shaft bearing (head) | 2 | Ø 11 mm outer, Ø 5 mm inner, 5 mm wide | Support of each leg shaft in the head | AliExpress |
+| 19 | Tibia bearing | 4 | Ø 10 mm outer, Ø 3 mm inner, 3 mm wide | 2 per leg, in the tibia joint | AliExpress |
+| 20 | Carbon-fibre rod | 2 | ≈ 97 mm long | Reinforcement inside the tibia bar linkages | AliExpress |
+| 21 | 3D-printed parts: head, lid and camera cover ([`cad/cabeza/`](../cad/cabeza/README.md)); femurs, tibias, bar linkages and motor couplings ([`cad/piernas/`](../cad/piernas/README.md)) | — | Head: PLA Aero (head + lid ≈ 190 g). Legs: PA6-GF (≈ 150 g both). 35 % gyroid infill ([settings](../cad/README.md#print-settings)) | Structure | Printed on RoboTech's H2D |
+| 22 | Screws | — | See [`../cad/cabeza/README.md`](../cad/cabeza/README.md#screws) (head) | Assembly | AliExpress |
 
-## Masa
+## Mass
 
 | | |
 |---|---|
-| Masa de las piezas impresas | Cabeza + tapa ≈ 190 g, piernas ≈ 150 g (el robot montado no se pesó) |
+| Mass of the printed parts | Head + lid ≈ 190 g, legs ≈ 150 g (the assembled robot was not weighed) |

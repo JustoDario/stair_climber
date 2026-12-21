@@ -1,10 +1,10 @@
-# Controllers de Erik
+# Erik's controllers
 
-Carpeta de Erik en el torneo ([`TORNEO.md`](../TORNEO.md)). Solo Erik (y su agente) toca esta carpeta. Una subcarpeta
-por versión: `erik/<controller>/` con `controller.cmake`, `README.md` y `launch/erik_<controller>.launch.py`
-(plantilla: [`referencia/climb_178`](../referencia/climb_178/)).
+Erik's folder in the tournament ([`TORNEO.md`](../TORNEO.md)). Only Erik (and their agent) touches this folder. One
+subfolder per version: `erik/<controller>/` with `controller.cmake`, `README.md` and `launch/erik_<controller>.launch.py`
+(template: [`referencia/climb_178`](../referencia/climb_178/)).
 
-| Controller | Categoría | Candidato | Puntuación oficial (modelo) | Idea |
+| Controller | Category | Candidate | Official score (model) | Idea |
 |---|---|---|---|---|
-| [`subida_rapida`](subida_rapida/) | subida | **Candidato: subida** | 100 / 100 (`b939848`) | Aproximación con el HC-SR04 + `climb_178` re-temporizado (≈ 54 s/peldaño) + giro corrector entre peldaños |
-| [`autonomia_lateral`](autonomia_lateral/) | autonomia | **Candidato: autonomia** | 100 / 100 (`b939848`) | Rodea el tubo de lado (sin girar), contrahuella en 43-51 s, y sube como `subida_rapida` |
+| [`subida_rapida`](subida_rapida/) | climb (`subida`) | **Candidate: climb** | 100 / 100 (`b939848`) | Approach with the HC-SR04 + re-timed `climb_178` (≈ 54 s/step) + corrective turn between steps |
+| [`autonomia_lateral`](autonomia_lateral/) | autonomy (`autonomia`) | **Candidate: autonomy** | 100 / 100 (`b939848`) | Goes around the pipe sideways (without turning), reaches the riser in 43-51 s, and climbs like `subida_rapida` |

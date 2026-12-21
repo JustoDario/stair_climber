@@ -1,8 +1,8 @@
-# Controllers de Justo
+# Justo's controllers
 
-Carpeta de Justo en el torneo ([`TORNEO.md`](../TORNEO.md)). Solo Justo (y su agente) toca esta carpeta. Una subcarpeta
-por versión: `justo/<controller>/` con `controller.cmake`, `README.md` y `launch/justo_<controller>.launch.py`
-(plantilla: [`referencia/climb_178`](../referencia/climb_178/)).
+Justo's folder in the tournament ([`TORNEO.md`](../TORNEO.md)). Only Justo (and their agent) touches this folder. One
+subfolder per version: `justo/<controller>/` with `controller.cmake`, `README.md` and `launch/justo_<controller>.launch.py`
+(template: [`referencia/climb_178`](../referencia/climb_178/)).
 
-| Controller | Categoría | Candidato | Puntuación oficial (modelo) | Idea |
+| Controller | Category | Candidate | Official score (model) | Idea |
 |---|---|---|---|---|

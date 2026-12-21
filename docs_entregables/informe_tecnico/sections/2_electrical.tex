@@ -1,0 +1,138 @@
+% =================================================================== 2 · ELECTRICAL ASSEMBLY
+\setcajetin{2 \textperiodcentered{} ELECTRICAL ASSEMBLY}
+\section{Electrical assembly}\label{sec:electrico}
+
+\newcommand{\paso}[2]{\par\noindent\tikz[baseline=(n.base)]\node[fill=acento, text=plano, font=\bfseries, inner sep=1.6mm,
+  rounded corners=0.5mm] (n) {STEP #1};\hspace{2mm}{\large\bfseries #2}\par\vspace{1mm}}
+
+\noindent
+\begin{minipage}[t]{0.50\linewidth}
+\vspace{0pt}
+Everything goes inside the head. The golden rule: \textbf{servo power comes from the UBEC, never from the Raspberry Pi},
+and \textbf{all GNDs are tied together}.
+
+\vspace{2mm}
+\noindent\begin{tikzpicture}[x=1cm, y=1cm,
+  caja/.style={draw=tiza, line width=0.6pt, fill=plano, rounded corners=0.6mm, align=center, font=\scriptsize\bfseries,
+               minimum height=7mm, inner sep=1.2mm},
+  pot/.style={-{Stealth[length=2mm]}, acento, line width=1.1pt},
+  sen/.style={-{Stealth[length=2mm]}, tiza, line width=0.6pt, dashed}]
+  \node[caja] (bat) at (0,4.2) {LiPo 2S\\7.4 V 2200 mAh};
+  \node[caja] (int) at (0,2.9) {Switch};
+  \node[caja] (ubec) at (-1.9,1.6) {UBEC 8 A\\jumper 5.0 V};
+  \node[caja] (conv) at (1.9,1.6) {Converter\\5 V USB};
+  \node[caja] (pca) at (-1.9,0.2) {PCA9685};
+  \node[caja] (pi) at (1.9,0.2) {Raspberry Pi 3B};
+  \node[caja] (serv) at (-1.9,-1.2) {6 $\times$ DS3225};
+  \node[caja, font=\scriptsize] (sens) at (1.9,-1.4) {HC-SR04 \textperiodcentered{} camera\\button \textperiodcentered{} 3 LEDs};
+  \draw[pot] (bat) -- (int);
+  \draw[pot] (int) -| (ubec); \draw[pot] (int) -| (conv);
+  \draw[pot] (ubec) -- node[left, font=\tiny, text=acento]{V+ / GND} (pca);
+  \draw[pot] (conv) -- node[right, font=\tiny, text=acento]{micro-USB} (pi);
+  \draw[pot] (pca) -- (serv);
+  \draw[sen] (pi) -- node[above, font=\tiny, text=tiza]{I2C} (pca);
+  \draw[sen] (pi) -- node[right, font=\tiny]{GPIO / CSI} (sens);
+  \draw[acento, line width=1.1pt] (2.9,3.9) -- ++(0.5,0) node[right, font=\tiny, text=tiza]{power};
+  \draw[tiza, dashed, line width=0.6pt] (2.9,3.5) -- ++(0.5,0) node[right, font=\tiny, text=tiza]{signal};
+\end{tikzpicture}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.46\linewidth}
+\vspace{0pt}
+\centering\recorte[2]{6.6cm}{figuras/fotos/electronica.jpg}{The electronics inside the head}
+\end{minipage}
+
+\vspace{2mm}
+\paso{1}{Power}
+\noindent\begin{minipage}[t]{0.48\linewidth}\small
+\begin{enumerate}[label=\textcolor{acento}{\arabic*.}, leftmargin=1.4em]
+  \item Solder the \textbf{switch} on the battery + (XT60).
+  \item After the switch, split the + into two branches with a soldered, heat-shrunk splice: one to the
+        \textbf{8 A UBEC} (jumper at \textbf{5.0 V}) and the other to the \textbf{5 V converter}, which powers the Pi
+        with a USB-A $\rightarrow$ micro-USB cable.
+  \item Join \textbf{all the negatives} in a single splice.
+  \item UBEC output $\rightarrow$ blue V+ / GND terminal block of the PCA9685.
+\end{enumerate}
+{\color{tenue}\footnotesize Why two branches? When the servos pull at the same time the voltage drops; if the Pi hung
+from the same output, it would reboot.}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\linewidth}
+\vspace{0pt}\centering\recorte[-1.5]{7.2cm}{figuras/electrico/en/potencia.png}{Power diagram}
+\end{minipage}
+\newpage
+
+\paso{2}{The Raspberry Pi and its pins}
+\noindent\begin{minipage}[t]{0.50\linewidth}
+\vspace{0pt}
+{\small Board seen from above with the USB ports facing down: \textbf{pin 1} is at the top right (square pad).}
+
+{\scriptsize\begin{tabularx}{\linewidth}{@{}r l L@{}}
+\toprule
+\textbf{Pin} & \textbf{Name} & \textbf{Goes to}\\\midrule
+1 / 3 / 5 / 6 & 3.3V, SDA, SCL, GND & PCA9685 (VCC, SDA, SCL, GND) \\
+2 / 14 & 5V / GND & HC-SR04 VCC / GND \\
+16 & GPIO23 & HC-SR04 TRIG \\
+18 & GPIO24 & HC-SR04 ECHO, \textbf{through the divider} \\
+11 / 9 & GPIO17 / GND & Start/stop button \\
+13 / 15 / 29 & GPIO27 / 22 / 5 & 330\,$\Omega$ $\rightarrow$ green / red / blue LED \\
+39 & GND & LED $-$ legs \\
+CSI & connector & Camera v1.3 (ribbon cable) \\
+\bottomrule
+\end{tabularx}}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.46\linewidth}
+\vspace{0pt}\centering\recorte[1.5]{6.0cm}{figuras/electrico/en/gpio_rpi3b.png}{Pi 3B GPIO}
+\end{minipage}
+
+\paso{3}{Servos on the PCA9685}
+\noindent\begin{minipage}[t]{0.46\linewidth}
+\vspace{0pt}\centering\recorte[-1.5]{6.8cm}{figuras/electrico/en/pca9685_servos.png}{Channels 0-2 right, 3-5 left}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.50\linewidth}\small
+\vspace{0pt}
+\begin{itemize}
+  \item Each servo in its column: \textbf{brown $\rightarrow$ GND}, \textbf{red $\rightarrow$ V+},
+        \textbf{orange $\rightarrow$ signal}.
+  \item Channels 0, 1, 2: hip, femur and tibia of the \textbf{right} leg; 3, 4, 5: the \textbf{left} one. If the order
+        changes, change the \texttt{channel} in \texttt{servos.yaml}.
+  \item The board logic runs at 3.3 V from the Pi (VCC pin) and the power through the terminal block (5 V from the
+        UBEC): they are two separate supplies.
+  \item Check: \texttt{i2cdetect -y 1} must show \texttt{40}.
+\end{itemize}
+\end{minipage}
+
+\paso{4}{HC-SR04, button and LEDs}
+\noindent\begin{minipage}[t]{0.50\linewidth}\small
+\vspace{0pt}
+\begin{itemize}
+  \item \textbf{HC-SR04}: ECHO outputs 5 V and the GPIO only tolerates 3.3 V. Always through the divider on the right.
+  \item \textbf{Button}: between GPIO17 and GND, without a resistor (the Pi's internal pull-up is used).
+  \item \textbf{LEDs}: long leg (+) to the 330\,$\Omega$ resistor and the GPIO; short leg to GND.
+\end{itemize}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.46\linewidth}
+\vspace{0pt}\centering
+\begin{tikzpicture}[font=\scriptsize, line width=0.7pt, tiza]
+  \node[draw, rounded corners=0.5mm, inner sep=1.5mm] (e) at (0,0) {ECHO (5 V)};
+  \draw (e.east) -- ++(0.4,0) to[out=0,in=180] ++(0,0);
+  \draw (e.east) -- ++(0.3,0) -- ++(0.15,0.12) -- ++(0.15,-0.24) -- ++(0.15,0.24) -- ++(0.15,-0.24) -- ++(0.15,0.12)
+        node[midway, above=2mm, text=acento]{1 k$\Omega$} -- ++(0.4,0) coordinate (m);
+  \fill (m) circle (0.6mm);
+  \draw (m) -- ++(0.9,0) node[right, draw, rounded corners=0.5mm, inner sep=1.5mm]{GPIO24 (pin 18)};
+  \draw (m) -- ++(0,-0.3) -- ++(-0.12,-0.15) -- ++(0.24,-0.15) -- ++(-0.24,-0.15) -- ++(0.24,-0.15) -- ++(-0.12,-0.1)
+        node[pos=0.4, right=2mm, text=acento]{2 k$\Omega$} -- ++(0,-0.3) node[below]{GND};
+\end{tikzpicture}
+\end{minipage}
+
+\vspace{2mm}
+\noindent\fcolorbox{acento}{plano}{\begin{minipage}{0.97\linewidth}\small
+\textcolor{acento}{\textbf{BEFORE PLUGGING IN THE BATTERY}}
+\begin{enumerate}[label=\textcolor{acento}{$\square$}, leftmargin=1.4em, itemsep=0pt]
+  \item UBEC jumper at \textbf{5.0 V}. Never at 7.4 V: it would burn the servos.
+  \item With the multimeter and nothing connected: UBEC at 5 V and converter at 5 V.
+  \item GNDs tied: battery, UBEC, converter, PCA9685 and Raspberry Pi.
+  \item Splices soldered and heat-shrunk. No 5 V on any GPIO (ECHO always through the divider).
+  \item Battery charged outside the robot, with its charger and the balance lead. Below $\approx$\,7 V the UBEC shuts
+        down.
+\end{enumerate}
+\end{minipage}}
+\newpage

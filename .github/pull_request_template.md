@@ -1,18 +1,18 @@
-## Qué cambia y por qué
+## What changes and why
 
-<!-- 2-4 líneas. Enlaza la issue si existe. -->
+<!-- 2-4 lines. Link the issue if there is one. -->
 
-## Cómo probarlo
+## How to test it
 
 ```bash
-# comandos exactos para que el revisor lo reproduzca
+# exact commands so the reviewer can reproduce it
 ```
 
 ## Checklist
 
-- [ ] README del paquete (o el raíz) actualizado si el cambio es significativo
-- [ ] `docs/contribuciones.md` actualizado con mi parte
-- [ ] Parámetros físicos nuevos con su origen (`medido` / `datasheet` / `estimado`)
-- [ ] Mismos nombres de joints/topics/controladores en sim y real
-- [ ] Sin atribuciones a IA en commits ni en esta descripción
-- [ ] Compila y la CI pasa
+- [ ] Package README (or the root one) updated if the change is significant
+- [ ] `docs/contribuciones.md` updated with my part
+- [ ] New physical parameters state their origin (`medido` / `datasheet` / `estimado`)
+- [ ] Same joint/topic/controller names in simulation and on the real robot
+- [ ] No AI attribution in commits or in this description
+- [ ] It builds and CI passes

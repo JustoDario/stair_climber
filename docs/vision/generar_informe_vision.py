@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Informe de revisión de stair_climber_vision en Gazebo (informe_stair_climber_vision.pdf).
+"""Review report of stair_climber_vision in Gazebo (stair_climber_vision_report.pdf).
 
-Las imágenes de img/ son capturas de Gazebo del 2026-12-16 (mundo stairs.sdf, robot colocado con set_pose, 1.5 s de
-gateo, parado 1 s y 1.5 s de muestras; mediana de los ángulos). La figura de la dispersión de las aristas se
-calcula aquí a partir de las imágenes crudas p*_raw.png, con el mismo Canny/Hough que stair_detector.cpp.
-Regenerar:
+The images in img/ are Gazebo captures from 2026-12-16 (stairs.sdf world, robot placed with set_pose, 1.5 s of
+crawling, stopped 1 s and 1.5 s of samples; median of the angles). The edge-spread figure is computed here from
+the raw images p*_raw.png, with the same Canny/Hough as stair_detector.cpp. The original Spanish edition is
+spanish/informe_stair_climber_vision.pdf.
+Regenerate:
 
-  python3 docs/vision/generar_informe_vision.py        (necesita matplotlib, numpy y opencv)
+  python3 docs/vision/generar_informe_vision.py        (needs matplotlib, numpy and opencv)
 """
 import math
 import textwrap
@@ -43,7 +44,7 @@ PITCH = {'abajo': 0.219, 'arriba': -0.197}   # base.pitch de cada instancia [rad
 
 
 class Doc:
-    """Maquetador mínimo: va colocando bloques de arriba abajo y abre página cuando no caben."""
+    """Minimal layout engine: places blocks from top to bottom and opens a new page when they do not fit."""
 
     def __init__(self, pdf):
         self.pdf, self.fig, self.y, self.n = pdf, None, TOP, 0
@@ -56,7 +57,7 @@ class Doc:
         self.n += 1
 
     def flush(self):
-        self.fig.text(0.5, 0.022, f'stair_climber_vision: revisión en Gazebo · {self.n}', ha='center', fontsize=7,
+        self.fig.text(0.5, 0.022, f'stair_climber_vision: review in Gazebo · {self.n}', ha='center', fontsize=7,
                       color='#888')
         self.pdf.savefig(self.fig)
         plt.close(self.fig)
@@ -134,11 +135,11 @@ class Doc:
 
 
 def edge_spread(path, pitches):
-    """Dispersión (desv. circular, deg) de las direcciones de las aristas horizontales para cada pitch supuesto.
+    """Spread (circular std. dev., deg) of the directions of the horizontal edges for each assumed pitch.
 
-    Mismo preprocesado que stair_detector.cpp con vision.yaml (320 px, blur 5, Canny 20/60, Hough 30/0.15/0.03,
-    inclinación <= 0.6 rad, margen de horizonte 0.02, min_plane_tilt 0.05); cámara en base_link con rpy 0 y
-    fx = 634.8 a 640 px (Gazebo = calibración nominal). Sin el filtro de cluster del nodo: todas las aristas.
+    Same preprocessing as stair_detector.cpp with vision.yaml (320 px, blur 5, Canny 20/60, Hough 30/0.15/0.03,
+    tilt <= 0.6 rad, horizon margin 0.02, min_plane_tilt 0.05); camera in base_link with rpy 0 and
+    fx = 634.8 at 640 px (Gazebo = nominal calibration). Without the node's cluster filter: all the edges.
     """
     f, cx, cy = 634.8 / 2, 160, 120
     g = cv2.cvtColor(cv2.resize(cv2.imread(str(path)), (320, 240), interpolation=cv2.INTER_AREA),
@@ -174,75 +175,77 @@ def edge_spread(path, pitches):
 def build(pdf):
     d = Doc(pdf)
     d.new_page()
-    d.text('stair_climber_vision: revisión en Gazebo y propuestas de mejora', size=17, weight='bold',
+    d.text('stair_climber_vision: review in Gazebo and proposed improvements', size=17, weight='bold',
            color='#1f4e79', wrap=60)
-    d.text('Para: Erik Aymat · 2026-12-16 · Calleja (stair_climber), commit 737a977', size=9.5, color='#555')
-    d.text('Leyenda: [V] verificado en Gazebo o en el código · [H] hipótesis · [R] recomendación', size=8.5,
+    d.text('To: Erik Aymat · 2026-12-16 · Calleja (stair_climber), commit 737a977', size=9.5, color='#555')
+    d.text('Legend: [V] verified in Gazebo or in the code · [H] hypothesis · [R] recommendation', size=8.5,
            color='#555', gap=0.012)
 
-    d.h1('Contexto')
-    d.text('El nodo se ha usado como entrada del nuevo comportamiento autónomo stairclimber_vision '
-           '(stair_climber_manager), que lee /vision/stairs/angle y /vision/obstacle/angle con el robot parado y toma '
-           'la mediana de 1.5 s. Con él, en Gazebo, el robot rodea el tubo y sube el primer peldaño en 4 de 4 casos '
-           '(120-138 s), frente a 261-325 s del comportamiento solo con sonar. El nodo funciona: con la postura bien '
-           'configurada, el ángulo de la escalera tiene un error ≤ 2° (tabla 1) y el signo (+ = izquierda) es correcto.')
-    d.text('Para llegar ahí hicieron falta parches en el consumidor (dos instancias del nodo y filtros del tubo). '
-           'Este informe recoge lo observado para arreglarlo en el propio nodo. Todas las capturas son de Gazebo '
-           '(mundo stairs.sdf, cámara simulada con la calibración nominal de la v1.3).')
+    d.h1('Context')
+    d.text('The node has been used as the input of the new autonomous behaviour stairclimber_vision '
+           '(stair_climber_manager), which reads /vision/stairs/angle and /vision/obstacle/angle with the '
+           'robot stopped and takes the median over 1.5 s. With it, in Gazebo, the robot goes around the '
+           'tube and climbs the first step in 4 of 4 cases (120-138 s), against 261-325 s for the sonar-only '
+           'behaviour. The node works: with the posture set correctly, the staircase angle has an error ≤ 2° '
+           '(table 1) and the sign (+ = left) is correct.')
+    d.text('Getting there needed patches in the consumer (two instances of the node and tube filters). This '
+           'report collects what was observed so it can be fixed in the node itself. All the captures are '
+           'from Gazebo (stairs.sdf world, simulated camera with the nominal v1.3 calibration).')
 
-    d.h2('Criterio: nada de ajustar el nodo para Gazebo')
-    d.text('Gazebo tiene suelo uniforme, aristas perfectas, sombras duras de una luz direccional, sin ruido ni '
-           'desenfoque, e intrínsecos exactos. La cámara real (v1.3, foco fijo 1 m-∞, a 20-60 cm de la escalera) '
-           'tendrá desenfoque, ruido, aristas con chaflán de 10 mm y luz difusa del laboratorio. Por eso las '
-           'propuestas son cambios de geometría o de lógica que valen igual en los dos casos. No se propone tocar '
-           'umbrales (Canny, Lab, 0.98, dark_threshold...): eso solo tiene sentido con imágenes reales (sección 6).')
+    d.h2('Criterion: no tuning the node for Gazebo')
+    d.text('Gazebo has a uniform floor, perfect edges, hard shadows from a directional light, no noise or '
+           'blur, and exact intrinsics. The real camera (v1.3, fixed focus 1 m-∞, 20-60 cm from the '
+           'staircase) will have blur, noise, edges with a 10 mm chamfer and diffuse lab lighting. That is '
+           'why the proposals are geometry or logic changes that hold in both cases. Touching thresholds '
+           '(Canny, Lab, 0.98, dark_threshold...) is not proposed: that only makes sense with real images '
+           '(section 6).')
 
-    d.h2('Resumen')
+    d.h2('Summary')
     d.table([
-        ['#', 'Problema', 'Prioridad', 'Tipo de arreglo'],
-        ['1', 'Los ángulos dependen del pitch configurado; postura ambigua', 'Alta', 'pitch en runtime / hipótesis'],
-        ['2', 'Coste de CPU (dos instancias, Pi 3B)', 'Alta', 'una sola pasada, menos fps'],
-        ['3', 'Falso obstáculo en la base de la contrahuella', 'Media', 'test geométrico'],
-        ['4', 'La sombra desplaza el rumbo del tubo (13°)', 'Media', 'lógica de bordes'],
-        ['5', 'Sin escalera a < 10 cm de la contrahuella', 'Baja', 'documentar'],
-        ['6', 'Validación con la cámara real', 'Alta', 'rosbag + calibración'],
+        ['#', 'Problem', 'Priority', 'Kind of fix'],
+        ['1', 'The angles depend on the configured pitch; ambiguous posture', 'High', 'runtime pitch / hypotheses'],
+        ['2', 'CPU cost (two instances, Pi 3B)', 'High', 'a single pass, fewer fps'],
+        ['3', 'False obstacle at the base of the riser', 'Medium', 'geometric test'],
+        ['4', 'The shadow shifts the tube bearing (13°)', 'Medium', 'edge logic'],
+        ['5', 'No staircase < 10 cm from the riser', 'Low', 'document'],
+        ['6', 'Validation with the real camera', 'High', 'rosbag + calibration'],
     ], [0.04, 0.47, 0.1, 0.27])
 
     # ---------------------------------------------------------------- 1
-    d.h1('1. Los ángulos dependen del pitch configurado (postura del robot)')
-    d.bullet('En Gazebo el robot reposa en una de dos posturas con los mismos ángulos de las articulaciones: morro '
-             '12.5° abajo (z 0.041 m, el valor por defecto de vision.yaml) o morro 11.3° arriba (z 0.048 m). '
-             'Tras gatear hacia delante quedó morro arriba en 6 de 6 pruebas: lo contrario de lo que dice el README '
-             'del paquete. Tras gatear hacia atrás, varía. Un emote corto para asentarlo dio morro abajo en 4 de 8.',
+    d.h1('1. The angles depend on the configured pitch (robot posture)')
+    d.bullet('In Gazebo the robot rests in one of two postures with the same joint angles: nose 12.5° down '
+             '(z 0.041 m, the default value in vision.yaml) or nose 11.3° up (z 0.048 m). After crawling '
+             'forward it ended nose up in 6 of 6 trials: the opposite of what the package README says. After '
+             'crawling backward, it varies. A short emote to settle it gave nose down in 4 of 8.',
              '[V]')
-    d.bullet('Con la postura equivocada, el ángulo de la escalera sale con 15-50° de error y puede cambiar de '
-             'signo (P7, P8). Y no siempre sale NaN: en P1 la instancia equivocada da −13.6° en 42 de 45 imágenes. '
-             'El consumidor no tiene forma de saber que el valor es malo.', '[V]')
-    d.bullet('Motivo (código): la dirección de cada arista es m × z, con m la normal del plano cámara-arista '
-             'expresada en el marco nivelado (R_level de vision_node.cpp). Un error de pitch inclina ese plano, y '
-             'el error crece con la inclinación de la arista en la imagen, es decir, con el ángulo a la escalera. '
-             'A 0° las dos instancias coinciden (P5, P6).', '[V]')
+    d.bullet('With the wrong posture, the staircase angle comes out with 15-50° of error and can change sign '
+             '(P7, P8). And it is not always NaN: in P1 the wrong instance gives −13.6° in 42 of 45 images. '
+             'The consumer has no way of knowing the value is bad.', '[V]')
+    d.bullet('Reason (code): the direction of each edge is m × z, with m the normal of the camera-edge plane '
+             'expressed in the levelled frame (R_level in vision_node.cpp). A pitch error tilts that plane, '
+             'and the error grows with the tilt of the edge in the image, that is, with the angle to the '
+             'staircase. At 0° both instances agree (P5, P6).', '[V]')
     d.need(0.2)
-    d.text('Tabla 1. Misma posición (x, y) y yaw de Gazebo; solo cambia la postura. Esperado = −yaw. ✓ = instancia '
-           'que coincide con la postura real.', size=8.2, color='#555')
-    rows = [['', 'Postura real', 'Esperado', 'Inst. morro abajo', 'válidas', 'Inst. morro arriba', 'válidas']]
+    d.text('Table 1. Same Gazebo position (x, y) and yaw; only the posture changes. Expected = −yaw. ✓ = '
+           'instance that matches the real posture.', size=8.2, color='#555')
+    rows = [['', 'Real posture', 'Expected', 'Nose-down inst.', 'valid', 'Nose-up inst.', 'valid']]
     for pid, post, yaw, dn, dnv, up, upv in PROBES:
-        rows.append([pid, f'morro {post}', f'{-yaw:+.1f}°', dn + '°' + (' ✓' if post == 'abajo' else ' ✗'), dnv,
+        rows.append([pid, 'nose up' if post == 'arriba' else 'nose down', f'{-yaw:+.1f}°', dn + '°' + (' ✓' if post == 'abajo' else ' ✗'), dnv,
                      up + '°' + (' ✓' if post == 'arriba' else ' ✗'), upv])
     d.table(rows, [0.05, 0.14, 0.1, 0.17, 0.09, 0.17, 0.09], size=8)
     d.images(['p7_raw.png', 'p7_debug_morro_abajo.png', 'p7_debug_morro_arriba.png'],
-             ['P7 cruda (morro abajo, yaw +20°)', 'instancia morro abajo: −18.1° ✓', 'instancia morro arriba: +12.1° ✗'],
+             ['P7 raw (nose down, yaw +20°)', 'nose-down instance: −18.1° ✓', 'nose-up instance: +12.1° ✗'],
              h=0.15)
     d.images(['p8_raw.png', 'p8_debug_morro_abajo.png', 'p8_debug_morro_arriba.png'],
-             ['P8 cruda (morro arriba, yaw +20°)', 'instancia morro abajo: +28.2° ✗', 'instancia morro arriba: −19.8° ✓'],
+             ['P8 raw (nose up, yaw +20°)', 'nose-down instance: +28.2° ✗', 'nose-up instance: −19.8° ✓'],
              h=0.15)
-    d.text('Figura 1. Misma posición y yaw, distinta postura. Rojo: arista elegida como base de la contrahuella.',
+    d.text('Figure 1. Same position and yaw, different posture. Red: edge chosen as the base of the riser.',
            size=8.2, color='#555')
 
-    d.h2('¿Se puede sacar el pitch de la propia imagen?')
-    d.text('Todas las aristas de la escalera son paralelas en 3D. Con el pitch correcto, sus direcciones calculadas '
-           'coinciden; con uno incorrecto, se separan. La figura 2 calcula esa dispersión para cada pitch supuesto, '
-           'con el mismo preprocesado que el nodo, sobre las 8 imágenes crudas.')
+    d.h2('Can the pitch be obtained from the image itself?')
+    d.text('All the staircase edges are parallel in 3D. With the correct pitch, their computed directions '
+           'agree; with a wrong one, they spread. Figure 2 computes that spread for each assumed pitch, with '
+           'the same preprocessing as the node, on the 8 raw images.')
     pitches = np.radians(np.arange(-25, 25.1, 0.5))
     ax = d.axes(0.2)
     res = []
@@ -250,11 +253,11 @@ def build(pdf):
         n, sp = edge_spread(IMG / f'{pid.lower()}_raw.png', pitches)
         res.append((pid, post, n, sp))
         ax.plot(np.degrees(pitches), sp, '-' if post == 'arriba' else '--', lw=1.4,
-                label=f'{pid} morro {post} ({n} aristas)')
+                label=f'{pid} nose {"up" if post == "arriba" else "down"} ({n} edges)')
     for v, c in ((12.5, '#c0392b'), (-11.3, '#1e7b34')):
         ax.axvline(v, color=c, lw=0.8, ls=':')
-    ax.set_xlabel('pitch supuesto [deg] (> 0 = morro abajo)', fontsize=8)
-    ax.set_ylabel('dispersión de las aristas [deg]', fontsize=8)
+    ax.set_xlabel('assumed pitch [deg] (> 0 = nose down)', fontsize=8)
+    ax.set_ylabel('edge spread [deg]', fontsize=8)
     ax.set_ylim(0, 40)
     ax.tick_params(labelsize=7)
     ax.legend(fontsize=6.5, ncol=2)
@@ -262,120 +265,129 @@ def build(pdf):
     sp_at = lambda sp, p: sp[int(np.argmin(np.abs(pitches - p)))]   # noqa: E731
     up = [(sp_at(s, PITCH['arriba']), sp_at(s, PITCH['abajo']), n) for _, post, n, s in res if post == 'arriba']
     dn = [(sp_at(s, PITCH['abajo']), sp_at(s, PITCH['arriba']), n) for _, post, n, s in res if post == 'abajo']
-    d.text('Figura 2. Líneas verticales: pitch real de cada postura (verde: morro arriba, rojo: morro abajo).',
+    d.text('Figure 2. Vertical lines: real pitch of each posture (green: nose up, red: nose down).',
            size=8.2, color='#555')
-    d.bullet(f'Morro arriba (P2, P4, P6, P8): se ven {min(x[2] for x in up)}-{max(x[2] for x in up)} aristas; '
-             f'dispersión {min(x[0] for x in up):.1f}-{max(x[0] for x in up):.1f}° con el pitch correcto frente a '
-             f'{min(x[1] for x in up):.1f}-{max(x[1] for x in up):.1f}° con el otro. Distingue bien.', '[V]')
-    d.bullet(f'Morro abajo (P1, P3, P5, P7): solo {min(x[2] for x in dn)}-{max(x[2] for x in dn)} aristas (la base '
-             f'de la contrahuella y poco más) y las dos hipótesis dan dispersiones parecidas '
-             f'({min(x[0] for x in dn):.1f}-{max(x[0] for x in dn):.1f}° frente a '
-             f'{min(x[1] for x in dn):.1f}-{max(x[1] for x in dn):.1f}°). No distingue. Buscar el pitch libre '
-             '(mínimo de la curva) tampoco funciona: se va a los extremos del rango.', '[V]')
-    d.bullet('En la escalera real el chaflán da dos aristas por peldaño y puede haber más líneas (juntas, '
-             'barandilla, sombras): no se sabe si ayuda o empeora hasta probarlo con imágenes reales.', '[H]')
+    d.bullet(f'Nose up (P2, P4, P6, P8): {min(x[2] for x in up)}-{max(x[2] for x in up)} edges are seen; '
+             f'spread {min(x[0] for x in up):.1f}-{max(x[0] for x in up):.1f}° with the correct pitch against '
+             f'{min(x[1] for x in up):.1f}-{max(x[1] for x in up):.1f}° with the other one. It discriminates well.', '[V]')
+    d.bullet(f'Nose down (P1, P3, P5, P7): only {min(x[2] for x in dn)}-{max(x[2] for x in dn)} edges (the base '
+             f'of the riser and little else) and both hypotheses give similar spreads '
+             f'({min(x[0] for x in dn):.1f}-{max(x[0] for x in dn):.1f}° against '
+             f'{min(x[1] for x in dn):.1f}-{max(x[1] for x in dn):.1f}°). It does not discriminate. Searching for the free pitch '
+             '(minimum of the curve) does not work either: it goes to the ends of the range.', '[V]')
+    d.bullet('On the real staircase the chamfer gives two edges per step and there may be more lines '
+             '(joints, handrail, shadows): whether that helps or hurts is unknown until it is tried with '
+             'real images.', '[H]')
 
-    d.h2('Propuestas')
-    d.bullet('Primero medir en el robot real si existe la ambigüedad: pitch de la cabeza en reposo tras gatear '
-             'adelante y atrás (un inclinómetro del móvil sobre la tapa basta), unas 10 repeticiones. Si la postura '
-             'real es siempre la misma, basta con poner ese valor en vision.yaml.', '[R]')
-    d.bullet('Que base.pitch y base.height se puedan cambiar en marcha (add_on_set_parameters_callback) o leerlos '
-             'de un topic (p. ej. std_msgs/Float64 o sensor_msgs/Imu). Así el consumidor, o una IMU si el equipo '
-             'decide montarla, los fija sin reiniciar el nodo. Cambio pequeño y sin riesgo.', '[R]')
-    d.bullet('Evaluar varias hipótesis de pitch en una sola pasada: Canny, Hough y la segmentación Lab no dependen '
-             'del pitch; solo la proyección de los rayos. Proyectar los mismos segmentos con 2 pitch cuesta casi '
-             'lo mismo que con uno, y evita la segunda instancia que hoy lanza stairclimber_vision.launch.py.', '[R]')
-    d.bullet('Publicar una medida de calidad junto al ángulo (support, número de inliers y la dispersión de la '
-             'figura 2), por ejemplo en /vision/stairs/quality. Usar la dispersión para rechazar (NaN) cuando sea '
-             'alta, no para elegir la postura: según la figura 2 no siempre discrimina.', '[R]')
-    d.bullet('La única medida que no depende de la escena es una IMU (pitch directo). Es un cambio de hardware: lo '
-             'decide el equipo, no es parte del nodo.', '[R]')
+    d.h2('Proposals')
+    d.bullet('First measure on the real robot whether the ambiguity exists: head pitch at rest after '
+             'crawling forward and backward (a phone inclinometer on the lid is enough), about 10 '
+             'repetitions. If the real posture is always the same, it is enough to put that value in '
+             'vision.yaml.', '[R]')
+    d.bullet('Allow base.pitch and base.height to be changed at runtime (add_on_set_parameters_callback) or '
+             'read them from a topic (e.g. std_msgs/Float64 or sensor_msgs/Imu). That way the consumer, or '
+             'an IMU if the team decides to mount one, sets them without restarting the node. Small, '
+             'risk-free change.', '[R]')
+    d.bullet('Evaluate several pitch hypotheses in a single pass: Canny, Hough and the Lab segmentation do '
+             'not depend on the pitch; only the projection of the rays does. Projecting the same segments '
+             'with 2 pitches costs almost the same as with one, and avoids the second instance that '
+             'stairclimber_vision.launch.py launches today.', '[R]')
+    d.bullet('Publish a quality measure along with the angle (support, number of inliers and the spread of '
+             'figure 2), for example on /vision/stairs/quality. Use the spread to reject (NaN) when it is '
+             'high, not to choose the posture: according to figure 2 it does not always discriminate.', '[R]')
+    d.bullet('The only measurement that does not depend on the scene is an IMU (direct pitch). It is a '
+             'hardware change: the team decides, it is not part of the node.', '[R]')
 
     # ---------------------------------------------------------------- 2
-    d.h1('2. Coste de CPU')
-    d.bullet('En el PC de pruebas (Ryzen 7 5800H) cada instancia consume ≈ 55 % de un núcleo procesando la imagen '
-             'de 640×480 a 30 fps (top, 10 s), y publica a 29.8 Hz. stairclimber_vision lanza dos instancias.',
+    d.h1('2. CPU cost')
+    d.bullet('On the test PC (Ryzen 7 5800H) each instance uses ≈ 55 % of a core processing the 640×480 '
+             'image at 30 fps (top, 10 s), and publishes at 29.8 Hz. stairclimber_vision launches two '
+             'instances.',
              '[V]')
-    d.bullet('Un núcleo Cortex-A53 a 1.2 GHz de la Pi 3B es bastante más lento que uno del Ryzen, y la Pi también '
-             'corre camera_ros, el HC-SR04, ros2_control y la locomoción con 1 GB de RAM. Lo esperable es que el '
-             'nodo no llegue a 30 fps y que compita con el control de los servos. Sin medir.', '[H]')
-    d.bullet('Medir en la Pi con top antes de nada. El consumidor solo lee con el robot parado (ventana de 1.5 s), '
-             'así que 5-10 fps sobran: bajar los fps de la cámara en camera_ros o subir processing.every_n. Y la '
-             'pasada única de la propuesta 1 divide el coste entre dos. No bajar processing.width de 320 sin probar '
-             'con imágenes reales (las aristas desenfocadas se pierden antes).', '[R]')
+    d.bullet('A 1.2 GHz Cortex-A53 core of the Pi 3B is quite a bit slower than a Ryzen core, and the Pi '
+             'also runs camera_ros, the HC-SR04, ros2_control and the locomotion with 1 GB of RAM. The node '
+             'can be expected not to reach 30 fps and to compete with the servo control. Not measured.', '[H]')
+    d.bullet('Measure on the Pi with top first. The consumer only reads with the robot stopped (1.5 s '
+             'window), so 5-10 fps is plenty: lower the camera fps in camera_ros or raise '
+             'processing.every_n. And the single pass of proposal 1 halves the cost. Do not lower '
+             'processing.width below 320 without testing with real images (blurred edges are lost sooner).', '[R]')
 
     # ---------------------------------------------------------------- 3
-    d.h1('3. Falso obstáculo en la base de la contrahuella')
-    d.images(['falso_obstaculo_contrahuella.png'], ['Frente a la contrahuella, yaw −6°, tubo fuera de la imagen: obstáculo −9.9°'],
+    d.h1('3. False obstacle at the base of the riser')
+    d.images(['falso_obstaculo_contrahuella.png'], [('Facing the riser, yaw −6°, tube outside the image: '
+                                                     'obstacle −9.9°')],
              h=0.22)
-    d.bullet('En la imagen el tubo está fuera del campo de visión (a ≈ −47° del eje; la cámara cubre '
-             '±26.75°), pero el nodo publica un obstáculo a −9.9° en 32 de 46 imágenes: la franja amarilla en la '
-             'base de la contrahuella. En otras vistas de frente a la contrahuella salieron rumbos de −7° a +17°.',
+    d.bullet('In the image the tube is outside the field of view (at ≈ −47° from the axis; the camera covers '
+             '±26.75°), but the node publishes an obstacle at −9.9° in 32 of 46 images: the yellow band at '
+             'the base of the riser. In other views facing the riser, bearings from −7° to +17° came out.',
              '[V]')
-    d.bullet('Por qué (código): si la escalera no se detecta, no se aplica el recorte stair_margin; la contrahuella '
-             'es más oscura que el suelo, así que es candidata y "alta" (cruza el horizonte). El filtro de filas '
-             'completas pide > 98 % del ancho y las dos esquinas; aquí la franja cubre ≈ 92 % del ancho (estimado '
-             'sobre la imagen) y pasa.', '[V]')
-    d.bullet('Propuesta geométrica, independiente de la luz: un tubo apoya en el suelo en un arco corto; una '
-             'contrahuella, en una recta larga. Proyectar al suelo el borde inferior del blob y descartarlo si es '
-             'una recta (residuo pequeño) más larga que un tubo plausible (parámetro, p. ej. 2 × diámetro; el '
-             'diámetro del tubo de la demo no está confirmado). Otra opción: descartar el blob si su borde inferior '
-             'coincide con un segmento de Hough del detector de escaleras, aunque la escalera no llegue a '
-             'detectarse. No proponemos bajar el 0.98: es un umbral que depende de la escena.', '[R]')
+    d.bullet('Why (code): if the staircase is not detected, the stair_margin crop is not applied; the riser '
+             'is darker than the floor, so it is a candidate and "tall" (it crosses the horizon). The '
+             'full-row filter requires > 98 % of the width and both corners; here the band covers ≈ 92 % of '
+             'the width (estimated on the image) and passes.', '[V]')
+    d.bullet('Geometric proposal, independent of the lighting: a tube rests on the floor along a short arc; '
+             'a riser, along a long straight line. Project the bottom edge of the blob onto the floor and '
+             'discard it if it is a straight line (small residual) longer than a plausible tube (parameter, '
+             'e.g. 2 × diameter; the diameter of the demo tube is not confirmed). Another option: discard '
+             'the blob if its bottom edge matches a Hough segment of the stair detector, even if the '
+             'staircase is not detected. We do not propose lowering the 0.98: it is a scene-dependent '
+             'threshold.', '[R]')
 
     # ---------------------------------------------------------------- 4
-    d.h1('4. La sombra desplaza el rumbo del tubo')
+    d.h1('4. The shadow shifts the tube bearing')
     d.images(['tubo_sombra_morro_abajo.png', 'tubo_sombra_vista_morro_arriba.png', 'tubo_morro_arriba.png'],
-             ['Morro abajo, tubo centrado a 0.29 m: +13.7°', 'Misma imagen sin máscara: la sombra',
-              'Morro arriba, misma posición: 0.0° ✓'], h=0.15)
-    d.bullet('Con el tubo centrado (rumbo real ≈ +1°), el nodo da +13.7° en 46 de 46 imágenes con el robot morro '
-             'abajo; morro arriba, 0.0°. La máscara del tubo (morado) se extiende por la sombra del suelo hasta el '
-             'borde izquierdo de la imagen.', '[V]')
-    d.bullet('Por qué (código): la sombra es más oscura que el suelo en más de dark_threshold y queda conectada '
-             'al blob. En más filas toca el borde izquierdo que filas tienen el borde real del tubo, así que '
-             'clipped_l = true y el rumbo sale de un solo borde + tube_radius. Además, el punto de contacto se '
-             'toma como el punto más bajo del blob, que ahora es la sombra.', '[H]')
-    d.bullet('La sombra de Gazebo es dura (luz direccional); en el laboratorio será más suave, pero habrá sombras. '
-             'No ajustar dark_threshold a Gazebo. Cambio de lógica: decidir si un borde es visible por el cluster '
-             'de la moda (si ≥ k filas comparten el mismo acimut ±1°, usarlo aunque otras filas toquen el borde de '
-             'la imagen) y tomar como contacto la fila más baja cuya anchura sigue siendo la de esos dos bordes. '
-             'Prueba de aceptación: esta posición debería dar ≈ +1° en las dos posturas.', '[R]')
+             ['Nose down, tube centred at 0.29 m: +13.7°', 'Same image without the mask: the shadow',
+              'Nose up, same position: 0.0° ✓'], h=0.15)
+    d.bullet('With the tube centred (real bearing ≈ +1°), the node gives +13.7° in 46 of 46 images with the '
+             'robot nose down; nose up, 0.0°. The tube mask (purple) extends over the floor shadow to the '
+             'left edge of the image.', '[V]')
+    d.bullet('Why (code): the shadow is darker than the floor by more than dark_threshold and stays '
+             'connected to the blob. More rows touch the left edge than rows have the real edge of the tube, '
+             'so clipped_l = true and the bearing comes from a single edge + tube_radius. Also, the contact '
+             'point is taken as the lowest point of the blob, which is now the shadow.', '[H]')
+    d.bullet('The Gazebo shadow is hard (directional light); in the lab it will be softer, but there will be '
+             'shadows. Do not tune dark_threshold to Gazebo. Logic change: decide whether an edge is visible '
+             'from the mode cluster (if ≥ k rows share the same azimuth ±1°, use it even if other rows touch '
+             'the image edge) and take as contact the lowest row whose width is still that of those two '
+             'edges. Acceptance test: this position should give ≈ +1° in both postures.', '[R]')
 
     # ---------------------------------------------------------------- 5
-    d.h1('5. Sin escalera cerca de la contrahuella')
-    d.images(['huella_contrahuella_015.png'], ['Sobre la huella, contrahuella a 0.15 m: 0.0° ✓ (a < 0.10 m, NaN)'],
+    d.h1('5. No staircase close to the riser')
+    d.images(['huella_contrahuella_015.png'], ['On the tread, riser at 0.15 m: 0.0° ✓ (at < 0.10 m, NaN)'],
              h=0.18)
-    d.bullet('Sobre la huella, con la contrahuella siguiente a 0.078-0.096 m (sonar), las dos instancias dan NaN en '
-             'todas las mediciones (3 ejecuciones completas). A 0.15 m la detecta bien (0.0°).', '[V]')
-    d.bullet('Es geometría: tan cerca, la arista superior queda fuera del campo vertical (41.4°) y la base no se '
-             've o se confunde con la huella del mismo color.', '[H]')
-    d.bullet('No es un fallo del nodo: basta con documentar en el README la distancia mínima de trabajo. '
-             'stairclimber_vision ya pasa al barrido con el sonar cuando no hay ángulo.', '[R]')
+    d.bullet('On the tread, with the next riser at 0.078-0.096 m (sonar), both instances give NaN in every '
+             'measurement (3 full runs). At 0.15 m it detects it fine (0.0°).', '[V]')
+    d.bullet('It is geometry: that close, the top edge falls outside the vertical field of view (41.4°) and '
+             'the base is not seen or is confused with the tread of the same colour.', '[H]')
+    d.bullet('It is not a node bug: it is enough to document the minimum working distance in the README. '
+             'stairclimber_vision already switches to the sonar sweep when there is no angle.', '[R]')
 
     # ---------------------------------------------------------------- 6
-    d.h1('6. Validación con la cámara real (antes de tocar umbrales)')
-    d.bullet('Calibrar la cámara (paquete camera_calibration con un tablero impreso). El rumbo del tubo y el ángulo '
-             'de la escalera dependen de fx y cx; hoy se usan los nominales del datasheet.', '[R]')
-    d.bullet('Comprobar el enfoque a 20-60 cm: la v1.3 viene enfocada de 1 m a ∞ y su lente se puede girar. Un '
-             'enfoque malo quita aristas a Canny más que cualquier umbral.', '[R]')
-    d.bullet('Grabar un rosbag en la escalera del Lab III: ros2 bag record /camera/image_raw /camera/camera_info '
-             '/front_distance /tf /tf_static. Ángulos conocidos (cinta en el suelo a 0°, ±10° y ±20°), distancias '
-             'de 0.2 a 0.6 m, tubo en 3-4 posiciones conocidas, con luces encendidas y apagadas, y anotar el pitch '
-             'real de la cabeza en cada toma.', '[R]')
-    d.bullet('Reproducirlo con ros2 bag play contra el nodo y comparar con lo anotado. Ajustar umbrales solo con '
-             'esos datos, y añadir algunas imágenes reales a los tests (test_detectors.cpp, que hoy pasa 36 de 36).',
+    d.h1('6. Validation with the real camera (before touching thresholds)')
+    d.bullet('Calibrate the camera (camera_calibration package with a printed board). The tube bearing and '
+             'the staircase angle depend on fx and cx; today the nominal datasheet values are used.', '[R]')
+    d.bullet('Check the focus at 20-60 cm: the v1.3 comes focused from 1 m to ∞ and its lens can be turned. '
+             'Bad focus removes more edges from Canny than any threshold.', '[R]')
+    d.bullet('Record a rosbag on the Lab III staircase: ros2 bag record /camera/image_raw '
+             '/camera/camera_info /front_distance /tf /tf_static. Known angles (tape on the floor at 0°, '
+             '±10° and ±20°), distances from 0.2 to 0.6 m, tube in 3-4 known positions, with lights on and '
+             'off, and write down the real head pitch in each take.', '[R]')
+    d.bullet('Replay it with ros2 bag play against the node and compare with the notes. Tune thresholds only '
+             'with that data, and add some real images to the tests (test_detectors.cpp, which passes 36 of '
+             '36 today).',
              '[R]')
 
-    d.h1('Lo que funciona bien')
-    d.bullet('Con la postura bien configurada: error ≤ 2° en la escalera hasta ±20° de yaw (tabla 1); convención de '
-             'signos correcta; NaN cuando no ve nada; debug_image solo si alguien se suscribe; 36 tests en verde.',
+    d.h1('What works well')
+    d.bullet('With the posture set correctly: error ≤ 2° on the staircase up to ±20° of yaw (table 1); '
+             'correct sign convention; NaN when it sees nothing; debug_image only if someone subscribes; 36 '
+             'tests green.',
              '[V]')
-    d.bullet('Con el tubo a la vista y sin sombra pegada, el rumbo es estable (mediana de 45 imágenes) y permitió '
-             'decidir el rodeo de una vez en las 4 pruebas.', '[V]')
+    d.bullet('With the tube in view and no attached shadow, the bearing is stable (median of 45 images) and '
+             'made it possible to decide the detour at once in the 4 trials.', '[V]')
     d.flush()
 
 
 if __name__ == '__main__':
-    with PdfPages(OUT / 'informe_stair_climber_vision.pdf') as pdf:
+    with PdfPages(OUT / 'stair_climber_vision_report.pdf') as pdf:
         build(pdf)
-    print(OUT / 'informe_stair_climber_vision.pdf')
+    print(OUT / 'stair_climber_vision_report.pdf')

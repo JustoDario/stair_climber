@@ -1,42 +1,43 @@
 # stair_climber_sensors
 
-Sensores de Calleja que corren en la Raspberry Pi 3B. De momento, el **HC-SR04** (tarea 5): lee la distancia
-frontal por GPIO con `libgpiod` y la publica como `sensor_msgs/msg/Range` en `/front_distance`, para el
-orquestador (tarea 8). La simulación (tarea 7) debe publicar el mismo topic, tipo y frame (regla 4.3).
+Calleja sensors that run on the Raspberry Pi 3B. For now, the **HC-SR04** (task 5): it reads the front distance over
+GPIO with `libgpiod` and publishes it as `sensor_msgs/msg/Range` on `/front_distance`, for the orchestrator (task 8).
+The simulation (task 7) must publish the same topic, type and frame (rule 4.3).
 
-Guía rápida en PDF (uso, mensaje publicado, nodo y driver): [`doc/HC-SR04_guia_rapida.pdf`](doc/HC-SR04_guia_rapida.pdf).
+Quick guide in PDF (usage, published message, node and driver): [`doc/HC-SR04_quick_guide.pdf`](doc/HC-SR04_quick_guide.pdf)
+(Spanish version in [`doc/spanish/`](doc/spanish/HC-SR04_guia_rapida.pdf)).
 
 ```
-HC-SR04 ──GPIO23/24──► hc_sr04_node ──► /front_distance ──► front_distance_monitor (log + LEDs, prueba)
-          (driver GPIO:            (sensor_msgs/Range,  └──► orquestador (tarea 8)
+HC-SR04 ──GPIO23/24──► hc_sr04_node ──► /front_distance ──► front_distance_monitor (log + LEDs, bench test)
+          (GPIO driver:            (sensor_msgs/Range,  └──► orchestrator (task 8)
            src/gpio.cpp)            ~15 Hz)
 ```
 
-| Ejecutable | Qué hace |
+| Executable | What it does |
 |---|---|
-| `hc_sr04_node` | Mide con el **driver GPIO** (`src/gpio.cpp`, clase `HcSr04Gpio`) y publica `/front_distance` |
-| `front_distance_monitor` | **Lee** `/front_distance`: escribe la distancia en el log, enciende los LEDs (opcional) y avisa si dejan de llegar datos. Es el ejemplo de cómo debe leer el topic el orquestador |
-| `hc_sr04_probe` | Prueba del cableado **sin ROS** (usa el mismo driver) |
-| `range_stats.py` | Media y desviación de N lecturas, para la tabla de ensayos |
+| `hc_sr04_node` | Measures with the **GPIO driver** (`src/gpio.cpp`, class `HcSr04Gpio`) and publishes `/front_distance` |
+| `front_distance_monitor` | **Reads** `/front_distance`: writes the distance to the log, drives the LEDs (optional) and warns if data stops arriving. It is the example of how the orchestrator should read the topic |
+| `hc_sr04_probe` | Wiring test **without ROS** (uses the same driver) |
+| `range_stats.py` | Mean and standard deviation of N readings, for the trial table |
 
-Por qué el lector va **fuera** del nodo del sensor: el nodo del sensor solo mide y publica, igual que hará el
-sensor simulado de la tarea 7. Todo lo que use la distancia (el monitor, el orquestador) se suscribe al topic y
-funciona igual en simulación y en el robot real. Además, los LEDs son de la interfaz de inicio/parada: no deben
-depender del nodo del sensor.
+Why the reader is **outside** the sensor node: the sensor node only measures and publishes, just like the simulated
+sensor of task 7. Everything that uses the distance (the monitor, the orchestrator) subscribes to the topic and works
+the same in simulation and on the real robot. Besides, the LEDs belong to the start/stop interface: they must not
+depend on the sensor node.
 
-## Cableado
+## Wiring
 
-Pines del esquema eléctrico (`esquema_conexiones`, versión del 9-dic-2026). Numeración BCM = offset de la
-línea en `gpiochip0`.
+Pins from the wiring diagram (`wiring_diagram.pdf`, version of 9 Dec 2026). BCM numbering = line offset in
+`gpiochip0`.
 
-| HC-SR04 | Pi (pin físico) | Notas |
+| HC-SR04 | Pi (physical pin) | Notes |
 |---|---|---|
-| VCC | 5V (pin 2) | El sensor necesita 5 V [V: datasheet] |
+| VCC | 5V (pin 2) | The sensor needs 5 V [V: datasheet] |
 | GND | GND (pin 14) | |
-| Trig | GPIO23 (pin 16) | Directo. [H] El HC-SR04 suele aceptar 3.3 V como nivel alto; comprobarlo con el nuestro (si el probe da "NO ECHO" con todo bien cableado, es lo primero que mirar) |
-| Echo | GPIO24 (pin 18) **a través del divisor** | **Nunca directo**: el ECHO sale a 5 V y el GPIO de la Pi es de 3.3 V |
+| Trig | GPIO23 (pin 16) | Direct. [H] The HC-SR04 usually accepts 3.3 V as a high level; check it with ours (if the probe says "NO ECHO" with everything wired correctly, this is the first thing to look at) |
+| Echo | GPIO24 (pin 18) **through the divider** | **Never direct**: ECHO comes out at 5 V and the Pi GPIO is 3.3 V |
 
-Divisor de tensión del ECHO:
+ECHO voltage divider:
 
 ```
 Echo (5 V) ──[ 1 kΩ ]──┬──► GPIO24 (pin 18)
@@ -46,116 +47,117 @@ Echo (5 V) ──[ 1 kΩ ]──┬──► GPIO24 (pin 18)
                       GND
 ```
 
-`V_GPIO = 5 V · 2 kΩ / (1 kΩ + 2 kΩ) = 3.33 V`. Si no hay de 2 kΩ, valen **dos de 1 kΩ en serie**. No usar
-una relación que dé más de 3.3 V (p. ej. 1 kΩ + 2.2 kΩ da 3.44 V).
+`V_GPIO = 5 V · 2 kΩ / (1 kΩ + 2 kΩ) = 3.33 V`. Without a 2 kΩ, **two 1 kΩ in series** work. Do not use a ratio that
+gives more than 3.3 V (e.g. 1 kΩ + 2.2 kΩ gives 3.44 V).
 
-LEDs de la prueba en banco (opcional, `leds:=true`, los maneja `front_distance_monitor`), con los pines del
-esquema: GPIO22 (pin 15) → 330 Ω → LED rojo, GPIO27 (pin 13) → 330 Ω → LED verde, patas cortas (−) a GND
-(pin 39). Esos pines son de la interfaz de inicio/parada: en el robot no se lanzan con `leds:=true`.
+Bench-test LEDs (optional, `leds:=true`, driven by `front_distance_monitor`), with the diagram pins: GPIO22 (pin 15)
+→ 330 Ω → red LED, GPIO27 (pin 13) → 330 Ω → green LED, short legs (−) to GND (pin 39). Those pins belong to the
+start/stop interface: on the robot it is not launched with `leds:=true`.
 
-## Instalación (en la Raspberry, Ubuntu 24.04 + ROS 2 Jazzy)
+## Installation (on the Raspberry Pi, Ubuntu 24.04 + ROS 2 Jazzy)
 
 ```bash
 cd ~/calleja_ws
-rosdep install --from-paths src/stair_climber/stair_climber_sensors --ignore-src -y   # instala libgpiod-dev
+rosdep install --from-paths src/stair_climber/stair_climber_sensors --ignore-src -y   # installs libgpiod-dev
 colcon build --packages-select stair_climber_sensors
 source install/setup.bash
 ```
 
-Si tu `colcon` no tiene `--packages-select`, usa `MAKEFLAGS=-j1 colcon build` a secas.
+If your `colcon` has no `--packages-select`, use plain `MAKEFLAGS=-j1 colcon build`.
 
-**Sin red en la Pi:** los `.deb` de `libgpiod` (Ubuntu 24.04, arm64) se pueden copiar en la partición `system-boot`
-de la SD desde otro PC (en la Pi queda en `/boot/firmware`) e instalar con `sudo dpkg -i /boot/firmware/arm64/*.deb`.
-Para que ROS 2 solo hable dentro de la Pi: `export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST` (en `~/.bashrc`).
+**Without network on the Pi:** the `libgpiod` `.deb` files (Ubuntu 24.04, arm64) can be copied to the SD card's
+`system-boot` partition from another PC (on the Pi it is `/boot/firmware`) and installed with
+`sudo dpkg -i /boot/firmware/arm64/*.deb`. To keep ROS 2 talking only inside the Pi:
+`export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST` (in `~/.bashrc`).
 
-Usa la API **v1** de libgpiod (1.6.3 en Ubuntu 24.04 y en Raspberry Pi OS Bookworm). Con libgpiod 2.x
-(distribuciones más nuevas) el CMake da un error claro: la API v2 es distinta.
+It uses the libgpiod **v1** API (1.6.3 on Ubuntu 24.04 and on Raspberry Pi OS Bookworm). With libgpiod 2.x (newer
+distributions) CMake gives a clear error: the v2 API is different.
 
-### Permisos
+### Permissions
 
-Sin root, el usuario necesita acceso a `/dev/gpiochip0`:
+Without root, the user needs access to `/dev/gpiochip0`:
 
 ```bash
-ls -l /dev/gpiochip0                 # mira el grupo (en Ubuntu para Raspberry suele ser dialout)
-sudo usermod -aG <grupo> $USER       # y cerrar sesión / volver a entrar
+ls -l /dev/gpiochip0                 # look at the group (on Ubuntu for Raspberry Pi it is usually dialout)
+sudo usermod -aG <group> $USER       # and log out / back in
 ```
 
-## Uso
+## Usage
 
-**El HC-SR04 necesita 5 V en VCC** (a 3.3 V no responde: el probe da `NO ECHO`, comprobado el 2026-12-12). Por eso
-el divisor del ECHO es obligatorio antes de conectarlo al pin 18.
+**The HC-SR04 needs 5 V on VCC** (at 3.3 V it does not answer: the probe says `NO ECHO`, checked on 2026-12-12). That
+is why the ECHO divider is mandatory before connecting it to pin 18.
 
 ```bash
-# 1) Comprobar el cableado sin ROS: una lectura cada 100 ms (Ctrl+C para salir)
+# 1) Check the wiring without ROS: one reading every 100 ms (Ctrl+C to quit)
 ros2 run stair_climber_sensors hc_sr04_probe            # TRIG 23, ECHO 24, gpiochip0
 ros2 run stair_climber_sensors hc_sr04_probe 23 24 gpiochip0
 
-# 2) Nodo del sensor (en el robot, solo esto)
+# 2) Sensor node (on the robot, only this)
 ros2 launch stair_climber_sensors hc_sr04.launch.py
-# Sensor + lector que escribe la distancia
+# Sensor + reader that writes the distance
 ros2 launch stair_climber_sensors hc_sr04.launch.py monitor:=true
-# Sensor + lector con LEDs (prueba en banco): rojo < 20 cm, verde si no, rojo parpadeando si no llegan datos
+# Sensor + reader with LEDs (bench test): red < 20 cm, green otherwise, red blinking if no data arrives
 ros2 launch stair_climber_sensors hc_sr04.launch.py leds:=true
-# Solo el lector (p. ej. con la simulación)
+# Only the reader (e.g. with the simulation)
 ros2 run stair_climber_sensors front_distance_monitor
 
-# 3) Ver la distancia
+# 3) Watch the distance
 ros2 topic echo /front_distance --field range
 ros2 topic hz /front_distance
 
-# 4) Estadística de N lecturas (para la tabla de ensayos)
+# 4) Statistics of N readings (for the trial table)
 ros2 run stair_climber_sensors range_stats.py 50
 ```
 
 ## Topic
 
-| Topic | Tipo | QoS | Contenido |
+| Topic | Type | QoS | Content |
 |---|---|---|---|
-| `/front_distance` | `sensor_msgs/msg/Range` | reliable, depth 10 | `range` en m (mediana de las últimas lecturas), `radiation_type = ULTRASOUND`, `header.frame_id = ultrasonic_link` |
+| `/front_distance` | `sensor_msgs/msg/Range` | reliable, depth 10 | `range` in m (median of the last readings), `radiation_type = ULTRASOUND`, `header.frame_id = ultrasonic_link` |
 
-- Más cerca de `min_range`: `range = -inf`. Nada dentro de `max_range`: `range = +inf` (definición del mensaje).
-- Si el sensor no responde (sin alimentación, cable suelto) **no se publica nada** y sale un aviso cada 2 s. Quien
-  use el topic debe tratar la falta de mensajes (timeout) como fallo del sensor.
+- Closer than `min_range`: `range = -inf`. Nothing within `max_range`: `range = +inf` (message definition).
+- If the sensor does not answer (no power, loose wire) **nothing is published** and a warning shows every 2 s.
+  Whoever uses the topic must treat missing messages (timeout) as a sensor failure.
 
-El mensaje `sensor_msgs/msg/Range` tiene estos campos (`ros2 interface show sensor_msgs/msg/Range`):
+The `sensor_msgs/msg/Range` message has these fields (`ros2 interface show sensor_msgs/msg/Range`):
 
-| Campo | Tipo | Valor |
+| Field | Type | Value |
 |---|---|---|
-| `header.stamp` / `header.frame_id` | tiempo / texto | hora de la medida / `ultrasonic_link` |
+| `header.stamp` / `header.frame_id` | time / text | time of the measurement / `ultrasonic_link` |
 | `radiation_type` | uint8 | 0 = `ULTRASOUND` |
 | `field_of_view` | float32 (rad) | 0.2618 |
 | `min_range` / `max_range` | float32 (m) | 0.02 / 4.0 |
-| `range` | float32 (m) | la distancia; `-inf` / `+inf` fuera de rango |
+| `range` | float32 (m) | the distance; `-inf` / `+inf` out of range |
 
-## Parámetros de `hc_sr04` (`config/hc_sr04.yaml`)
+## `hc_sr04` parameters (`config/hc_sr04.yaml`)
 
-| Parámetro | Defecto | Origen / notas |
+| Parameter | Default | Origin / notes |
 |---|---|---|
-| `gpio_chip` | `gpiochip0` | Chip del GPIO de la cabecera en la Pi 3B |
-| `trig_gpio` / `echo_gpio` | 23 / 24 | Esquema eléctrico |
-| `rate_hz` | 15.0 | Máx. 16.7: ≥ 60 ms entre disparos [V: datasheet] |
-| `median_window` | 5 | Filtro de mediana [R: tareas.pdf, 3-5 muestras] |
-| `speed_of_sound` | 343.0 m/s | Aire a ≈ 20 °C |
-| `min_range` / `max_range` | 0.02 / 4.0 m | [V: datasheet]; el alcance útil real sale de la prueba |
+| `gpio_chip` | `gpiochip0` | GPIO chip of the header on the Pi 3B |
+| `trig_gpio` / `echo_gpio` | 23 / 24 | Wiring diagram |
+| `rate_hz` | 15.0 | Max 16.7: ≥ 60 ms between triggers [V: datasheet] |
+| `median_window` | 5 | Median filter [R: tasks.pdf, 3-5 samples] |
+| `speed_of_sound` | 343.0 m/s | Air at ≈ 20 °C |
+| `min_range` / `max_range` | 0.02 / 4.0 m | [V: datasheet]; the real useful range comes from the test |
 | `field_of_view` | 0.2618 rad | 15° [V: datasheet] |
-| `frame_id` | `ultrasonic_link` | A acordar con la tarea 7 (link del sensor en el URDF) |
+| `frame_id` | `ultrasonic_link` | To agree with task 7 (sensor link in the URDF) |
 
-## Parámetros de `front_distance_monitor`
+## `front_distance_monitor` parameters
 
-| Parámetro | Defecto | Notas |
+| Parameter | Default | Notes |
 |---|---|---|
-| `near_distance` | 0.20 m | Por debajo: `[NEAR]` y LED rojo |
-| `timeout` | 0.5 s | Sin mensajes durante este tiempo = fallo del sensor (LED rojo parpadea) |
-| `print_period` | 0.5 s | Cada cuánto escribe la distancia |
+| `near_distance` | 0.20 m | Below it: `[NEAR]` and red LED |
+| `timeout` | 0.5 s | No messages for this long = sensor failure (red LED blinks) |
+| `print_period` | 0.5 s | How often it writes the distance |
 | `gpio_chip` | `gpiochip0` | |
-| `led_near_gpio` / `led_far_gpio` | -1 / -1 | -1 = sin LEDs. `leds:=true` en el launch los pone en 22 / 27 |
+| `led_near_gpio` / `led_far_gpio` | -1 / -1 | -1 = no LEDs. `leds:=true` in the launch sets them to 22 / 27 |
 
-## Cómo mide
+## How it measures
 
-Pulso de 10 µs en TRIG; el ECHO se pone a 1 el tiempo que tarda el sonido en ir y volver:
-`distancia = t · 343 m/s / 2`. El ancho del pulso se mide con las **marcas de tiempo del kernel** de los eventos
-de flanco (subida y bajada) de `libgpiod`, no con un bucle del programa, así que no depende de la carga de la Pi.
-Si el ECHO sigue a 1 pasado el tiempo de `max_range` (+2 ms), la lectura es `+inf`.
+10 µs pulse on TRIG; ECHO goes high for as long as the sound takes to go and come back:
+`distance = t · 343 m/s / 2`. The pulse width is measured with the **kernel timestamps** of `libgpiod`'s edge events
+(rising and falling), not with a loop in the program, so it does not depend on the Pi load. If ECHO is still high after
+the `max_range` time (+2 ms), the reading is `+inf`.
 
 ## Tests
 
@@ -163,15 +165,15 @@ Si el ECHO sigue a 1 pasado el tiempo de `max_range` (+2 ms), la lectura es `+in
 colcon test --packages-select stair_climber_sensors && colcon test-result --verbose
 ```
 
-`test/test_hc_sr04_math.cpp` (gtest) comprueba la conversión tiempo → distancia, los `±inf` y el filtro de
-mediana. Corre en la CI (no necesita la Pi).
+`test/test_hc_sr04_math.cpp` (gtest) checks the time → distance conversion, the `±inf` values and the median filter.
+It runs in CI (it does not need the Pi).
 
-## Ensayo con distancias conocidas (robot real)
+## Test with known distances (real robot)
 
-Sensor fijo y perpendicular a una pared lisa; distancia medida con cinta o calibre desde la cara de los
-transductores. Para cada distancia: `ros2 run stair_climber_sensors range_stats.py 50`.
+Sensor fixed and perpendicular to a smooth wall; distance measured with a tape or calliper from the face of the
+transducers. For each distance: `ros2 run stair_climber_sensors range_stats.py 50`.
 
-| Real (cm) | Media (cm) | Error (cm) | Desv. típica (cm) | Fuera de rango | Notas |
+| Real (cm) | Mean (cm) | Error (cm) | Std. dev. (cm) | Out of range | Notes |
 |---|---|---|---|---|---|
 | 5 | | | | | |
 | 10 | | | | | |
@@ -179,8 +181,8 @@ transductores. Para cada distancia: `ros2 run stair_climber_sensors range_stats.
 | 50 | | | | | |
 | 100 | | | | | |
 
-Fecha, temperatura y montaje: _rellenar_. Registrar también el resumen en `docs/ensayos.md`.
+Date, temperature and mounting: _to fill in_. Also log the summary in `docs/ensayos.md`.
 
-## Dependencias
+## Dependencies
 
-`rclcpp`, `sensor_msgs`, `libgpiod-dev` (v1), `pkg-config`; `rclpy` para `range_stats.py`.
+`rclcpp`, `sensor_msgs`, `libgpiod-dev` (v1), `pkg-config`; `rclpy` for `range_stats.py`.

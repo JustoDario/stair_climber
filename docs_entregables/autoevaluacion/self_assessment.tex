@@ -1,0 +1,127 @@
+% Group self-assessment report (Mechatronics, Stair-Climbing Robot project). Spanish version: spanish/autoevaluacion.tex.
+% Build:  cd docs_entregables/autoevaluacion && latexmk -pdf self_assessment.tex   (or pdflatex twice)
+%
+% Anything marked with \pendiente{...} is shown in red: it still has to be filled in or confirmed.
+% The tasks without \pendiente come from the repo (git log, docs/contribuciones.md, docs/tareas/, docs/bom.md).
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2cm]{geometry}
+\usepackage{array,tabularx,booktabs,colortbl}
+\usepackage[table]{xcolor}
+\usepackage{enumitem}
+\usepackage{hyperref}
+
+% ---------------------------------------------------------------- style
+\definecolor{acento}{HTML}{0B5CAD}
+\definecolor{mec}{HTML}{E8F0FA}
+\definecolor{ele}{HTML}{FFF4E0}
+\definecolor{sw}{HTML}{E9F6EC}
+\definecolor{tinta}{HTML}{57606A}
+\definecolor{pend}{HTML}{B42318}
+\hypersetup{colorlinks=true, urlcolor=acento, linkcolor=acento}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\renewcommand{\arraystretch}{1.35}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+
+\newcommand{\pendiente}[1]{\textcolor{pend}{\textbf{[#1]}}}
+\newcommand{\seccion}[1]{\par\vspace{8pt}{\large\bfseries\color{acento}#1}\par\vspace{2pt}}
+% Each area is a table: \begin{tabularx}{\linewidth}{CRL} \cabecera{colour}{Title} rows \bottomrule \end{tabularx}
+\newcolumntype{C}{>{\raggedright\arraybackslash}p{4.2cm}}\newcolumntype{R}{>{\raggedright\arraybackslash}p{3.4cm}}
+\newcommand{\cabecera}[2]{\rowcolor{#1}\multicolumn{3}{l}{\bfseries #2}\\
+  \textbf{Component} & \textbf{Responsible} & \textbf{What was done}\\ \midrule}
+
+% Team members (change here if needed)
+\newcommand{\justo}{Justo Darío Valverde}
+\newcommand{\erik}{Erik Aymat}
+\newcommand{\juan}{Juan San Miguel}
+\newcommand{\andres}{Andrés Rosal}
+
+% ---------------------------------------------------------------- document
+\begin{document}
+
+{\LARGE\bfseries Self-assessment report}\par
+\vspace{2pt}
+{\large Stair-Climbing Robot project: \textbf{Calleja}}\par
+{\color{tinta} Mechatronics · BSc in Robotics Software Engineering · URJC · December 2026}\par
+\vspace{6pt}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\textbf{Team members} & \justo{} (spokesperson), \erik, \juan, \andres\\
+\textbf{Repository} & \url{https://github.com/JustoDario/stair_climber}\\
+\end{tabularx}
+
+\seccion{1. Who did what}
+Split by robot component. The details with dates and PRs are in
+\href{https://github.com/JustoDario/stair_climber/blob/main/docs/contribuciones.md}{\texttt{docs/contribuciones.md}}.
+
+\noindent\begin{tabularx}{\linewidth}{CRL}
+\cabecera{mec}{Mechanics}
+Locomotion concept and first sketches & Team & Crawling with two 3-servo legs and climbing by resting the head on the riser; later validated in simulation \\
+Leg design & \justo & Femurs, tibias, bar linkage and motor coupler (\texttt{cad/piernas/})\\
+Head, lid and camera cover design & \andres & 3D design of the robot head in FreeCAD, several versions (\texttt{cad/cabeza/}) \\
+Servo connector design & \juan & Design of Calleja's ``shoulder'', the connector between head and legs. \\
+URDF model & \justo & Assembly of the whole robot and export to URDF with Phobos (\texttt{stair\_climber\_description}) \\
+3D printing and assembly & Justo and Andrés & Printing mostly on Justo's printer and assembly together with Andrés \\
+\bottomrule
+\end{tabularx}
+\vspace{8pt}
+
+
+\noindent\begin{tabularx}{\linewidth}{CRL}
+\cabecera{ele}{Electronics}
+Wiring diagram and wiring guide & \andres & \texttt{docs/cableado/}: separate supply for the servos (5 V UBEC) and the Raspberry Pi, PCA9685, HC-SR04 with divider, LEDs and push button \\
+Bill of materials (BOM) & \andres & Component list (\andres) and purchase and bearing data (\texttt{docs/bom.md}) \\
+Wiring, soldering and electrical assembly & \justo & Robot assembly at RoboTech assisted by \andres \\
+\bottomrule
+\end{tabularx}
+\vspace{8pt}
+
+
+\noindent\begin{tabularx}{\linewidth}{CRL}
+\cabecera{sw}{Software}
+ROS 2 architecture, CI and repo rules & \justo & Packages, PR template, CI and project documentation \\
+Simulation & \juan, \justo & Initial simulation in PyBullet (\juan); Gazebo simulation with the measured Lab III staircase (\justo) \\
+Locomotion & \justo & Leg IK, crawl gait and emotes with the \texttt{legged\_servo\_robot\_control} framework \\
+Calibration on the real robot & \justo, \andres & Gait tuner and climb tuner; \texttt{climb\_178\_real} climb \\
+Vision & \erik & \texttt{stair\_climber\_vision} (OpenCV): angle to the staircase and tube bearing; real camera on the Pi and its calibration \\
+Ultrasonic sensor & \juan & HC-SR04 node (\texttt{stair\_climber\_sensors}) \\
+LEDs and supervisor & \juan & Status LEDs and \texttt{robot\_supervisor} (\juan) \\
+Autonomy & \justo, \erik & \texttt{stair\_climber\_manager} orchestrator; controller tournament (\texttt{controllers/}) \\
+Raspberry Pi 3B setup & \erik & Ubuntu + ROS 2 on the Pi, network (Tailscale and Calleja-AP) and \texttt{calleja} launcher \\
+Recording and replay & \justo & \texttt{stair\_climber\_macro}: recording teleop and supervised replay \\
+\bottomrule
+\end{tabularx}
+\vspace{8pt}
+
+
+\noindent\begin{tabularx}{\linewidth}{CRL}
+\cabecera{mec}{Documentation and defence}
+User manuals & \pendiente{who} & \pendiente{to be completed} \\
+Maintenance manuals & \pendiente{who} & \pendiente{to be completed} \\
+Technical report & \pendiente{who} & \pendiente{to be completed} \\
+\bottomrule
+\end{tabularx}
+\vspace{8pt}
+
+
+\seccion{2. Weighting}
+Percentage of the total work each member considers they contributed. Each justification must have at least 250
+characters.
+
+\vspace{4pt}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{3.6cm} >{\centering\arraybackslash}p{2.2cm} L}
+\toprule
+\textbf{Member} & \textbf{Weight} & \textbf{Justification} \\ \midrule
+\justo  & 40\% & Spokesperson and group coordination: task split, repository rules and PR review. I designed the crawling and climbing concept, the leg CAD and the robot model. I programmed the ROS 2 base: Gazebo simulation, locomotion and bring-up of the Raspberry Pi. I also tuned the gait and the climb on the real robot. In the last week before the deadline I was at RoboTech and at the university from 9:00 to 21:00 working on the robot. \\
+\erik   & \pendiente{\,\%} & \pendiente{justification} \\
+\juan   & \pendiente{\,\%} & \pendiente{justification} \\
+\andres & \pendiente{\,\%} & \pendiente{justification} \\ \midrule
+\textbf{Total} & \textbf{100\,\%} & \\
+\bottomrule
+\end{tabularx}
+
+\end{document}
