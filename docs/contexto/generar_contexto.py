@@ -3,10 +3,11 @@
 
 Figures are drawn at scale with matplotlib, the text is HTML and Google Chrome (headless) prints it
 to PDF, so the PDF text stays machine-readable. Geometry checks are computed from the parameters
-below: update them when real measurements arrive and re-run.
+below: update them when real measurements arrive and re-run. The original Spanish edition is
+spanish/contexto_calleja.pdf (built by an earlier version of this script, see git history).
 
 Usage (from this folder): python3 generar_contexto.py
-Output: contexto_calleja.pdf (next to this script)
+Output: calleja_context.pdf (next to this script)
 """
 import html
 import os
@@ -22,7 +23,7 @@ import numpy as np  # noqa: E402
 from matplotlib.patches import Circle, FancyArrowPatch, Polygon, Rectangle  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT_PDF = os.path.join(HERE, 'contexto_calleja.pdf')
+OUT_PDF = os.path.join(HERE, 'calleja_context.pdf')
 VERSION = '1.3 (2026-12-07)'
 
 # ---------------- parameters (cm) and their origin ----------------
@@ -123,7 +124,7 @@ def draw_robot(ax, cx, cy, foot, knee, ghost=False, labels=False):
     for p, mk in ((hip, 'o'), (k, 'o'), (f, 's')):
         ax.plot(*p, mk, color=ec, ms=5 if mk == 'o' else 4, zorder=z + 3)
     if labels and not ghost:
-        for p, t, off in ((hip, 'eje fémur', (-5, 4)), (k, 'rodilla', (-3, 3.5)), (f, 'pie', (-4, 3))):
+        for p, t, off in ((hip, 'femur axis', (-5, 4)), (k, 'rodilla', (-3, 3.5)), (f, 'pie', (-4, 3))):
             ax.annotate(t, p, (p[0] + off[0], p[1] + off[1]), fontsize=7, ha='center',
                         arrowprops=dict(arrowstyle='-', lw=0.6), zorder=12)
     return hip, k, f
@@ -151,8 +152,8 @@ def setup(ax):
     ax.set_yticks(np.arange(0, 31, 6))
     ax.grid(True, lw=0.4, color='#d0d7e2')
     ax.tick_params(labelsize=6)
-    ax.set_xlabel('x [cm] (contrahuella en x = 0)', fontsize=7)
-    ax.set_ylabel('altura [cm]', fontsize=7)
+    ax.set_xlabel('x [cm] (riser at x = 0)', fontsize=7)
+    ax.set_ylabel('height [cm]', fontsize=7)
 
 
 def limit25(ax):
@@ -167,9 +168,9 @@ def f0(ax):
     draw_robot(ax, cx - 4, cy, (hip[0] - 4 - 11, 0), 'up', ghost=True)
     draw_robot(ax, cx, cy, (hip[0] - 16, 0), 'up', labels=True)
     arrow(ax, (hip[0] - 16, 1.2), (-4, 0), C_PUSH)
-    ax.text(hip[0] - 23, 6.5, 'pies empujan\nhacia atrás', fontsize=7, color=C_PUSH)
-    arrow(ax, (cx + HEAD_L / 2 + 1, cy), (5, 0), C_MOVE, 'la cabeza rueda', ty=cy + 1.2)
-    note(ax, 'gris = inicio del empuje · amarillo = cara frontal')
+    ax.text(hip[0] - 23, 6.5, 'feet push\nbackwards', fontsize=7, color=C_PUSH)
+    arrow(ax, (cx + HEAD_L / 2 + 1, cy), (5, 0), C_MOVE, 'the head rolls', ty=cy + 1.2)
+    note(ax, 'grey = start of the push · yellow = front face')
 
 
 def f1(ax):
@@ -177,9 +178,9 @@ def f1(ax):
     cx = -HEAD_L / 2
     hip = hip_of(cx, cy)
     draw_robot(ax, cx, cy, (hip[0] - 15, 0), 'up')
-    arrow(ax, (cx - 8, cy + 8), (5, 0), C_MOVE, 'gatea hasta tocar', tx=cx - 15, ty=cy + 9.5)
-    ax.text(1, 8, 'cara frontal\ncontra la\ncontrahuella', fontsize=7, color='#b7950b', zorder=12)
-    note(ax, 'cara frontal = la más alejada del eje del fémur')
+    arrow(ax, (cx - 8, cy + 8), (5, 0), C_MOVE, 'crawls until it touches', tx=cx - 15, ty=cy + 9.5)
+    ax.text(1, 8, 'front face\nagainst the\nriser', fontsize=7, color='#b7950b', zorder=12)
+    note(ax, 'front face = the one furthest from the femur axis')
 
 
 def f2(ax):
@@ -189,14 +190,14 @@ def f2(ax):
     draw_robot(ax, cx, cy0, (hip0[0] - 15, 0), 'up', ghost=True)
     cy = 13.0
     draw_robot(ax, cx, cy, (-9, 0), 'back')
-    arrow(ax, (cx - 2, cy), (2.5, 5), C_PUSH, 'empuje\narriba-adelante', tx=cx - 13, ty=cy + 5)
+    arrow(ax, (cx - 2, cy), (2.5, 5), C_PUSH, 'push\nup-forward', tx=cx - 13, ty=cy + 5)
     arrow(ax, (cx + 1, cy), (0, -6), C_WEIGHT, 'peso', tx=cx + 1.6, ty=cy - 6.5)
     arrow(ax, (4.5, cy + 1.2), (-4, 0), C_REACT)
-    ax.text(1.2, cy + 2.4, 'normal pared', fontsize=7, color=C_REACT, zorder=12)
+    ax.text(1.2, cy + 2.4, 'wall normal', fontsize=7, color=C_REACT, zorder=12)
     arrow(ax, (0.8, cy - 1), (0, -3.5), C_REACT, 'rozamiento', tx=1.4, ty=cy - 5.5)
-    arrow(ax, (cx + 2, cy + HEAD_H / 2 + 0.5), (0, 5), C_MOVE, 'sube deslizando', tx=cx + 2.6,
+    arrow(ax, (cx + 2, cy + HEAD_H / 2 + 0.5), (0, 5), C_MOVE, 'slides up', tx=cx + 2.6,
           ty=cy + 7)
-    note(ax, 'gris = postura de F1')
+    note(ax, 'grey = F1 pose')
 
 
 def f3(ax):
@@ -204,11 +205,11 @@ def f3(ax):
     cy = G['h_req'] - HIP_DZ
     foot = (G['hip_start'] + G['half'], 0)
     draw_robot(ax, cx, cy, foot, 'back')
-    arrow(ax, (cx + HEAD_L / 2 + 0.6, cy + 1), (6, 0), C_MOVE, 'avanza sobre\nla huella', ty=cy + 2)
+    arrow(ax, (cx + HEAD_L / 2 + 0.6, cy + 1), (6, 0), C_MOVE, 'moves onto\nthe tread', ty=cy + 2)
     ax.plot([-14, 2], [RISER, RISER], ls='--', lw=0.8, color='k')
     ax.annotate(f'casters > {RISER:g} cm', (cx + CASTER_DX, cy - HEAD_H / 2 - 2 * CR), (6, 10),
                 fontsize=7, arrowprops=dict(arrowstyle='->', lw=0.7))
-    note(ax, f'postura objetivo, piernas rectas; parte superior de la cabeza ≈ {cy + HEAD_H / 2:.1f} cm')
+    note(ax, f'target pose, straight legs; top of the head ≈ {cy + HEAD_H / 2:.1f} cm')
     limit25(ax)
 
 
@@ -219,11 +220,11 @@ def f4(ax):
     foot = (G['hip_start'] + G['half'], 0)
     draw_robot(ax, cx, cy, foot, 'back', labels=True)
     arrow(ax, (cx, cy + 1), (0, -7), C_WEIGHT)
-    ax.text(cx + 6.5, cy + 3.2, 'peso (cabeza)', fontsize=7.5, color=C_WEIGHT)
+    ax.text(cx + 6.5, cy + 3.2, 'weight (head)', fontsize=7.5, color=C_WEIGHT)
     arrow(ax, (cx + CASTER_DX, RISER - 4.5), (0, 3.6), C_REACT)
-    ax.text(cx + CASTER_DX + 1, RISER - 4.5, 'apoyo en\nla huella', fontsize=7, color=C_REACT)
-    note(ax, 'postura objetivo' + ('' if FEASIBLE else
-             ': con las medidas actuales la pierna NO llega al suelo (ver sección 5)'))
+    ax.text(cx + CASTER_DX + 1, RISER - 4.5, 'support on\nthe tread', fontsize=7, color=C_REACT)
+    note(ax, 'target pose' + ('' if FEASIBLE else
+             ': with the current measurements the leg does NOT reach the ground (see section 5)'))
     limit25(ax)
 
 
@@ -240,7 +241,7 @@ def f5(ax):
     ax.add_patch(FancyArrowPatch((hip_x - 5, 4.5), (max(hip_x, 0.6) - 0.2, RISER + 0.5),
                                  connectionstyle='arc3,rad=-0.6', arrowstyle='-|>',
                                  mutation_scale=12, lw=1.5, color=C_MOVE, ls='--', zorder=11))
-    note(ax, 'pierna plegada en "V" hacia atrás; pie lo más cerca posible del eje del fémur')
+    note(ax, 'leg folded in a "V" backwards; foot as close as possible to the femur axis')
     limit25(ax)
 
 
@@ -250,7 +251,7 @@ def f6(ax):
     draw_robot(ax, cx - 4, cy, (0.8, RISER), 'up', ghost=True)
     draw_robot(ax, cx, cy, (0.8, RISER), 'up')
     arrow(ax, (cx + HEAD_L / 2 + 0.6, cy), (5, 0), C_MOVE, 'gateo', ty=cy + 1.2)
-    note(ax, 'robot entero sobre el escalón: vuelve a F0/F1')
+    note(ax, 'whole robot on the step: back to F0/F1')
 
 
 def top_view(ax):
@@ -273,17 +274,17 @@ def top_view(ax):
                                  mutation_scale=12, color=C_PUSH, lw=2))
     ax.add_patch(FancyArrowPatch((7.5, 0), (7.5, 6), arrowstyle='-|>', mutation_scale=12,
                                  color=C_MOVE, lw=2))
-    ax.text(8, 1.5, 'desplaza-\nmiento', fontsize=7, color=C_MOVE)
-    ax.set_xlabel('hacia la escalera → [cm]', fontsize=7)
+    ax.text(8, 1.5, 'displace-\nment', fontsize=7, color=C_MOVE)
+    ax.set_xlabel('towards the staircase → [cm]', fontsize=7)
 
 
 def torque_plot(ax):
     m = np.linspace(0.4, 1.2, 50)
     ax.plot(m, 100 * TAU / (m * 9.81 / 2), color=C_WEIGHT, lw=2)
     ax.axvline(M_TOTAL, color='#777', ls=':', lw=1)
-    ax.text(M_TOTAL + 0.01, 12.5, f'estimación\n{M_TOTAL} kg', fontsize=7, color='#555')
-    ax.set_xlabel('masa total del robot [kg]', fontsize=8)
-    ax.set_ylabel('distancia horizontal máx.\narticulación-pie [cm]', fontsize=8)
+    ax.text(M_TOTAL + 0.01, 12.5, f'estimate\n{M_TOTAL} kg', fontsize=7, color='#555')
+    ax.set_xlabel('total robot mass [kg]', fontsize=8)
+    ax.set_ylabel('max. horizontal distance\njoint-foot [cm]', fontsize=8)
     ax.tick_params(labelsize=7)
     ax.grid(True, lw=0.4)
 
@@ -307,94 +308,91 @@ def esc(s):
 
 
 PHASES = [
-    ('F0', 'Gateo en llano', f0, [
-        'La cabeza (<code>base_link</code>), que lleva dentro la batería, la Raspberry y la electrónica, '
-        'apoya en el suelo sobre 2 ball casters y rueda libremente en cualquier dirección.',
-        'Las piernas se articulan en la parte trasera de la cabeza (eje del fémur) y van por fuera de ella, '
-        'detrás, con la rodilla hacia arriba.',
-        'Ciclo: apoyar los pies detrás → empujar (la cabeza rueda hacia delante) → levantar los pies y '
-        'adelantarlos → repetir. El gait está por determinar; probablemente las dos piernas a la vez, para '
-        'más empuje y fuerzas equilibradas.',
-        'No hay equilibrio activo: el robot siempre apoya en los casters y en los pies.',
-        'Desplazamiento lateral (omnidireccional): la cadera (abducción) lleva los pies hacia un lado y '
-        'empuja; los casters permiten que la cabeza se desplace (ver la vista superior).',
-        'Navegación: teleoperada por ahora; en el futuro, OAK-D Lite para detectar escaleras y obstáculos.',
+    ('F0', 'Crawling on flat ground', f0, [
+        'The head (<code>base_link</code>), which holds the battery, the Raspberry Pi and the electronics, '
+        'rests on the floor on 2 ball casters and rolls freely in any direction.',
+        'The legs are hinged at the back of the head (femur axis) and sit outside it, behind, with the knee '
+        'up.',
+        'Cycle: put the feet down behind → push (the head rolls forward) → lift the feet and bring them '
+        'forward → repeat. The gait is still to be decided; probably both legs at once, for more push and '
+        'balanced forces.',
+        'There is no active balance: the robot always rests on the casters and the feet.',
+        'Sideways motion (omnidirectional): the hip (abduction) moves the feet to one side and pushes; the '
+        'casters let the head move (see the top view).',
+        'Navigation: teleoperated for now; in the future, OAK-D Lite to detect stairs and obstacles.',
     ]),
-    ('F1', 'Aproximación y contacto con la contrahuella', f1, [
-        'Gatea hasta que la <b>cara frontal</b> de la cabeza (la más alejada del eje del fémur) toca la '
-        'contrahuella.',
-        'Detección (propuesta, sin decidir): el ultrasonidos mide la distancia a la pared.',
+    ('F1', 'Approach and contact with the riser', f1, [
+        'It crawls until the <b>front face</b> of the head (the one furthest from the femur axis) touches '
+        'the riser.',
+        'Detection (proposal, not decided): the ultrasonic sensor measures the distance to the wall.',
     ]),
-    ('F2', 'Erguirse apoyado en la pared', f2, [
-        'Las piernas se estiran y levantan la cabeza; la cara frontal <b>desliza por la contrahuella</b>.',
-        'El empuje apunta arriba-adelante: la componente vertical sube la cabeza y la horizontal la mantiene '
-        'pegada a la pared, que es el apoyo que evita que el robot caiga hacia atrás.',
-        'El rozamiento con la pared se opone a la subida. Para reducirlo, la cara frontal tendrá pequeños '
-        'salientes (tarea de CAD pendiente, sección 7).',
-        f'Fin de fase: la parte inferior de los casters supera los {RISER:g} cm.',
+    ('F2', 'Rising against the wall', f2, [
+        'The legs stretch and lift the head; the front face <b>slides along the riser</b>.',
+        'The push points up and forward: the vertical component lifts the head and the horizontal one keeps '
+        'it against the wall, which is the support that keeps the robot from falling backwards.',
+        'Friction with the wall opposes the climb. To reduce it, the front face will have small bumps '
+        '(pending CAD task, section 7).',
+        f'End of phase: the bottom of the casters passes {RISER:g} cm.',
     ]),
-    ('F3', 'Coronar el borde', f3, [
-        'Cuando la cabeza supera el nivel del escalón, la pared deja de absorber la componente horizontal '
-        'del empuje y esta lleva la cabeza hacia delante, sobre la huella.',
-        'Es la postura de máxima altura: las piernas van casi rectas y la parte superior de la cabeza queda '
-        'a unos 24 cm del suelo inferior (estimación de Justo a ojo).',
-        'Ver la comprobación geométrica de la sección 5: con las medidas del CAD, el margen de esta '
-        'fase es de milímetros (o negativo, según los casters). Las figuras F3-F5 muestran la postura '
-        'objetivo.',
+    ('F3', 'Cresting the edge', f3, [
+        'When the head passes the step level, the wall no longer takes the horizontal component of the push, '
+        'which carries the head forward, onto the tread.',
+        'This is the highest pose: the legs are almost straight and the top of the head is about 24 cm above '
+        "the lower floor (Justo's estimate by eye).",
+        'See the geometric check in section 5: with the CAD measurements, the margin of this phase is a few '
+        'millimetres (or negative, depending on the casters). Figures F3-F5 show the target pose.',
     ]),
-    ('F4', 'Apoyo en la huella y transferencia del peso', f4, [
-        'Los casters apoyan en la huella. El fémur queda inclinado hacia atrás y la tibia baja casi vertical '
-        'hasta el suelo inferior.',
-        'Todo el peso pasa a la cabeza, que es donde está casi toda la masa (batería, Raspberry y '
-        'electrónica). Como el eje del fémur está en la parte trasera, la cabeza entera queda sobre la '
-        'huella, por delante del borde.',
+    ('F4', 'Support on the tread and weight transfer', f4, [
+        'The casters rest on the tread. The femur leans backwards and the tibia goes down almost vertically '
+        'to the lower floor.',
+        'All the weight goes to the head, where almost all the mass is (battery, Raspberry Pi and '
+        'electronics). Since the femur axis is at the back, the whole head sits on the tread, ahead of the '
+        'edge.',
     ]),
-    ('F5', 'Recoger las piernas', f5, [
-        'Con el peso en la cabeza, los pies se despegan del suelo inferior.',
-        'Las piernas se pliegan (rodilla muy cerrada, en "V" hacia atrás) y giran hacia atrás y arriba hasta '
-        'que los pies pasan por encima del borde.',
-        'Los pies se apoyan en la huella <b>lo más cerca posible del eje del fémur</b> (depende de lo que '
-        'permita el montaje real). El objetivo es que puedan apoyarse y volver a empujar.',
-        'El robot <b>no</b> se pone de pie: el boceto original de esta fase era de cuando el robot iba a '
-        'caminar. Ahora sigue gateando.',
+    ('F5', 'Tucking the legs', f5, [
+        'With the weight on the head, the feet leave the lower floor.',
+        'The legs fold (knee tightly closed, in a "V" backwards) and rotate back and up until the feet pass '
+        'over the edge.',
+        'The feet are placed on the tread <b>as close as possible to the femur axis</b> (depending on what '
+        'the real assembly allows). The goal is for them to rest there and push again.',
+        'The robot does <b>not</b> stand up: the original sketch of this phase dates from when the robot was '
+        'going to walk. Now it keeps crawling.',
     ]),
-    ('F6', 'Seguir gateando y repetir', f6, [
-        'Los pies empujan desde junto al borde y el robot sigue gateando hasta la siguiente contrahuella '
-        '(vuelve a F1).',
-        'Restricción del enunciado: como máximo 60 s por peldaño.',
+    ('F6', 'Keep crawling and repeat', f6, [
+        'The feet push from next to the edge and the robot keeps crawling to the next riser (back to F1).',
+        'Assignment constraint: at most 60 s per step.',
     ]),
 ]
 
 HARDWARE = [
-    ('6× servo Parallax Standard #900-00005',
-     '180°; 38 oz-in ≈ 0.27 N·m a 6 V; 44 g; 4-6 V; PWM 0.75-2.25 ms cada 20 ms; 140±50 mA sin carga '
+    ('6× Parallax Standard #900-00005 servo',
+     '180°; 38 oz-in ≈ 0.27 N·m at 6 V; 44 g; 4-6 V; PWM 0.75-2.25 ms every 20 ms; 140±50 mA no load '
      '(datasheet)',
-     'Velocidad: 0.19 s/60° según el diseño preliminar, no aparece en el datasheet → medir'),
-    ('Raspberry Pi 3B', 'Ordenador de a bordo, dentro de la cabeza', 'Alimentación 5 V'),
-    ('Controlador de servos (AliExpress)', 'PCA9685, 16 canales, I2C (según el diseño preliminar)',
-     'Confirmar con la placa real'),
-    ('Sensor de ultrasonidos', 'Básico', 'Modelo exacto'),
-    ('LEDs', 'Interfaz visual de inicio/parada', 'Cantidad y pines'),
-    ('Batería LiPo 2S 7.4 V 2200 mAh', 'Dentro de la cabeza (Zeee 50C, XT60 según el diseño preliminar)', '—'),
-    ('Reductor 5 V (Raspberry) y UBEC (servos)', 'Uno de los dos sale a 5 V (Justo)',
-     'Tensión de cada uno. El par del servo solo está especificado a 6 V'),
-    ('2 ball casters bajo la cabeza', 'Necesarios para el gateo; no son definitivos', 'Diámetro y posición'),
-    ('Kit de rodamientos, kit de cables', '—', 'Uso de los rodamientos'),
-    ('OAK-D Lite (futuro)', 'Detección de escaleras y obstáculos', '—'),
+     'Speed: 0.19 s/60° according to the preliminary design, not in the datasheet → measure'),
+    ('Raspberry Pi 3B', 'On-board computer, inside the head', '5 V supply'),
+    ('Servo controller (AliExpress)', 'PCA9685, 16 channels, I2C (according to the preliminary design)',
+     'Confirm with the real board'),
+    ('Ultrasonic sensor', 'Basic', 'Exact model'),
+    ('LEDs', 'Visual start/stop interface', 'Number and pins'),
+    ('2S LiPo battery 7.4 V 2200 mAh', 'Inside the head (Zeee 50C, XT60 according to the preliminary design)', '—'),
+    ('5 V step-down (Raspberry Pi) and UBEC (servos)', 'One of the two outputs 5 V (Justo)',
+     'Voltage of each one. The servo torque is only specified at 6 V'),
+    ('2 ball casters under the head', 'Needed for crawling; not final', 'Diameter and position'),
+    ('Bearing kit, cable kit', '—', 'What the bearings are for'),
+    ('OAK-D Lite (future)', 'Stair and obstacle detection', '—'),
 ]
 
-LATERAL = '''<div class="phase"><h3>F0 · Gateo lateral (vista superior)</h3>
+LATERAL = """<div class="phase"><h3>F0 · Sideways crawl (top view)</h3>
 <img src="{fig_dir}/top.svg" style="width:55%; display:block; margin:0 auto">
-<ul><li>La abducción de la cadera desplaza los pies hacia un lado; al empujar, los casters dejan que la
-cabeza se mueva lateralmente. Sirve para esquivar el obstáculo de la prueba 2.</li></ul></div>'''
+<ul><li>Hip abduction moves the feet to one side; when pushing, the casters let the
+head move sideways. It is used to avoid the obstacle in test 2.</li></ul></div>"""
 
 ROSI_TASK = [
-    '«Editar el CAD de la cabeza para que tenga un par de pequeños salientes diminutos de esa cara de la '
-    'cabeza [la cara frontal, la que toca la contrahuella] para reducir la superficie de contacto y la '
-    'fricción y que sea más fácil subir la cabeza en contacto. Aparte, habría que cambiar de lado los '
-    'huecos que hay en la cabeza a la cara opuesta.»',
-    '«Añadir los huecos para la tapa de la cabeza, muro de sujeción de los tornillos superiores del servo '
-    'del fémur y diseño de la tapa en sí.»',
+    '«Edit the head CAD so that it has a couple of tiny bumps on that face of the head [the front face, the '
+    'one touching the riser] to reduce the contact surface and the friction and make it easier to lift the '
+    'head in contact. Also, the openings in the head should be moved to the opposite face.»',
+    '«Add the holes for the head lid, a wall to hold the upper screws of the femur servo and the design of '
+    'the lid itself.»',
 ]
 
 
@@ -403,13 +401,12 @@ def geometry_table():
     for d, cdx in ((1.5, 3.0), (1.0, 3.0), (1.0, 1.0), (0.5, 3.0), (0.0, 3.0)):
         g = climb_geometry(d / 2, cdx)
         if g['hip_max'] is None:
-            rows.append((d, cdx, g['h_req'], g['margin'], '—', 'no alcanza la altura'))
+            rows.append((d, cdx, g['h_req'], g['margin'], '—', 'does not reach the height'))
             continue
-        ok = 'sí' if g['rear_margin'] >= 0 else 'no'
+        ok = 'yes' if g['rear_margin'] >= 0 else 'no'
         rows.append((d, cdx, g['h_req'], g['margin'], f"{g['rear_margin']:+.1f}", ok))
-    out = ['<table><tr><th>Ø caster</th><th>casters a ±x del centro</th><th>altura de cadera '
-           'necesaria</th><th>margen de pierna</th><th>margen del caster trasero</th>'
-           '<th>¿apoya entero?</th></tr>']
+    out = ['<table><tr><th>Caster Ø</th><th>casters at ±x from the centre</th><th>required hip '
+           'height</th><th>leg margin</th><th>rear caster margin</th><th>fully supported?</th></tr>']
     for d, cdx, h, mg, rm, ok in rows:
         out.append(f'<tr><td>{d:.1f} cm</td><td>{cdx:.1f} cm</td><td>{h:.2f} cm</td><td>{mg:.2f} cm</td>'
                    f'<td>{rm}{"" if rm == "—" else " cm"}</td><td>{ok}</td></tr>')
@@ -429,16 +426,16 @@ def build_html(fig_dir):
     rosi = ''.join(f'<li>{esc(t)}</li>' for t in ROSI_TASK)
     dmax = 100 * TAU / (M_TOTAL * 9.81 / 2)
     if G['hip_max'] is None:
-        geom = (f"Con los supuestos actuales (casters de Ø {2 * CR:.1f} cm) la pierna <b>no llega</b>: la "
-                f"cadera necesita {G['h_req']:.2f} cm y la pierna mide {LEG:.1f} cm, así que faltan "
-                f"{-G['margin'] * 10:.1f} mm.")
+        geom = (f"With the current assumptions (Ø {2 * CR:.1f} cm casters) the leg <b>does not reach</b>: the "
+                f"hip needs {G['h_req']:.2f} cm and the leg is {LEG:.1f} cm long, so it is "
+                f"{-G['margin'] * 10:.1f} mm short.")
     elif G['rear_margin'] < 0:
-        geom = (f"Con los supuestos actuales (Ø {2 * CR:.1f} cm, ±{CASTER_DX:.0f} cm), al caster trasero le "
-                f"faltan ≈ {-G['rear_margin']:.1f} cm para apoyar en la huella.")
+        geom = (f"With the current assumptions (Ø {2 * CR:.1f} cm, ±{CASTER_DX:.0f} cm), the rear caster is "
+                f"≈ {-G['rear_margin']:.1f} cm short of resting on the tread.")
     else:
-        geom = f"Con los supuestos actuales hay un margen de ≈ {G['rear_margin']:.1f} cm."
-    return f'''<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">
-<title>Calleja - documento de contexto</title><style>
+        geom = f"With the current assumptions there is a margin of ≈ {G['rear_margin']:.1f} cm."
+    return f'''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<title>Calleja - context document</title><style>
 @page {{ size: A4; margin: 15mm 15mm 15mm 15mm; }}
 body {{ font-family: "DejaVu Sans", Arial, sans-serif; font-size: 9.6pt; line-height: 1.38; color: #222; }}
 h1 {{ font-size: 19pt; margin: 0 0 2mm 0; }}
@@ -458,124 +455,122 @@ code {{ font-size: 8.8pt; background: #f2f2f2; padding: 0 1mm; }}
 .pb {{ page-break-before: always; }}
 </style></head><body>
 
-<h1>Calleja (stair_climber): documento de contexto</h1>
-<div class="sub">Versión {VERSION} · Repo: <code>github.com/JustoDario/stair_climber</code> ·
-Vocero: Justo Valverde</div>
-<div class="box"><b>Para qué sirve:</b> pasárselo a vuestro agente de IA (o leerlo vosotros) antes de
-trabajar en el proyecto. La fuente de verdad son <code>CLAUDE.md</code> y <code>CONTRIBUTING.md</code> del
-repo; este documento añade la descripción detallada de cómo se mueve y sube el robot. Notación: los
-datos marcados como <i>supuesto</i> o <i>estimación</i> no están medidos. Ante cualquier duda sobre el
-diseño, <b>preguntar a Justo</b>.</div>
+<h1>Calleja (stair_climber): context document</h1>
+<div class="sub">Version {VERSION} · Repo: <code>github.com/JustoDario/stair_climber</code> ·
+Spokesperson: Justo Valverde</div>
+<div class="box"><b>What it is for:</b> give it to your AI agent (or read it yourselves) before working
+on the project. The source of truth is the repo's <code>CLAUDE.md</code> and <code>CONTRIBUTING.md</code>;
+this document adds the detailed description of how the robot moves and climbs. Notation: data marked as
+<i>assumed</i> or <i>estimate</i> is not measured. For any question about the design, <b>ask
+Justo</b>.</div>
 
-<h2>1. Proyecto</h2>
-<p>Robot sube-escaleras para la asignatura de Mecatrónica (URJC). Locomoción terrestre <b>sin ruedas</b> y
-estructura de diseño propio. Fechas: <b>simulacro el 16 de diciembre de 2026</b> y <b>demo oficial el 21
-de diciembre de 2026</b>.</p>
-<table><tr><th>Prueba</th><th>Qué se pide</th><th>Tiempo</th><th>Nota</th></tr>
-<tr><td>1. Subir escalones</td><td>Al menos un peldaño de la escalera interior del Lab III (Fuenlabrada),
-contrahuella medida de 17.8 cm de media (la primera, 17.9 cm), huella de 29.8 cm, 11 peldaños; se valora
-subir más y la estabilidad</td><td>≤ 1 min/peldaño</td><td>20 %</td></tr>
-<tr><td>2. Evasión y autonomía</td><td>Desde 20 cm de la contrahuella, esquivar un obstáculo y detectar la
-contrahuella de forma autónoma</td><td>≤ 1 min</td><td>20 %</td></tr></table>
-<p><b>Restricciones</b> (si se incumple una, la nota máxima es el 50 %): envolvente de 25 × 25 × 25 cm;
-baterías recargables sin cables; estructura propia con justificación técnica; botón o interfaz
-inalámbrica de inicio/parada (se valoran los elementos visuales). El resto de la nota corresponde a los
-manuales e informe técnico, que pueden ser el repo (20 %), la defensa (20 %), la autoevaluación (10 %;
-≥ 250 caracteres por miembro, o todo el grupo saca un 1) y las preguntas (10 %).</p>
+<h2>1. Project</h2>
+<p>Stair-climbing robot for the Mechatronics course (URJC). Ground locomotion <b>without wheels</b> and a
+self-designed structure. Dates: <b>rehearsal on 16 December 2026</b> and <b>official demo on 21 December
+2026</b>.</p>
+<table><tr><th>Test</th><th>What is asked</th><th>Time</th><th>Grade</th></tr>
+<tr><td>1. Climbing steps</td><td>At least one step of the indoor staircase of Lab III (Fuenlabrada),
+measured riser of 17.8 cm on average (the first one, 17.9 cm), 29.8 cm tread, 11 steps; climbing more and
+stability are valued</td><td>≤ 1 min/step</td><td>20 %</td></tr>
+<tr><td>2. Avoidance and autonomy</td><td>From 20 cm from the riser, avoid an obstacle and detect the
+riser autonomously</td><td>≤ 1 min</td><td>20 %</td></tr></table>
+<p><b>Constraints</b> (if one is broken, the maximum grade is 50 %): 25 × 25 × 25 cm envelope;
+rechargeable batteries, no cables; own structure with technical justification; start/stop button or
+wireless interface (visual elements are valued). The rest of the grade is the manuals and technical
+report, which can be the repo (20 %), the defence (20 %), the self-assessment (10 %; ≥ 250 characters per
+member, or the whole group gets a 1) and the questions (10 %).</p>
 
-<h2>2. Reglas del equipo (resumen de CONTRIBUTING.md)</h2>
+<h2>2. Team rules (summary of CONTRIBUTING.md)</h2>
 <ul>
-<li>Ramas + Pull Request con la CI en verde y revisión de otro integrante. Nada de push directo a
+<li>Branches + Pull Request with green CI and review by another member. No direct push to
 <code>main</code>.</li>
-<li><b>Los agentes de IA no figuran como autores ni colaboradores</b>: nada de <code>Co-Authored-By</code>
-ni de "Generated with…". La CI lo rechaza. Los agentes no hacen commit ni push salvo que se lo pidáis.</li>
-<li>Cada cambio significativo se documenta en el README correspondiente, y cada uno apunta su trabajo en
-<code>docs/contribuciones.md</code>.</li>
-<li>Una sola copia del modelo (<code>stair_climber_description</code>). Cada parámetro físico indica su
-origen (medido / datasheet / estimado). Mismos nombres de joints y topics en simulación y en el robot real.</li>
-<li>No inventar datos: si falta uno, se pregunta.</li>
+<li><b>AI agents are not listed as authors or collaborators</b>: no <code>Co-Authored-By</code>
+and no "Generated with…". CI rejects it. Agents do not commit or push unless you ask them to.</li>
+<li>Every significant change is documented in the corresponding README, and each person logs their work
+in <code>docs/contribuciones.md</code>.</li>
+<li>A single copy of the model (<code>stair_climber_description</code>). Every physical parameter states its
+origin (measured / datasheet / estimated). Same joint and topic names in simulation and on the real robot.</li>
+<li>Do not make up data: if one is missing, ask.</li>
 </ul>
 
-<h2>3. Robot y hardware</h2>
-<p><b>Arquitectura:</b> una <b>cabeza</b> (cuerpo, <code>base_link</code>) que contiene batería, Raspberry
-y electrónica, y <b>dos piernas</b> articuladas en su parte trasera, por fuera de ella. Cada pierna tiene
-3 servos: <b>cadera</b> (abducción, mueve la pierna hacia un lado), <b>fémur</b> (flexión) y
-<b>tibia</b> (flexión). El servo de la tibia va arriba, junto al del fémur, sobre la estructura que mueve
-el fémur. Desde ahí acciona la tibia mediante un <b>bar linkage</b> que replica su giro. Si el fémur se
-mueve y el servo de la tibia no, la tibia acompaña al fémur.</p>
-<p><b>Medidas:</b> cabeza 10.7 × 15.5 × 5.3 cm (URDF); fémur ≈ 11.6 cm de eje a eje (URDF); tibia 120 mm
-desde su eje (Justo). El eje del fémur está ≈ 3.6 cm por detrás del centro de la cabeza (a ≈ 1.7 cm de su cara
-trasera. <b>Masa total estimada ≈ {M_TOTAL} kg</b> (diseño preliminar del equipo; falta pesar el robot
-montado). El robot está impreso pero todavía sin ensamblar.</p>
-<table><tr><th>Componente</th><th>Dato</th><th>Por confirmar</th></tr>{hw}</table>
+<h2>3. Robot and hardware</h2>
+<p><b>Architecture:</b> a <b>head</b> (body, <code>base_link</code>) that holds the battery, the Raspberry Pi
+and the electronics, and <b>two legs</b> hinged at its back, outside it. Each leg has 3 servos:
+<b>hip</b> (abduction, moves the leg sideways), <b>femur</b> (flexion) and <b>tibia</b> (flexion). The tibia
+servo sits at the top, next to the femur one, on the structure the femur moves. From there it drives the
+tibia through a <b>bar linkage</b> that copies its rotation. If the femur moves and the tibia servo does
+not, the tibia follows the femur.</p>
+<p><b>Dimensions:</b> head 10.7 × 15.5 × 5.3 cm (URDF); femur ≈ 11.6 cm axis to axis (URDF); tibia 120 mm
+from its axis (Justo). The femur axis is ≈ 3.6 cm behind the centre of the head (≈ 1.7 cm from its back
+face). <b>Estimated total mass ≈ {M_TOTAL} kg</b> (team preliminary design; the assembled robot still has to
+be weighed). The robot is printed but not yet assembled.</p>
+<table><tr><th>Component</th><th>Data</th><th>To be confirmed</th></tr>{hw}</table>
 
-<h2 class="pb">4. Locomoción: gateo y subida de un peldaño</h2>
-<div class="box"><b>Idea general:</b> controlar un bípedo que camina en equilibrio es demasiado complejo,
-así que Calleja <b>gatea</b>. La cabeza va apoyada en el suelo sobre ball casters (sin ruedas motrices) y
-las piernas dan pasos de empuje sin preocuparse de la estabilidad. Para subir, la cabeza toca la
-contrahuella, las piernas se estiran y la cabeza sube apoyada en la pared hasta pasar el borde; entonces
-cae sobre la huella, el peso pasa a la cabeza y las piernas se recogen por detrás para volver a gatear.
-<br><br>Vista lateral a escala, en cm. El robot avanza hacia la derecha y la contrahuella está en x = 0.
-La cabeza es azul (amarillo = cara frontal), las piernas naranja (● eje del fémur y rodilla, ■ pie) y
-los casters negros. Flechas: verde = empuje, rojo = peso, morado = reacciones, gris oscuro = movimiento.
-Solo se dibuja una pierna. Diámetro y posición de los casters: <i>supuestos</i> (Ø {2 * CR:.1f} cm, a
-±{CASTER_DX:.0f} cm del centro).</div>
+<h2 class="pb">4. Locomotion: crawling and climbing one step</h2>
+<div class="box"><b>General idea:</b> controlling a biped that walks balancing is too complex, so Calleja
+<b>crawls</b>. The head rests on the floor on ball casters (no driven wheels) and the legs take pushing
+steps without worrying about stability. To climb, the head touches the riser, the legs stretch and the
+head goes up leaning on the wall until it passes the edge; then it drops onto the tread, the weight goes
+to the head and the legs are tucked behind to crawl again.
+<br><br>Side view to scale, in cm. The robot moves to the right and the riser is at x = 0. The head is
+blue (yellow = front face), the legs orange (● femur axis and knee, ■ foot) and the casters black.
+Arrows: green = push, red = weight, purple = reactions, dark grey = motion. Only one leg is drawn. Caster
+diameter and position: <i>assumed</i> (Ø {2 * CR:.1f} cm, at ±{CASTER_DX:.0f} cm from the centre).</div>
 {''.join(ph)}
-<h2 class="pb">5. Comprobaciones de viabilidad (estimaciones, a validar en simulación)</h2>
-<h3>Geometría de F2-F4</h3>
-<p>Para que los casters pasen por encima de los {RISER:g} cm, el eje del fémur tiene que subir a
-{RISER:g} + Ø caster + 4.24 cm (altura del eje sobre la base de la cabeza, del CAD), y la pierna mide
-{LEG:.1f} cm. Después, con los pies en el suelo inferior, la cadera solo puede avanzar un poco hacia la
-huella. {geom} El resultado es <b>muy sensible</b> al tamaño y la posición de los casters:</p>
+<h2 class="pb">5. Feasibility checks (estimates, to be validated in simulation)</h2>
+<h3>Geometry of F2-F4</h3>
+<p>For the casters to pass over {RISER:g} cm, the femur axis has to rise to {RISER:g} + caster Ø + 4.24 cm
+(axis height above the base of the head, from the CAD), and the leg is {LEG:.1f} cm long. Then, with the
+feet on the lower floor, the hip can only move a little towards the tread. {geom} The result is <b>very
+sensitive</b> to the size and position of the casters:</p>
 {geometry_table()}
-<div class="warn"><b>Conclusión:</b> con las medidas del CAD, el margen es de pocos milímetros. Unos casters
-de Ø 1.5 cm no llegan; hace falta que sean muy bajos (o empotrados en la cabeza) y estén cerca del
-centro. Si no, hay que cambiar el diseño (por ejemplo, piernas algo más largas dentro de los 25 cm, o que
-la cabeza se incline al coronar). Hay que elegir los casters con este cálculo en mente y
-comprobarlo en simulación (y con el robot real) en cuanto se conozcan sus medidas. El cálculo supone la
-cabeza horizontal y la pierna como 2 segmentos rectos. El script recalcula la tabla al cambiar los
-parámetros.</div>
-<h3>Par de los servos</h3>
+<div class="warn"><b>Conclusion:</b> with the CAD measurements the margin is a few millimetres. Ø 1.5 cm
+casters do not make it; they need to be very low (or recessed into the head) and close to the centre.
+Otherwise the design has to change (for example, slightly longer legs within the 25 cm, or letting the head
+tilt when cresting). The casters must be chosen with this calculation in mind and checked in simulation
+(and on the real robot) as soon as their dimensions are known. The calculation assumes a horizontal head
+and the leg as 2 straight segments. The script recomputes the table when the parameters change.</div>
+<h3>Servo torque</h3>
 <img class="fig" src="{fig_dir}/torque.svg" style="width:62%">
-<p>Si cada pierna soporta m·g/2, la distancia horizontal entre una articulación y el pie no puede superar
-τ / (m·g/2). Con τ = {TAU:.2f} N·m (a 6 V) y {M_TOTAL} kg, el límite es ≈ {dmax:.1f} cm. Además, el servo
-del fémur sostiene la cabeza en voladizo, porque su centro de masas está por delante del eje. Por ejemplo,
-0.4 kg a 5 cm por delante supone ≈ 0.1 N·m por servo (≈ 36 %). A 5 V el par es menor (el datasheet no lo
-da), así que conviene alimentar los servos a 6 V. Además, el rango de 180° de cada servo limita las
-posturas: las líneas azules del boceto original son una estimación a mano alzada de esos límites.</p>
-<h3>Envolvente de 25 cm</h3>
-<p>Erguido en F3, el robot mide ≈ 24-25 cm de alto. En gateo, cabeza más piernas pueden superar 25 cm de
-fondo. Hay que confirmar si la envolvente se mide solo en la posición de salida.</p>
+<p>If each leg carries m·g/2, the horizontal distance between a joint and the foot cannot exceed
+τ / (m·g/2). With τ = {TAU:.2f} N·m (at 6 V) and {M_TOTAL} kg, the limit is ≈ {dmax:.1f} cm. Also, the femur
+servo holds the head cantilevered, because its centre of mass is ahead of the axis. For example, 0.4 kg
+5 cm ahead means ≈ 0.1 N·m per servo (≈ 36 %). At 5 V the torque is lower (the datasheet does not give it),
+so the servos should be powered at 6 V. Also, the 180° range of each servo limits the poses: the blue lines
+in the original sketch are a freehand estimate of those limits.</p>
+<h3>25 cm envelope</h3>
+<p>Standing up in F3, the robot is ≈ 24-25 cm tall. When crawling, head plus legs can exceed 25 cm in
+length. It has to be confirmed whether the envelope is only measured in the start position.</p>
 
-<div class="phase"><h2>6. Plan de software (fase actual: simulación)</h2>
-<p>Stack: Ubuntu 24.04, ROS 2 Jazzy, Gazebo Harmonic, <code>gz_ros2_control</code> (sin MoveIt). Nodos en
-C++; Python solo para los launch. Hitos: <b>M1</b> paquete <code>stair_climber_description</code> (xacro,
-inerciales, límites reales, colisiones simples) → <b>M2</b> Gazebo + controladores de posición → <b>M3</b>
-mundo con escalera, obstáculo y ultrasonidos → <b>M4</b> gateo y subida (fases F0-F6) → <b>M5</b> máquina de
-estados autónoma. Después, el hardware interface para PCA9685 en la Raspberry, con los mismos joints y
-controladores. La simulación avanza <b>en paralelo</b> al montaje, sin bloquearlo.</p></div>
-<p>Para la simulación: los casters, como esferas con fricción casi nula; los salientes de la cara frontal,
-con fricción baja; los pies, con fricción alta. Los servos, con interfaz de posición y par/velocidad del
-servo real.</p>
-<p><b>Estado (v0.1 de los paquetes):</b> <code>ros2 launch stair_climber_bringup simulation.launch.py</code>
-abre Gazebo con la escalera y el robot, y deja activos <code>joint_state_broadcaster</code> y
-<code>legs_controller</code>. Ya están corregidos el inercial de <code>left_femur_link</code>, el par y la
-velocidad de los servos, las rutas de meshes y la orientación de <code>base_link</code> (REP-103), y se
-han añadido los casters supuestos. Los límites y el cero de cada joint ya están definidos en el modelo
-(falta comprobarlos con los servos montados) y el servo de cadera va fijo a la cabeza. Quedan pendientes el
-servo de la tibia (44 g), la batería y la electrónica, las colisiones simplificadas, revisar las inercias de
-Phobos y el ultrasonidos. Detalle en los README de cada paquete y en <code>CLAUDE.md</code>.</p>
+<div class="phase"><h2>6. Software plan (current phase: simulation)</h2>
+<p>Stack: Ubuntu 24.04, ROS 2 Jazzy, Gazebo Harmonic, <code>gz_ros2_control</code> (no MoveIt). Nodes in
+C++; Python only for launch files. Milestones: <b>M1</b> <code>stair_climber_description</code> package (xacro,
+inertials, real limits, simple collisions) → <b>M2</b> Gazebo + position controllers → <b>M3</b> world with
+staircase, obstacle and ultrasonic sensor → <b>M4</b> crawl and climb (phases F0-F6) → <b>M5</b> autonomous
+state machine. Then, the PCA9685 hardware interface on the Raspberry Pi, with the same joints and
+controllers. The simulation goes <b>in parallel</b> with the assembly, without blocking it.</p></div>
+<p>For the simulation: casters as spheres with almost zero friction; the bumps on the front face with low
+friction; the feet with high friction. Servos with a position interface and the torque/speed of the real
+servo.</p>
+<p><b>Status (v0.1 of the packages):</b> <code>ros2 launch stair_climber_bringup simulation.launch.py</code>
+opens Gazebo with the staircase and the robot, and leaves <code>joint_state_broadcaster</code> and
+<code>legs_controller</code> active. The inertial of <code>left_femur_link</code>, the servo torque and
+speed, the mesh paths and the orientation of <code>base_link</code> (REP-103) are already fixed, and the
+assumed casters have been added. The limits and zero of each joint are already defined in the model (to be
+checked with the servos mounted) and the hip servo is fixed to the head. Still pending: the tibia servo
+(44 g), the battery and the electronics, simplified collisions, reviewing the Phobos inertias and the
+ultrasonic sensor. Details in each package README and in <code>CLAUDE.md</code>.</p>
 
-<h2>7. Tareas pendientes</h2>
-<div class="box"><b>CAD de la cabeza · Responsable: Rosi</b> (texto de Justo):
+<h2>7. Pending tasks</h2>
+<div class="box"><b>Head CAD · Owner: Rosi</b> (Justo's text, translated):
 <ul>{rosi}</ul>
-<b>Dudas: preguntar a Justo.</b></div>
+<b>Questions: ask Justo.</b></div>
 <ul>
-<li>Medir la velocidad real de los servos y pesar el robot montado.</li>
-<li>Definir los ball casters (diámetro y posición) con la tabla de la sección 5.</li>
-<li>Confirmar la tensión del UBEC y del reductor, el modelo de ultrasonidos y la placa de servos.</li>
-<li>Averiguar cómo será el obstáculo.</li>
-<li>Ajustar el gait del gateo en el robot real (en simulación ya gatea con las dos piernas a la vez; ver
+<li>Measure the real servo speed and weigh the assembled robot.</li>
+<li>Define the ball casters (diameter and position) with the table in section 5.</li>
+<li>Confirm the voltage of the UBEC and the step-down, the ultrasonic sensor model and the servo board.</li>
+<li>Find out what the obstacle will be like.</li>
+<li>Tune the crawl gait on the real robot (in simulation it already crawls with both legs at once; see
 <code>stair_climber_locomotion</code>).</li>
 </ul>
 </body></html>'''
@@ -592,7 +587,7 @@ def main():
         save(fn, os.path.join(figs, f'{code}.svg'))
     save(top_view, os.path.join(figs, 'top.svg'), size=(5.0, 3.8), phase=False)
     save(torque_plot, os.path.join(figs, 'torque.svg'), size=(5.0, 2.6), phase=False)
-    page = os.path.join(tmp, 'contexto.html')
+    page = os.path.join(tmp, 'context.html')
     with open(page, 'w', encoding='utf-8') as fh:
         fh.write(build_html('figs'))
     subprocess.run([chrome, '--headless=new', '--disable-gpu', f'--user-data-dir={tmp}/profile',

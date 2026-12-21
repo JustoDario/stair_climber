@@ -1,11 +1,12 @@
-"""Genera los STL imprimibles y el PDF de planos de la cabeza de Calleja a partir de los STEP de step/.
+"""Generate the printable STLs and the drawings PDF of Calleja's head from the STEP files in step/.
 
-Se ejecuta con el Python de FreeCAD (1.1), sin ventana:
-    <FreeCAD>.AppImage freecadcmd cad/cabeza/generar_planos.py      # desde la raíz del repo
+Runs with FreeCAD's Python (1.1), headless:
+    <FreeCAD>.AppImage freecadcmd cad/cabeza/generar_planos.py      # from the repo root
 
-Salidas: stl/<pieza>.stl (en mm, ya girados con la cara de impresión abajo, Z hacia arriba) y planos/planos_cabeza.pdf
-(tres vistas con las cotas generales de cada pieza y la tabla de agujeros). Los agujeros se detectan en el STEP:
-caras cilíndricas cóncavas de Ø < 10 mm que dan la vuelta completa (los redondeos de 90° no cuentan).
+Outputs: stl/<part>.stl (in mm, already rotated with the print face down, Z up) and planos/head_drawings.pdf
+(three views with the overall dimensions of each part and the hole table). Holes are detected in the STEP:
+concave cylindrical faces of Ø < 10 mm that go all the way round (90° fillets do not count). The original Spanish
+drawings are planos/spanish/planos_cabeza.pdf.
 """
 import collections
 import math
@@ -23,9 +24,9 @@ from matplotlib.backends.backend_pdf import PdfPages  # noqa: E402
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 PIEZAS = [
-    ('Cabeza', 'Cabeza (una pieza: caja, placa de las bolas, oreja del rodamiento, carcasa del interruptor)'),
-    ('Tapa', 'Tapa de la cabeza'),
-    ('CubiertaCamara', 'Cubierta de la cámara (tapa la placa de la Raspberry Pi Camera v1.3)'),
+    ('Cabeza', 'Head (one part: box, ball-caster plate, bearing ear, switch housing)'),
+    ('Tapa', 'Head lid'),
+    ('CubiertaCamara', 'Camera cover (covers the Raspberry Pi Camera v1.3 board)'),
 ]
 # En el CAD la altura es Y. Para imprimir, Y pasa a ser Z (giro de +90° alrededor de X).
 GIRO = FreeCAD.Placement(FreeCAD.Vector(0, 0, 0), FreeCAD.Rotation(FreeCAD.Vector(1, 0, 0), 90))
@@ -84,7 +85,7 @@ def vista(ax, forma, direccion, titulo, girar=False, cotas=True):
 
 
 def main():
-    pdf_path = os.path.join(AQUI, 'planos', 'planos_cabeza.pdf')
+    pdf_path = os.path.join(AQUI, 'planos', 'head_drawings.pdf')
     with PdfPages(pdf_path) as pdf:
         for nombre, desc in PIEZAS:
             forma = Part.read(os.path.join(AQUI, 'step', nombre + '.step'))
@@ -99,14 +100,14 @@ def main():
             bb = impresa.BoundBox
 
             fig = plt.figure(figsize=(11.69, 8.27))  # A4 apaisado
-            fig.suptitle(f'Calleja · {desc}\nCotas en mm · STEP: cad/cabeza/step/{nombre}.step · '
-                         f'volumen {impresa.Volume / 1000:.1f} cm³ · '
-                         f'caja {bb.XLength:.1f} × {bb.YLength:.1f} × {bb.ZLength:.1f} mm (como se imprime)',
+            fig.suptitle(f'Calleja · {desc}\nDimensions in mm · STEP: cad/cabeza/step/{nombre}.step · '
+                         f'volume {impresa.Volume / 1000:.1f} cm³ · '
+                         f'box {bb.XLength:.1f} × {bb.YLength:.1f} × {bb.ZLength:.1f} mm (as printed)',
                          fontsize=9)
-            vista(fig.add_subplot(2, 3, 1), impresa, FreeCAD.Vector(0, 0, 1), 'Planta (desde arriba)')
-            vista(fig.add_subplot(2, 3, 2), impresa, FreeCAD.Vector(0, -1, 0), 'Alzado', girar=True)
-            vista(fig.add_subplot(2, 3, 3), impresa, FreeCAD.Vector(1, 0, 0), 'Perfil', girar=True)
-            vista(fig.add_subplot(2, 3, 4), impresa, FreeCAD.Vector(1, -1, 1), 'Isométrica', cotas=False)
+            vista(fig.add_subplot(2, 3, 1), impresa, FreeCAD.Vector(0, 0, 1), 'Top view (from above)')
+            vista(fig.add_subplot(2, 3, 2), impresa, FreeCAD.Vector(0, -1, 0), 'Front view', girar=True)
+            vista(fig.add_subplot(2, 3, 3), impresa, FreeCAD.Vector(1, 0, 0), 'Side view', girar=True)
+            vista(fig.add_subplot(2, 3, 4), impresa, FreeCAD.Vector(1, -1, 1), 'Isometric', cotas=False)
             ax = fig.add_subplot(2, 3, (5, 6))
             ax.axis('off')
             filas = []
@@ -114,16 +115,16 @@ def main():
                 for c, prof in sorted(lista, key=lambda t: (round(t[0].x, 1), round(t[0].y, 1), round(t[0].z, 1))):
                     filas.append([f'Ø {diam:.1f}', eje, f'{c.x:.1f}', f'{c.y:.1f}', f'{c.z:.1f}', f'{prof:.1f}'])
             if filas:
-                t = ax.table(cellText=filas[:28], colLabels=['Agujero', 'Eje', 'X', 'Y', 'Z', 'Prof.'],
+                t = ax.table(cellText=filas[:28], colLabels=['Hole', 'Axis', 'X', 'Y', 'Z', 'Depth'],
                              loc='upper center', cellLoc='center')
                 t.auto_set_font_size(False)
                 t.set_fontsize(6.5)
                 t.scale(1, 1.05)
-                ax.set_title('Agujeros (centro, desde la esquina inferior de la caja de impresión; Z = altura)',
+                ax.set_title('Holes (centre, from the bottom corner of the print box; Z = height)',
                              fontsize=8)
             pdf.savefig(fig)
             plt.close(fig)
-            print(nombre, 'ok:', len(filas), 'agujeros')
+            print(nombre, 'ok:', len(filas), 'holes')
 
 
 main()

@@ -1,49 +1,51 @@
-# Raspberry Pi del robot Calleja: reglas antes de ejecutar NADA
+# Raspberry Pi of the Calleja robot: rules before running ANYTHING
 
-La instala `install.sh` en `/root/CLAUDE.md` (fuente en el repo: `stair_climber_bringup/robot/reglas_pi.md`).
-Son para personas y para agentes de IA (Claude, Codex...). En la Pi pueden trabajar varios a la vez por SSH y es
-una Pi 3B con 1 GB de RAM: dos cosas pesadas a la vez la saturan, y dos programas que mandan a la PCA9685 hacen que
-fallen los servos (pasó en la escalera el 2026-12-16).
+`install.sh` installs it as `/root/CLAUDE.md` (source in the repo: `stair_climber_bringup/robot/reglas_pi.md`). The
+rules are for people and for AI agents (Claude, Codex...). Several people can work on the Pi at once over SSH, and it
+is a Pi 3B with 1 GB of RAM: two heavy jobs at once saturate it, and two programs commanding the PCA9685 make the
+servos fail (it happened on the staircase on 2026-12-16).
 
-## 1. Mira antes de lanzar
+## 1. Look before you launch
 
 ```bash
-calleja status     # robot, grabación, compilación, procesos del robot y carga
-calleja busy       # resumen de lo que ocupa la Pi ("la Pi está libre" si nada)
+calleja status     # robot, recording, build, robot processes and load
+calleja busy       # summary of what is using the Pi ("la Pi está libre" = the Pi is free, if nothing)
 ```
 
-Cada `ssh root@calleja ...` imprime por stderr `=== calleja: la Pi está OCUPADA ===` con lo que hay en marcha.
-**Si lo ves, no lances nada que choque con eso**: espera, o pregunta a la persona que lo lanzó (sale en el aviso).
-Para que se sepa quién eres: `export CALLEJA_WHO="<nombre> (<tarea>)"` antes de `calleja start|tune|climb|build`.
+Every `ssh root@calleja ...` prints `=== calleja: la Pi está OCUPADA ===` (the Pi is BUSY) on stderr with what is
+running. **If you see it, do not launch anything that clashes with it**: wait, or ask the person who launched it (they
+appear in the warning). So that others know who you are: `export CALLEJA_WHO="<name> (<task>)"` before
+`calleja start|tune|climb|build`.
 
-## 2. Qué se puede hacer a la vez
+## 2. What can run at the same time
 
-| En marcha | Se puede | NO se puede |
+| Running | Allowed | NOT allowed |
 |---|---|---|
-| Robot (`calleja start` / `tune` / `climb`) | `calleja teleop`, `emote`, `bag`, `check`, `auto`, `grabar`, `play` (solo con `calleja start`; se excluyen entre sí y con `teleop`), leer topics | compilar, calibrar servos, otro `ros2 launch`, otro robot |
-| Compilación (`calleja build`) | leer ficheros, `git`, editar | arrancar el robot, calibrar, otra compilación |
-| Calibración de servos (`servo_calibration`) | leer ficheros | arrancar el robot, compilar, otra calibración |
-| Nada | lo que sea, por las órdenes de abajo | |
+| Robot (`calleja start` / `tune` / `climb`) | `calleja teleop`, `emote`, `bag`, `check`, `auto`, `grabar`, `play` (only with `calleja start`; they exclude each other and `teleop`), reading topics | building, calibrating servos, another `ros2 launch`, another robot |
+| Build (`calleja build`) | reading files, `git`, editing | starting the robot, calibrating, another build |
+| Servo calibration (`servo_calibration`) | reading files | starting the robot, building, another calibration |
+| Nothing | anything, through the commands below | |
 
-## 3. Cómo se hace cada cosa
+## 3. How each thing is done
 
-- **Robot:** solo `calleja start [args]`, `calleja tune`, `calleja climb`, `calleja stop` (servicio de systemd: una instancia). Nunca
-  `ros2 launch stair_climber_bringup robot.launch.py` a mano.
-- **Compilar:** solo `calleja build <paquete>...` (o `all`). Va en segundo plano, una cada vez, con prioridad baja y
-  `MAKEFLAGS=-j2`. Progreso: `calleja build log -f`. Nunca `colcon build` a mano. `lsrc_mov_control` tarda ≈ 20 min.
-- **Calibrar servos:** primero `calleja stop`; una sola GUI; ciérrala al terminar. La post-calibración (µs) es
-  `calleja calib` (cuenta como robot en marcha: va por el servicio).
-- **Parar algo:** `calleja stop`, `calleja build stop`, `calleja bag stop`. Nunca `pkill -f` ni `killall` de procesos
-  que no lanzaste tú.
-- **Grabar:** `calleja bag start|stop` (sin la imagen en bruto, que satura la Pi).
-- **Calibraciones protegidas** (subida `climb_178_real`, gait real, servos): no pulses Guardar en `calleja climb`/`tune`
-  ni edites esos ficheros si no estás recalibrando a propósito. `calleja status` avisa si cambiaron.
-- **Red de rescate:** `calleja ap` / `calleja ap off` cambian la red de la Pi y **cortan todas las conexiones SSH**
-  (las de los demás también). Solo con permiso de quien esté usando la Pi. Si `calleja status` dice
-  `red: Calleja-AP`, se entra por `ssh root@10.42.0.1` desde esa red.
+- **Robot:** only `calleja start [args]`, `calleja tune`, `calleja climb`, `calleja stop` (a systemd service: one
+  instance). Never `ros2 launch stair_climber_bringup robot.launch.py` by hand.
+- **Build:** only `calleja build <package>...` (or `all`). It runs in the background, one at a time, with low priority
+  and `MAKEFLAGS=-j2`. Progress: `calleja build log -f`. Never `colcon build` by hand. `lsrc_mov_control` takes
+  ≈ 20 min.
+- **Calibrate servos:** `calleja stop` first; a single GUI; close it when done. The post-calibration (µs) is
+  `calleja calib` (it counts as the robot running: it goes through the service).
+- **Stop something:** `calleja stop`, `calleja build stop`, `calleja bag stop`. Never `pkill -f` or `killall` on
+  processes you did not launch.
+- **Record:** `calleja bag start|stop` (without the raw image, which saturates the Pi).
+- **Protected calibrations** (climb `climb_178_real`, real gait, servos): do not press Save in `calleja climb`/`tune`
+  and do not edit those files unless you are deliberately recalibrating. `calleja status` warns if they changed.
+- **Rescue network:** `calleja ap` / `calleja ap off` change the Pi's network and **drop every SSH connection** (other
+  people's too). Only with permission from whoever is using the Pi. If `calleja status` says `red: Calleja-AP`, log in
+  with `ssh root@10.42.0.1` from that network.
 
-## 4. Al terminar
+## 4. When you finish
 
-Deja la Pi como la encontraste: para lo que lanzaste y comprueba con `calleja status` que no queda nada tuyo vivo.
-Lo que cambies de la Pi (paquetes, configuración de red, ficheros fuera del repo) se apunta en el repo
-(`docs/robot_real/`, `docs/red_pi/`, `/root/calleja_ws/README.md`).
+Leave the Pi as you found it: stop what you launched and check with `calleja status` that nothing of yours is still
+alive. Whatever you change on the Pi (packages, network configuration, files outside the repo) is written down in the
+repo (`docs/robot_real/`, `docs/red_pi/`, `/root/calleja_ws/README.md`).

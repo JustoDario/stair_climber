@@ -1,74 +1,74 @@
-# CAD de la cabeza de Calleja
+# Calleja head CAD
 
-Cabeza, tapa y cubierta de la cámara del robot, diseñadas por Andrés (Rosi) en FreeCAD 1.1 (tarea 2 del reparto).
-Es la **última versión, la que se imprimió** (15-dic-2026): cabeza alargada 5.09 mm para el DS3225, huecos de la
-cámara, del HC-SR04, de los LEDs, del interruptor y de la batería.
+The robot's head, lid and camera cover, designed by Andrés (Rosi) in FreeCAD 1.1 (task 2 of the work split). This is
+the **latest version, the one that was printed** (15 Dec 2026): head lengthened 5.09 mm for the DS3225, openings for
+the camera, the HC-SR04, the LEDs, the switch and the battery.
 
-Las piernas y la conexión de los motores están en [`../piernas/`](../piernas/README.md).
+The legs and the motor couplings are in [`../piernas/`](../piernas/README.md).
 
-| Carpeta / fichero | Qué es |
+| Folder / file | What it is |
 |---|---|
-| [`planos/planos_cabeza.pdf`](planos/planos_cabeza.pdf) | Hoja técnica de cada pieza: planta, alzado, perfil e isométrica con las cotas generales, y tabla de agujeros (diámetro, posición y profundidad) |
-| `stl/` | **Para imprimir.** En mm, ya colocados con la cara de impresión abajo (Z hacia arriba) |
-| `step/` | Las piezas en STEP (para abrirlas en cualquier CAD) |
-| `fuente/calleja_cabeza_tapa.FCStd` | Fichero de FreeCAD original (cabeza + tapa) |
-| `generar_planos.py` | Regenera `stl/` y `planos/` a partir de `step/` (ver abajo) |
+| [`planos/head_drawings.pdf`](planos/head_drawings.pdf) | Technical sheet of each part: top, front, side and isometric views with the overall dimensions, and a hole table (diameter, position and depth). Spanish version in [`planos/spanish/`](planos/spanish/planos_cabeza.pdf) |
+| `stl/` | **To print.** In mm, already placed with the print face down (Z up) |
+| `step/` | The parts as STEP (to open them in any CAD tool) |
+| `fuente/calleja_cabeza_tapa.FCStd` | Original FreeCAD file (head + lid) |
+| `generar_planos.py` | Regenerates `stl/` and `planos/` from `step/` (see below) |
 
-## Piezas
+## Parts
 
-| Pieza | Caja (mm, como se imprime) | Volumen | Para qué |
+| Part | Bounding box (mm, as printed) | Volume | Purpose |
 |---|---|---|---|
-| `Cabeza` | 139.1 × 139.0 × 54.0 | 111.9 cm³ | Caja de la electrónica (batería, Raspberry, PCA9685, UBEC, convertidor). Cara frontal con los 2 ball casters, la cámara y el HC-SR04; oreja con el rodamiento del eje de la pierna; carcasa del interruptor |
-| `Tapa` | 115.1 × 139.0 × 9.0 | 34.6 cm³ | Cierra la cabeza por arriba y sujeta la otra cara de los servos de cadera |
-| `CubiertaCamara` | 7.3 × 24.3 × 29.3 (aprox.) | 1.3 cm³ | Tapa delante la placa de la cámara v1.3 |
+| `Cabeza` (head) | 139.1 × 139.0 × 54.0 | 111.9 cm³ | Electronics box (battery, Raspberry Pi, PCA9685, UBEC, converter). Front face with the 2 ball casters, the camera and the HC-SR04; ear with the leg shaft bearing; switch housing |
+| `Tapa` (lid) | 115.1 × 139.0 × 9.0 | 34.6 cm³ | Closes the head from above and holds the other side of the hip servos |
+| `CubiertaCamara` (camera cover) | 7.3 × 24.3 × 29.3 (approx.) | 1.3 cm³ | Covers the front of the camera v1.3 board |
 
-## Imprimir
+## Printing
 
-Ajustes con los que se imprimió la cabeza real (los de todas las piezas: [`../README.md`](../README.md#ajustes-de-impresión)):
+Settings used to print the real head (those for every part: [`../README.md`](../README.md#print-settings)):
 
-| Ajuste | Valor |
+| Setting | Value |
 |---|---|
-| Impresora | Bambu Lab H2D (de la asociación RoboTech) |
+| Printer | Bambu Lab H2D (from the RoboTech student association) |
 | Material | PLA Aero |
-| Boquilla / altura de capa | 0.4 mm / la de por defecto de Bambu Studio |
-| Paredes / relleno | Paredes por defecto; relleno 35 %, patrón giroide |
-| Soportes | De árbol |
-| Gramos | Cabeza + tapa ≈ 190 g (dato de Justo). Tiempo de impresión: no anotado |
+| Nozzle / layer height | 0.4 mm / Bambu Studio default |
+| Walls / infill | Default walls; 35 % infill, gyroid pattern |
+| Supports | Tree |
+| Grams | Head + lid ≈ 190 g (Justo's figure). Print time: not recorded |
 
-Orientación: tal como vienen los STL. La cabeza se imprime con el suelo sobre la cama (sus aristas de abajo no
-llevan redondeo para no hacer voladizos) y la tapa plana, con la cara de los bloques del servo hacia arriba.
+Orientation: as the STL files come. The head is printed with its floor on the bed (its bottom edges have no fillet to
+avoid overhangs) and the lid flat, with the servo blocks facing up.
 
-Antes de montar: los **2 rodamientos** del eje de las piernas (Ø 11 mm exterior, Ø 5 mm interior, 5 mm de ancho;
-dato de Justo) entran a presión en su alojamiento (Ø 12 × 5 mm en el CAD; con Ø 11 la pieza se agrietó al meterlo).
+Before assembly: the **2 bearings** of the leg shafts (Ø 11 mm outer, Ø 5 mm inner, 5 mm wide; Justo's figure) are
+press-fitted into their housing (Ø 12 × 5 mm in the CAD; with Ø 11 the part cracked when pressing it in).
 
-## Tornillería
+## Screws
 
-Elegida por el tamaño de cada agujero (tabla de `planos_cabeza.pdf`). Todos los tornillos son M3, salvo los de la cámara:
-en los agujeros ciegos de ≈ 4 mm va un **inserto térmico M3** (se mete con el soldador antes de montar). Largo: el mayor
-estándar que no pasa de grosor de la pieza que sujeta + profundidad del agujero − 0.5 mm (Justo, 2026-12-19; sustituye a
-la lista anterior con rosca chapa ST4.2).
+Chosen from the size of each hole (table in the drawings PDF). All screws are M3, except the camera ones: the ≈ 4 mm
+blind holes take an **M3 heat-set insert** (pressed in with the soldering iron before assembly). Length: the longest
+standard one that does not exceed the thickness of the clamped part + hole depth − 0.5 mm (Justo, 2026-12-19;
+replaces the previous list with ST4.2 self-tapping screws).
 
-| Dónde | Agujeros | Tornillo | Cant. |
+| Where | Holes | Screw | Qty. |
 |---|---|---|---|
-| Servos de cadera (DS3225) a la cabeza y a la tapa | Ø 3.9 ciego, 6 mm: 4 en la cabeza y 4 en la tapa | Inserto M3 + M3 × 6 (oreja del servo 2 mm + agujero 6 mm) | 8 |
-| Tapa a la cabeza (columnas de las esquinas) | Ø 4 pasante en la tapa (3 mm) + Ø 4 ciego de 7 mm en la columna | Inserto M3 + M3 × 8 (tapa 3 mm + agujero 7 mm) | 4 |
-| Ball casters, en los extremos de la cara frontal | Ø 3 pasante con avellanado Ø 6.5 por dentro: 2 por bola | M3 × 8 cabeza cilíndrica (DIN 912) + tuerca M3 | 4 |
-| Cámara v1.3, en el centro de arriba de la cara frontal: cubierta + placa a la cabeza | Ø 2.2 pasante en la cubierta (7.3 mm) + Ø 1.8 ciego de 6.5 mm en la cabeza | Rosca chapa M2 × 12 | 4 |
-| HC-SR04, en el centro de abajo de la cara frontal | 4 colisos de 2.2 mm para M2 con tuerca | **No se usan:** el sensor va pegado con silicona (si no: M2 × 8 + tuerca M2) | 0 |
+| Hip servos (DS3225) to the head and the lid | Ø 3.9 blind, 6 mm: 4 in the head and 4 in the lid | M3 insert + M3 × 6 (servo ear 2 mm + hole 6 mm) | 8 |
+| Lid to the head (corner columns) | Ø 4 through in the lid (3 mm) + Ø 4 blind, 7 mm, in the column | M3 insert + M3 × 8 (lid 3 mm + hole 7 mm) | 4 |
+| Ball casters, at the ends of the front face | Ø 3 through with a Ø 6.5 countersink on the inside: 2 per ball | M3 × 8 socket head (DIN 912) + M3 nut | 4 |
+| Camera v1.3, at the top centre of the front face: cover + board to the head | Ø 2.2 through in the cover (7.3 mm) + Ø 1.8 blind, 6.5 mm, in the head | M2 × 12 self-tapping | 4 |
+| HC-SR04, at the bottom centre of the front face | 4 slots of 2.2 mm for M2 with a nut | **Not used:** the sensor is glued with silicone (otherwise: M2 × 8 + M2 nut) | 0 |
 
-Total: 12 insertos M3, 8 M3 × 6, 4 M3 × 8 con inserto, 4 M3 × 8 con tuerca y 4 M2 × 12.
+Total: 12 M3 inserts, 8 M3 × 6, 4 M3 × 8 with insert, 4 M3 × 8 with nut and 4 M2 × 12.
 
-Otros huecos: 3 × Ø 5.1 para los **LEDs** de 5 mm, el del **interruptor** (KCD1 redondo), el de los pines del
-HC-SR04 y el del cable de la batería. Hay además 4 agujeros Ø 3 de 3 mm de profundidad en la cara frontal, entre las
-bolas y el centro (ver la tabla del PDF), sin tornillo asignado.
+Other openings: 3 × Ø 5.1 for the 5 mm **LEDs**, the one for the **switch** (round KCD1), the one for the HC-SR04 pins
+and the one for the battery cable. There are also 4 Ø 3 holes, 3 mm deep, on the front face, between the balls and the
+centre (see the PDF table), with no screw assigned.
 
-## Regenerar los STL y los planos
+## Regenerate the STL files and the drawings
 
-Si cambia un STEP, desde la raíz del repo y con FreeCAD 1.1 (AppImage):
+If a STEP file changes, from the repo root and with FreeCAD 1.1 (AppImage):
 
 ```bash
 ./FreeCAD_1.1.4-Linux-x86_64-py311.AppImage freecadcmd cad/cabeza/generar_planos.py
 ```
 
-Los planos llevan las cotas generales y la tabla de agujeros, calculadas del STEP. No son planos de fabricación
-completos: para cualquier otra cota, abrir el STEP o el FCStd.
+The drawings carry the overall dimensions and the hole table, computed from the STEP. They are not complete
+manufacturing drawings: for any other dimension, open the STEP or the FCStd.

@@ -1,4 +1,4 @@
-# HC-SR04 on the Raspberry Pi 3B. Pins from docs/esquema_conexiones (BCM numbers, = line offsets
+# HC-SR04 on the Raspberry Pi 3B. Pins from docs/cableado/wiring_diagram.pdf (BCM numbers, = line offsets
 # of gpiochip0). If a pin changes, update the wiring table in the schematic and this file.
 hc_sr04:
   ros__parameters:

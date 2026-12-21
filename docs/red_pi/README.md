@@ -1,205 +1,210 @@
-# Red y acceso SSH a la Raspberry Pi
+# Network and SSH access to the Raspberry Pi
 
-Con el robot montado no se puede enchufar el cable Ethernet a la Pi, así que la Pi se conecta sola por Wi-Fi y se
-entra en ella por SSH desde el portátil, **aunque los dos estén en redes distintas**. Configurado y probado el
-2026-12-16 con la Pi del robot.
+With the robot assembled, the Ethernet cable cannot be plugged into the Pi, so the Pi joins Wi-Fi on its own and you
+SSH into it from the laptop, **even when both are on different networks**. Set up and tested on 2026-12-16 with the
+robot's Pi.
 
 | | |
 |---|---|
-| Placa / sistema | Raspberry Pi 3 Model B Rev 1.2 (Wi-Fi **solo 2.4 GHz**) · Ubuntu 24.04.5 Server · NetworkManager 1.46 |
-| Nombre | `calleja` (antes `rpi3`) |
-| Usuario | `root`, **solo con llave SSH** (sin contraseña) |
-| Entrar | `ssh root@calleja` desde cualquier red, con Tailscale en el portátil |
+| Board / system | Raspberry Pi 3 Model B Rev 1.2 (Wi-Fi **2.4 GHz only**) · Ubuntu 24.04.5 Server · NetworkManager 1.46 |
+| Name | `calleja` (formerly `rpi3`) |
+| User | `root`, **SSH key only** (no password) |
+| Log in | `ssh root@calleja` from any network, with Tailscale on the laptop |
 
-## Cómo entrar
+## How to log in
 
 ```bash
-ssh root@calleja          # Tailscale: funciona con la Pi y el portátil en redes distintas (eduroam, taller, hotspot)
-ssh root@calleja.local    # misma red, sin Tailscale (mDNS; en el taller funciona, en eduroam no se ha probado)
-ssh -X root@calleja       # igual, con ventanas (GUI de calibración de los servos)
+ssh root@calleja          # Tailscale: works with the Pi and the laptop on different networks (eduroam, workshop, hotspot)
+ssh root@calleja.local    # same network, without Tailscale (mDNS; works in the workshop, not tested on eduroam)
+ssh -X root@calleja       # the same, with windows (servo calibration GUI)
 ```
 
-Para entrar desde otro portátil hacen falta dos cosas:
+Step-by-step guide for a new person (and their agent): [ACCESO.md](ACCESO.md).
 
-Guía paso a paso para la persona nueva (y su agente): [ACCESO.md](ACCESO.md).
+To log in from another laptop, two things are needed:
 
-1. **Su llave SSH en la Pi:** desde un portátil que ya entre, `ssh root@calleja 'cat >> /root/.ssh/authorized_keys' <
-   su_llave.pub`.
-2. **Acceso a la Pi en Tailscale.** El dueño de la cuenta la comparte desde https://login.tailscale.com/admin/machines
-   (menú "⋯" → "Share"), y la otra persona instala Tailscale en su portátil
-   ([instrucciones](https://tailscale.com/download/linux)). Sin Tailscale solo entra desde la misma red, con `calleja.local`
-   o con la IP.
+1. **Their SSH key on the Pi:** from a laptop that already has access,
+   `ssh root@calleja 'cat >> /root/.ssh/authorized_keys' < their_key.pub`.
+2. **Access to the Pi in Tailscale.** The account owner shares it from https://login.tailscale.com/admin/machines (menu
+   "⋯" → "Share"), and the other person installs Tailscale on their laptop
+   ([instructions](https://tailscale.com/download/linux)). Without Tailscale it only works from the same network, with
+   `calleja.local` or the IP.
 
-## Arquitectura
+## Architecture
 
 ```
                        ┌────────────── Internet ──────────────┐
-                       │  Tailscale (coordinación y relevo)   │
+                       │  Tailscale (coordination and relay)  │
                        └───────▲──────────────────▲───────────┘
-             conexiones de     │                  │   conexiones de
-             salida (UDP/443)  │                  │   salida
+             outgoing          │                  │   outgoing
+             connections       │                  │   connections
+             (UDP/443)         │                  │
 ┌──────────────────────────────┴──┐        ┌──────┴──────────────────┐
-│ Pi "calleja"                    │        │ Portátil                │
-│ NetworkManager, por prioridad:  │        │ cualquier red con       │
+│ Pi "calleja"                    │        │ Laptop                  │
+│ NetworkManager, by priority:    │        │ any network with        │
 │  40 eduroam (PEAP/MSCHAPv2)     │        │ internet + Tailscale    │
 │  30 Robotech (2.4 GHz)          │        │                         │
-│  20 hotspot del iPhone          │        │ ssh root@calleja        │
-│ calleja-netwatch (vigilante)    │        └─────────────────────────┘
+│  20 iPhone hotspot              │        │ ssh root@calleja        │
+│ calleja-netwatch (watchdog)     │        └─────────────────────────┘
 └─────────────────────────────────┘
 ```
 
-1. **Wi-Fi con reintentos (NetworkManager).** Tres perfiles con prioridad:
-   - `eduroam` (40): toda la universidad. Es la primera desde el 2026-12-17 (decisión de Justo): es la única que hay
-     junto a la escalera;
-   - `robotech` (30): taller de RoboTech;
-   - `hotspot` (20): hotspot del iPhone de Justo.
+1. **Wi-Fi with retries (NetworkManager).** Three profiles with priorities:
+   - `eduroam` (40): the whole university. It is the first one since 2026-12-17 (Justo's decision): it is the only one
+     available next to the staircase;
+   - `robotech` (30): RoboTech workshop;
+   - `hotspot` (20): Justo's iPhone hotspot.
 
-   Al arrancar, o al perder la red, se conecta a la de más prioridad que vea. `autoconnect-retries 0` = reintenta
-   para siempre. El ahorro de energía del Wi-Fi está desactivado, porque en la Pi provoca cortes y latencia en SSH.
-   Si ya está conectada a una red, NetworkManager normalmente no se cambia solo a otra de más prioridad que aparezca
-   después (comportamiento conocido, no probado aquí). Para cambiarla a mano: `nmcli con up hotspot`.
-2. **Tailscale** (cuenta de Justo, nodo `calleja`, 100.78.83.15). La Pi y el portátil solo abren conexiones de
-   salida, así que funciona aunque la red aísle a los equipos o no deje entrar conexiones. Si la red bloquea UDP,
-   Tailscale pasa por HTTPS (443) a través de un servidor de relevo.
-3. **mDNS (avahi):** `calleja.local` en la misma red.
-4. **Vigilante `calleja-netwatch`** (servicio de systemd, script [`calleja-netwatch.sh`](calleja-netwatch.sh)). Cada
-   10 s comprueba el Wi-Fi:
-   - si `wlan0` deja de estar disponible durante 60 s, recarga el driver `brcmfmac`;
-   - si está conectado pero no llega ni al gateway ni a internet durante 120 s, pasa a la siguiente red conocida
-     visible (si no hay otra, apaga y enciende la radio);
-   - si lleva 60 s sin red (desconectado o atascado "conectando"), activa a mano las redes conocidas visibles **por
-     turnos**, de más a menos prioridad, cada 60 s (cada intento espera hasta 90 s). Así eduroam, que tiene la
-     prioridad más alta, no bloquea las demás cuando se ve pero no se puede asociar (2026-12-17, ver abajo). Además,
-     cuando el 802.1X de eduroam caduca, NetworkManager lo trata como "no-secrets" y bloquea su autoconexión hasta
-     que alguien lo active a mano, aunque `autoconnect-retries` sea 0 (infinito).
+   On boot, or when the network is lost, it joins the highest-priority one it sees. `autoconnect-retries 0` = retry
+   forever. Wi-Fi power saving is disabled, because on the Pi it causes drops and SSH latency. If it is already
+   connected to a network, NetworkManager normally does not switch by itself to a higher-priority one that appears
+   later (known behaviour, not tested here). To switch by hand: `nmcli con up hotspot`.
+2. **Tailscale** (Justo's account, node `calleja`, 100.78.83.15). The Pi and the laptop only open outgoing connections,
+   so it works even if the network isolates the devices or blocks incoming connections. If the network blocks UDP,
+   Tailscale goes over HTTPS (443) through a relay server.
+3. **mDNS (avahi):** `calleja.local` on the same network.
+4. **`calleja-netwatch` watchdog** (systemd service, script [`calleja-netwatch.sh`](calleja-netwatch.sh)). Every 10 s
+   it checks the Wi-Fi:
+   - if `wlan0` is unavailable for 60 s, it reloads the `brcmfmac` driver;
+   - if it is connected but reaches neither the gateway nor the internet for 120 s, it moves to the next visible known
+     network (if there is none, it turns the radio off and on);
+   - if it has been without network for 60 s (disconnected or stuck "connecting"), it activates the visible known
+     networks by hand **in turn**, from highest to lowest priority, every 60 s (each attempt waits up to 90 s). That way
+     eduroam, which has the highest priority, does not block the others when it is visible but cannot associate
+     (2026-12-17, see below). Also, when eduroam's 802.1X times out, NetworkManager treats it as "no-secrets" and blocks
+     its autoconnect until someone activates it by hand, even with `autoconnect-retries` at 0 (infinite).
 
    Log: `journalctl -u calleja-netwatch`.
-5. **Red de rescate `Calleja-AP`** (WPA2, canal 6, la Pi es 10.42.0.1; la clave está con las demás, fuera del repo).
-   La levanta [`calleja-ap.sh`](calleja-ap.sh) (`/usr/local/sbin/calleja-ap up [--manual]|down|status`) de dos formas:
-   - **a mano, `calleja ap`** (recomendado donde se sabe que no hay red, como la escalera del Lab III): ver abajo;
-   - **sola:** si la Pi lleva **60 s** sin ninguna red conocida, el vigilante la levanta. Antes de eso intenta las redes
-     visibles a los 30 s (cada intento espera como mucho lo que falta para los 60 s).
+5. **`Calleja-AP` rescue network** (WPA2, channel 6, the Pi is 10.42.0.1; the key is kept with the others, outside the
+   repo). It is brought up by [`calleja-ap.sh`](calleja-ap.sh) (`/usr/local/sbin/calleja-ap up [--manual]|down|status`)
+   in two ways:
+   - **by hand, `calleja ap`** (recommended where you know there is no network, like the Lab III staircase): see
+     below;
+   - **by itself:** if the Pi has been **60 s** without any known network, the watchdog brings it up. Before that it
+     tries the visible networks at 30 s (each attempt waits at most what is left until 60 s).
 
-   Cómo funciona:
-   - usa `hostapd` + `dnsmasq` (DHCP 10.42.0.10-50, sin gateway ni DNS) en sus propias unidades de systemd
-     (`calleja-ap-hostapd`, `calleja-ap-dhcp`). El modo AP de NetworkManager no funciona con el `brcmfmac` de la
-     Pi 3B (ver "Ensayos");
-   - mientras está levantada existe `/run/calleja-ap/activa` (`auto` o `manual`), `wlan0` queda fuera de NetworkManager
-     y la Pi no busca otras redes. Con alguien conectado se queda así. Sin clientes la baja a los **180 s** (automática)
-     o a los **10 min** (`calleja ap`) y NetworkManager vuelve a buscar las redes conocidas. Si el vigilante encuentra
-     `wlan0` fuera de NetworkManager sin la red levantada, lo devuelve (no se queda sin red);
-   - **ROS 2:** la interfaz virtual `calleja0` (servicio `calleja-dummy`) tiene 10.42.0.1 desde el arranque, antes
-     que los nodos. Así DDS anuncia esa IP aunque los nodos arrancaran antes que la red de rescate (sin ella, el
-     portátil no ve ningún nodo hasta reiniciarlos). El robot no se para al cambiar de red;
-   - **LEDs:** azul en **latido** (dos destellos cortos y una pausa; L20 robot parado, L21 robot listo). El supervisor
-     da `calleja/wifi` OK con `ap` = `si`.
+   How it works:
+   - it uses `hostapd` + `dnsmasq` (DHCP 10.42.0.10-50, no gateway or DNS) in their own systemd units
+     (`calleja-ap-hostapd`, `calleja-ap-dhcp`). NetworkManager's AP mode does not work with the Pi 3B's `brcmfmac` (see
+     "Trials");
+   - while it is up, `/run/calleja-ap/activa` exists (`auto` or `manual`), `wlan0` is out of NetworkManager and the Pi
+     does not look for other networks. With someone connected it stays like that. Without clients it is taken down
+     after **180 s** (automatic) or **10 min** (`calleja ap`) and NetworkManager goes back to looking for the known
+     networks. If the watchdog finds `wlan0` out of NetworkManager without the network up, it gives it back (it is not
+     left without network);
+   - **ROS 2:** the virtual interface `calleja0` (service `calleja-dummy`) has 10.42.0.1 from boot, before the nodes.
+     That way DDS announces that IP even if the nodes started before the rescue network (without it, the laptop sees
+     no node until they are restarted). The robot does not stop when the network changes;
+   - **LEDs:** blue **heartbeat** (two short flashes and a pause; L20 robot stopped, L21 robot ready). The supervisor
+     reports `calleja/wifi` OK with `ap` = `si`.
 
-   **Usarla a mano** (por SSH, desde la red que sea):
+   **Using it by hand** (over SSH, from whatever network):
 
    ```bash
-   calleja ap        # a los 4 s la Pi levanta Calleja-AP: el SSH se corta
-   # portátil a la red Calleja-AP (≈ 10 s), y:
+   calleja ap        # after 4 s the Pi brings up Calleja-AP: SSH drops
+   # laptop to the Calleja-AP network (≈ 10 s), and:
    ssh root@10.42.0.1
-   ros2 launch stair_climber_climb_tuner_gui climb_tuner_gui.launch.py robot_ip:=10.42.0.1   # en el portátil
-   calleja ap off    # al terminar (el SSH se corta); en ≈ 1 min, ssh root@calleja por la red de siempre
+   ros2 launch stair_climber_climb_tuner_gui climb_tuner_gui.launch.py robot_ip:=10.42.0.1   # on the laptop
+   calleja ap off    # when done (SSH drops); in ≈ 1 min, ssh root@calleja over the usual network
    ```
 
-   Mientras el portátil esté en `Calleja-AP` no tiene internet (para tenerlo a la vez: datos del móvil por USB).
-   **Por qué tardaba ≈ 7 min la automática (2026-12-18):** el vigilante sumaba 10 s por vuelta, pero con eduroam visible
-   y sin poder conectar cada intento bloqueaba la vuelta hasta 90 s. Ahora mide con el reloj.
+   While the laptop is on `Calleja-AP` it has no internet (to have both: phone data over USB).
+   **Why the automatic one took ≈ 7 min (2026-12-18):** the watchdog added 10 s per round, but with eduroam visible and
+   unable to connect, each attempt blocked the round for up to 90 s. Now it measures with the clock.
 
-### Por qué no basta con la red de la universidad
+### Why the university network is not enough
 
-- **La Pi 3B solo tiene Wi-Fi de 2.4 GHz:** no ve `Robotech_5G` (canal 149, 5 GHz). El router del taller también emite
-  `Robotech` en 2.4 GHz con la misma clave, y esa es la que usa.
-- **eduroam** es WPA2-Enterprise y, en general, no deja que un equipo abra conexiones hacia otro. Por eso el acceso
-  principal es Tailscale, que solo necesita salida a internet.
+- **The Pi 3B only has 2.4 GHz Wi-Fi:** it does not see `Robotech_5G` (channel 149, 5 GHz). The workshop router also
+  broadcasts `Robotech` on 2.4 GHz with the same key, and that is the one it uses.
+- **eduroam** is WPA2-Enterprise and, in general, does not let one device open connections to another. That is why the
+  main access is Tailscale, which only needs outgoing internet.
 
-## Ensayos (2026-12-16, robot montado, servos sin conectar)
+## Trials (2026-12-16, robot assembled, servos not connected)
 
-| Prueba | Resultado |
+| Test | Result |
 |---|---|
-| Pi solo en eduroam, portátil en `Robotech_5G` | `ssh root@calleja` funciona. Tailscale conecta directo por UDP (21 ms), sin relevo |
-| Reinicio de la Pi sin cable | Vuelve sola a `Robotech` (la de más prioridad). Accesible por `ssh root@calleja` a los **96 s** del reinicio, todos los servicios activos |
-| `ssh root@calleja.local` en el taller (portátil en `Robotech_5G`, Pi en `Robotech`) | Funciona |
-| eduroam con la contraseña guardada como hash NT | **Falla**: NetworkManager la manda como texto y el servidor la rechaza (2 intentos). Se guarda en claro (ver "Seguridad") |
-| eduroam con la contraseña en claro | Funciona (servidor `europa.urjc.es`, certificado verificado), con salida a internet |
-| eduroam junto a la escalera del Lab III (2026-12-16, 20:01) | **Falla**: se asocia (señal 37 %) y empieza PEAP, pero el TLS no avanza en 25 s, con avisos de subtensión en la Pi. 3 intentos y NetworkManager deja el perfil bloqueado ("no-secrets"): la Pi se queda sin red hasta que aparece el hotspot |
-| eduroam con `auth-timeout` 90 s y el vigilante nuevo (2026-12-17, otra ubicación) | Funciona: de hotspot a eduroam en 7 s, EAP en < 1 s, ping a internet 25 ms, `ssh root@calleja` por Tailscale |
-| eduroam desde el pasillo del Lab III, con el robot montado (2026-12-17, 18:51) | **Falla**: al perder `Robotech`, eduroam no llega ni a asociarse ("association took too long" dos veces en 3 min, avisos de subtensión). A las 18:54 se pasa al hotspot del iPhone: tiene internet, pero Tailscale por datos móviles y relevo se corta y `ssh root@calleja` no entra. Hubo que reiniciar la Pi en `Robotech`. Cambios: eduroam a prioridad 40 y vigilante que rota entre redes |
-| Red de rescate `Calleja-AP` con el modo AP de NetworkManager | **Falla**: la Pi crea la red, pero el portátil no consigue asociarse |
-| `Calleja-AP` con `hostapd` + `dnsmasq` (2026-12-18, en el taller) | Funciona: portátil asociado a la primera (WPA2, 72 Mbit/s), 10 de 10 pings (5-18 ms), `ssh root@10.42.0.1`. Sin clientes, el vigilante la baja a los 180 s y la Pi vuelve a eduroam. ROS 2 (dominio 42, `ROS_STATIC_PEERS=10.42.0.1`): sin `calleja0` el portátil no ve nodos; con `calleja0` ve `/robot_supervisor` y `/status_leds` y recibe `/robot_status`, con los nodos arrancados antes que la red. Con `calleja0`, ROS 2 por Tailscale sigue funcionando. Sin probar todavía: que el vigilante la levante solo en una zona sin red |
-| `calleja ap` / `calleja ap off` (2026-12-18, taller, Pi en eduroam) | Funciona: `Calleja-AP` visible a los 22 s de la orden, portátil conectado a los 29 s, `ssh root@10.42.0.1`, LEDs en latido (L20), ROS 2 ve los nodos. `calleja ap off`: de vuelta en eduroam y por Tailscale 27 s después. Sin probar: la automática a los 60 s y la vuelta a los 10 min sin clientes |
-| Hotspot del iPhone junto a la escalera del Lab III (2026-12-18, 09:40) | **Falla para las GUIs**: eduroam cae a las 09:40, la Pi pasa al hotspot con señal mala (se cae y reconecta) y la GUI con la IP de Tailscale va por los datos móviles y el relevo de Madrid: no conecta. En el hotspot, mejor la IP local de la Pi (172.20.10.x) |
-| Hotspot del iPhone ("Maximizar compatibilidad"), portátil en `Robotech_5G` | `ssh root@calleja` funciona. La Pi sale por los datos móviles; Tailscale pasa por el servidor de relevo (Madrid), sin conexión directa |
+| Pi only on eduroam, laptop on `Robotech_5G` | `ssh root@calleja` works. Tailscale connects directly over UDP (21 ms), without relay |
+| Pi reboot without cable | It goes back to `Robotech` by itself (the highest priority). Reachable with `ssh root@calleja` **96 s** after the reboot, all services up |
+| `ssh root@calleja.local` in the workshop (laptop on `Robotech_5G`, Pi on `Robotech`) | Works |
+| eduroam with the password stored as an NT hash | **Fails**: NetworkManager sends it as text and the server rejects it (2 attempts). It is stored in plain text (see "Security") |
+| eduroam with the password in plain text | Works (server `europa.urjc.es`, certificate verified), with internet access |
+| eduroam next to the Lab III staircase (2026-12-16, 20:01) | **Fails**: it associates (signal 37 %) and starts PEAP, but TLS does not progress in 25 s, with under-voltage warnings on the Pi. 3 attempts and NetworkManager leaves the profile blocked ("no-secrets"): the Pi is left without network until the hotspot appears |
+| eduroam with `auth-timeout` 90 s and the new watchdog (2026-12-17, another location) | Works: from hotspot to eduroam in 7 s, EAP in < 1 s, ping to the internet 25 ms, `ssh root@calleja` over Tailscale |
+| eduroam from the Lab III corridor, with the robot assembled (2026-12-17, 18:51) | **Fails**: on losing `Robotech`, eduroam does not even associate ("association took too long" twice in 3 min, under-voltage warnings). At 18:54 it moves to the iPhone hotspot: it has internet, but Tailscale over mobile data and relay drops and `ssh root@calleja` does not get in. The Pi had to be rebooted on `Robotech`. Changes: eduroam to priority 40 and a watchdog that rotates between networks |
+| `Calleja-AP` rescue network with NetworkManager's AP mode | **Fails**: the Pi creates the network, but the laptop cannot associate |
+| `Calleja-AP` with `hostapd` + `dnsmasq` (2026-12-18, in the workshop) | Works: laptop associated on the first try (WPA2, 72 Mbit/s), 10 of 10 pings (5-18 ms), `ssh root@10.42.0.1`. Without clients, the watchdog takes it down after 180 s and the Pi goes back to eduroam. ROS 2 (domain 42, `ROS_STATIC_PEERS=10.42.0.1`): without `calleja0` the laptop sees no nodes; with `calleja0` it sees `/robot_supervisor` and `/status_leds` and receives `/robot_status`, with the nodes started before the network. With `calleja0`, ROS 2 over Tailscale keeps working. Not tested yet: the watchdog bringing it up by itself in an area without network |
+| `calleja ap` / `calleja ap off` (2026-12-18, workshop, Pi on eduroam) | Works: `Calleja-AP` visible 22 s after the command, laptop connected at 29 s, `ssh root@10.42.0.1`, LEDs in heartbeat (L20), ROS 2 sees the nodes. `calleja ap off`: back on eduroam and over Tailscale 27 s later. Not tested: the automatic one at 60 s and going back after 10 min without clients |
+| iPhone hotspot next to the Lab III staircase (2026-12-18, 09:40) | **Fails for the GUIs**: eduroam drops at 09:40, the Pi moves to the hotspot with a bad signal (it drops and reconnects) and the GUI with the Tailscale IP goes over mobile data and the Madrid relay: it does not connect. On the hotspot, better use the Pi's local IP (172.20.10.x) |
+| iPhone hotspot ("Maximise compatibility"), laptop on `Robotech_5G` | `ssh root@calleja` works. The Pi goes out over mobile data; Tailscale goes through the relay server (Madrid), without a direct connection |
 
-## Seguridad
+## Security
 
-- SSH solo con llave (`PasswordAuthentication no`, `PermitRootLogin prohibit-password`). Llaves autorizadas: las de
-  Justo y Erik.
-- **eduroam usa las credenciales personales de un miembro del equipo.** La contraseña está en claro en
-  `/etc/netplan/90-NM-*.yaml` (permisos 600, solo root): cualquiera con root en la Pi puede leerla. NetworkManager no
-  acepta el formato hash. Si cambia esa contraseña, hay que actualizarla en la Pi (ver "Mantenimiento").
-- El perfil de eduroam solo acepta servidores con certificado de `*.urjc.es` firmado por la CA de eduroam
-  (`/etc/NetworkManager/eduroam-ca.pem`, del [instalador oficial](https://cat.eduroam.org)). Así otra red llamada
-  "eduroam" no puede quedarse con la contraseña.
-- Las claves **no** están en el repo: [`secrets.env.example`](secrets.env.example) dice qué hace falta.
-- La clave de Tailscale del nodo caduca el 2027-06-14 si no se desactiva la caducidad (panel de Tailscale → `calleja`
-  → "Disable key expiry").
+- SSH with keys only (`PasswordAuthentication no`, `PermitRootLogin prohibit-password`). Authorised keys: Justo's and
+  Erik's.
+- **eduroam uses a team member's personal credentials.** The password is in plain text in `/etc/netplan/90-NM-*.yaml`
+  (permissions 600, root only): anyone with root on the Pi can read it. NetworkManager does not accept the hash
+  format. If that password changes, it has to be updated on the Pi (see "Maintenance").
+- The eduroam profile only accepts servers with a `*.urjc.es` certificate signed by the eduroam CA
+  (`/etc/NetworkManager/eduroam-ca.pem`, from the [official installer](https://cat.eduroam.org)). That way another
+  network called "eduroam" cannot capture the password.
+- The keys are **not** in the repo: [`secrets.env.example`](secrets.env.example) says what is needed.
+- The node's Tailscale key expires on 2027-06-14 unless key expiry is disabled (Tailscale panel → `calleja` →
+  "Disable key expiry").
 
-## Mantenimiento
+## Maintenance
 
 ```bash
 ssh root@calleja
-nmcli -t -f DEVICE,STATE,CONNECTION dev                  # a qué red está conectada
-nmcli -f IN-USE,SSID,CHAN,SIGNAL dev wifi list           # redes que ve
-nmcli con up hotspot                                     # cambiar de red a mano
-nmcli con modify robotech wifi-sec.psk '<nueva>'         # cambiar una clave
+nmcli -t -f DEVICE,STATE,CONNECTION dev                  # which network it is connected to
+nmcli -f IN-USE,SSID,CHAN,SIGNAL dev wifi list           # networks it sees
+nmcli con up hotspot                                     # switch network by hand
+nmcli con modify robotech wifi-sec.psk '<new>'           # change a key
 nmcli con add type wifi ifname wlan0 con-name casa ssid '<SSID>' wifi-sec.key-mgmt wpa-psk \
-  wifi-sec.psk '<clave>' connection.autoconnect-priority 25 connection.autoconnect-retries 0   # red nueva
-tailscale status                                         # estado de Tailscale
-journalctl -u calleja-netwatch -u NetworkManager -b      # qué ha pasado desde el arranque
+  wifi-sec.psk '<key>' connection.autoconnect-priority 25 connection.autoconnect-retries 0   # new network
+tailscale status                                         # Tailscale state
+journalctl -u calleja-netwatch -u NetworkManager -b      # what happened since boot
 ```
 
-- **Nueva contraseña de eduroam:** desde el portátil, si ya tiene eduroam guardado, sin que se vea:
+- **New eduroam password:** from the laptop, if it already has eduroam saved, without displaying it:
   `nmcli -s -g 802-1x.password con show eduroam | ssh root@calleja /root/red_pi/setup_red_pi.sh edu-plain`.
-- **DNS en el rango de Tailscale (2026-12-19):** algunos operadores (Digi) dan por DHCP servidores DNS en
-  100.64.0.0/10 (p. ej. 100.90.1.1), el rango que Tailscale enruta por su túnel: la Pi se queda sin DNS, sin NTP y con
-  la hora atrasada (horas: nombres de bags y logs mal, y `make` puede no recompilar). Síntoma:
-  `timedatectl show -p NTPSynchronized` = `no` y `getent hosts github.com` vacío. Arreglo en esa conexión (sin cortar
-  la Wi-Fi): `nmcli con mod <red> ipv4.ignore-auto-dns yes ipv4.dns "1.1.1.1 8.8.8.8" && nmcli dev reapply wlan0`.
-  Aplicado a la conexión `casa`.
-- **Ojo con las redes de 5 GHz:** la Pi 3B no las ve. Del hotspot del iPhone: activar "Maximizar compatibilidad".
-- **Si nada funciona:** con la Pi fuera del robot, cable Ethernet al portátil con "Compartida con otros equipos"
-  (en NetworkManager: `ipv4.method shared`). La Pi coge IP por DHCP (`nmap -sn 10.42.0.0/24`).
+- **DNS in the Tailscale range (2026-12-19):** some ISPs (Digi) hand out DNS servers in 100.64.0.0/10 over DHCP (e.g.
+  100.90.1.1), the range Tailscale routes through its tunnel: the Pi is left without DNS, without NTP and with its
+  clock behind (by hours: wrong bag and log names, and `make` may not rebuild). Symptom:
+  `timedatectl show -p NTPSynchronized` = `no` and `getent hosts github.com` empty. Fix on that connection (without
+  dropping the Wi-Fi): `nmcli con mod <network> ipv4.ignore-auto-dns yes ipv4.dns "1.1.1.1 8.8.8.8" && nmcli dev reapply wlan0`.
+  Applied to the `casa` connection.
+- **Watch out for 5 GHz networks:** the Pi 3B does not see them. On the iPhone hotspot: enable "Maximise
+  compatibility".
+- **If nothing works:** with the Pi out of the robot, Ethernet cable to the laptop with "Shared to other computers" (in
+  NetworkManager: `ipv4.method shared`). The Pi gets an IP over DHCP (`nmap -sn 10.42.0.0/24`).
 
-## Cómo se configuró (para repetirlo en otra Pi)
+## How it was set up (to repeat it on another Pi)
 
-[`setup_red_pi.sh`](setup_red_pi.sh), como root en la Pi, con `secrets.env`, `eduroam-ca.pem` y `calleja-netwatch.sh`
-en la misma carpeta:
+[`setup_red_pi.sh`](setup_red_pi.sh), as root on the Pi, with `secrets.env`, `eduroam-ca.pem` and
+`calleja-netwatch.sh` in the same folder:
 
-1. `./setup_red_pi.sh check`: estado actual.
+1. `./setup_red_pi.sh check`: current state.
 2. `./setup_red_pi.sh install`:
-   - instala `network-manager`, `avahi-daemon`, `iw` y Tailscale;
-   - crea los perfiles Wi-Fi y el vigilante;
-   - configura SSH;
-   - cambia el nombre a `calleja`;
-   - impide que cloud-init vuelva a poner `rpi3` al arrancar.
-3. `systemd-run --unit calleja-switch ./setup_red_pi.sh switch`: pasa netplan de `systemd-networkd` a NetworkManager.
-   Corta la sesión SSH por cable: hay que volver a buscar la IP. `./setup_red_pi.sh rollback` lo deshace.
-4. `tailscale up --hostname=calleja --accept-dns=false`, abrir la URL que imprime y aprobar el equipo.
+   - installs `network-manager`, `avahi-daemon`, `iw` and Tailscale;
+   - creates the Wi-Fi profiles and the watchdog;
+   - configures SSH;
+   - renames the host to `calleja`;
+   - stops cloud-init from setting `rpi3` again at boot.
+3. `systemd-run --unit calleja-switch ./setup_red_pi.sh switch`: moves netplan from `systemd-networkd` to
+   NetworkManager. It drops the wired SSH session: you have to find the IP again. `./setup_red_pi.sh rollback` undoes
+   it.
+4. `tailscale up --hostname=calleja --accept-dns=false`, open the URL it prints and approve the device.
 
-La primera vez la Pi tuvo internet por el cable compartido desde el portátil. Este procedimiento sustituye a la guía
-anterior de un solo Wi-Fi con netplan: ahora netplan solo dice "usa NetworkManager"
-(`/etc/netplan/01-network-manager-all.yaml`). La configuración original está en `/root/netplan-backup`.
+The first time, the Pi had internet through the cable shared from the laptop. This procedure replaces the previous
+single-Wi-Fi guide with netplan: now netplan only says "use NetworkManager" (`/etc/netplan/01-network-manager-all.yaml`).
+The original configuration is in `/root/netplan-backup`.
 
-## Limitaciones y trabajo pendiente
+## Limitations and pending work
 
-- **Red de rescate `Calleja-AP`:** el modo AP de NetworkManager no sirve con el `brcmfmac` de la Pi 3B (sin
-  `pmf disable` no se crea; con él, el portátil se desasocia al instante, motivo 17, y la Pi registra
-  `brcmf_vif_set_mgmt_ie: vndr ie set error : -52`). Desde el 2026-12-18 se levanta con `hostapd` (ver
-  "Arquitectura"). Mientras está levantada la Pi no busca otras redes: para volver, `calleja ap off`.
-- Sin probar: eduroam en otros edificios (el aislamiento entre equipos puede cambiar, pero
-  Tailscale no depende de eso).
-- ROS 2 entre el portátil y la Pi (RViz, teleop): el descubrimiento de DDS no pasa por Tailscale (no hay multicast).
-  Si hace falta, configurar `ROS_STATIC_PEERS` o un discovery server. Lanzar por SSH no lo necesita.
+- **`Calleja-AP` rescue network:** NetworkManager's AP mode does not work with the Pi 3B's `brcmfmac` (without
+  `pmf disable` it is not created; with it, the laptop disassociates immediately, reason 17, and the Pi logs
+  `brcmf_vif_set_mgmt_ie: vndr ie set error : -52`). Since 2026-12-18 it is brought up with `hostapd` (see
+  "Architecture"). While it is up the Pi does not look for other networks: to go back, `calleja ap off`.
+- Not tested: eduroam in other buildings (client isolation may change, but Tailscale does not depend on it).
+- ROS 2 between the laptop and the Pi (RViz, teleop): DDS discovery does not go through Tailscale (there is no
+  multicast). If needed, set `ROS_STATIC_PEERS` or a discovery server. Launching over SSH does not need it.

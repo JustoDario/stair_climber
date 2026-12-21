@@ -1,83 +1,84 @@
-# Cómo entrar en la Raspberry Pi de Calleja (nuevos integrantes y sus agentes)
+# How to log in to Calleja's Raspberry Pi (new members and their agents)
 
-Guía paso a paso para entrar por SSH en la Pi del robot (`calleja`) desde un portátil propio, desde cualquier red. Está
-escrita para que la siga una persona o su agente de IA (Claude, Codex...). Los pasos marcados **[persona]** necesitan
-a la persona (navegador o un dato que solo tiene ella); el resto lo puede ejecutar el agente.
+Step-by-step guide to SSH into the robot's Pi (`calleja`) from your own laptop, from any network. It is written so that
+a person or their AI agent (Claude, Codex...) can follow it. The steps marked **[person]** need the person (a browser
+or a piece of data only they have); the agent can run the rest.
 
-Contexto: la Pi está en la red privada de Tailscale de Justo (nodo `calleja`, 100.78.83.15) y se entra como `root`.
-Detalle de la red en [README.md](README.md).
+Context: the Pi is on Justo's private Tailscale network (node `calleja`, 100.78.83.15) and you log in as `root`.
+Network details in [README.md](README.md).
 
-## 1. Aceptar la Pi en Tailscale **[persona]**
+## 1. Accept the Pi in Tailscale **[person]**
 
-Justo ha compartido la máquina `calleja` con tu correo. Busca el correo de invitación de Tailscale y acéptalo con
-ese mismo correo (crea la cuenta de Tailscale si no la tienes).
+Justo has shared the `calleja` machine with your email. Find the Tailscale invitation email and accept it with that
+same email (create the Tailscale account if you do not have one).
 
-## 2. Instalar Tailscale en el portátil
+## 2. Install Tailscale on the laptop
 
 Linux (Ubuntu):
 
 ```bash
 curl -fsSL https://tailscale.com/install.sh | sh
-sudo tailscale up            # abre un enlace: inicia sesión con la cuenta del paso 1 [persona]
-tailscale status | grep calleja   # tiene que salir calleja (100.78.83.15)
+sudo tailscale up            # opens a link: log in with the account from step 1 [person]
+tailscale status | grep calleja   # calleja (100.78.83.15) must show up
 ```
 
-Windows/macOS: instalar desde https://tailscale.com/download e iniciar sesión con la misma cuenta.
+Windows/macOS: install from https://tailscale.com/download and log in with the same account.
 
-Si `calleja` no sale en `tailscale status`, la invitación no está aceptada o has iniciado sesión con otra cuenta.
+If `calleja` does not appear in `tailscale status`, the invitation has not been accepted or you logged in with another
+account.
 
-## 3. Crear tu llave SSH y mandársela a Justo
+## 3. Create your SSH key and send it to Justo
 
 ```bash
-test -f ~/.ssh/id_ed25519 || ssh-keygen -t ed25519 -N "" -f ~/.ssh/id_ed25519 -C "<tu nombre>-calleja"
+test -f ~/.ssh/id_ed25519 || ssh-keygen -t ed25519 -N "" -f ~/.ssh/id_ed25519 -C "<your name>-calleja"
 cat ~/.ssh/id_ed25519.pub
 ```
 
-**[persona]** Manda a Justo la línea que imprime (`ssh-ed25519 AAAA... <tu nombre>-calleja`). Es la parte pública: se
-puede mandar por chat. **Nunca** mandes `~/.ssh/id_ed25519` (sin `.pub`).
+**[person]** Send Justo the line it prints (`ssh-ed25519 AAAA... <your name>-calleja`). It is the public part: it can
+be sent over chat. **Never** send `~/.ssh/id_ed25519` (without `.pub`).
 
-Justo (o su agente), desde un portátil que ya entra, la añade así:
+Justo (or their agent), from a laptop that already has access, adds it like this:
 
 ```bash
-ssh root@calleja 'cat >> /root/.ssh/authorized_keys' <<< 'ssh-ed25519 AAAA... <nombre>-calleja'
+ssh root@calleja 'cat >> /root/.ssh/authorized_keys' <<< 'ssh-ed25519 AAAA... <name>-calleja'
 ```
 
-## 4. Entrar
+## 4. Log in
 
 ```bash
 ssh -o StrictHostKeyChecking=accept-new root@calleja 'hostname; calleja status'
 ```
 
-Tiene que imprimir `calleja` y el estado del robot. Después:
+It must print `calleja` and the robot state. Then:
 
 ```bash
-ssh root@calleja             # terminal en la Pi
-ssh -X root@calleja          # con ventanas (GUI de calibración de servos); en Windows, mejor desde WSL
+ssh root@calleja             # terminal on the Pi
+ssh -X root@calleja          # with windows (servo calibration GUI); on Windows, better from WSL
 ```
 
-Si `calleja` no resuelve, usa la IP: `ssh root@100.78.83.15`. En la misma red que la Pi (taller) también vale
-`ssh root@calleja.local`, sin Tailscale.
+If `calleja` does not resolve, use the IP: `ssh root@100.78.83.15`. On the same network as the Pi (workshop),
+`ssh root@calleja.local` also works, without Tailscale.
 
-## 5. Antes de hacer nada en la Pi (obligatorio, también para agentes)
+## 5. Before doing anything on the Pi (mandatory, also for agents)
 
-La Pi la usan varias personas y agentes a la vez y solo tiene 1 GB de RAM. Al entrar:
+Several people and agents use the Pi at once, and it only has 1 GB of RAM. When you log in:
 
 ```bash
-cat /root/CLAUDE.md          # reglas de la Pi: léelas enteras
-calleja busy                 # "la Pi está libre" o qué está en marcha y de quién
-export CALLEJA_WHO="<tu nombre> (<tarea>)"
+cat /root/CLAUDE.md          # Pi rules: read them in full
+calleja busy                 # "la Pi está libre" (free) or what is running and whose it is
+export CALLEJA_WHO="<your name> (<task>)"
 ```
 
-- El robot solo se arranca con `calleja start|stop`; se compila solo con `calleja build <paquete>`. Nada de
-  `ros2 launch ... robot.launch.py` ni `colcon build` a mano.
-- Si `calleja busy` dice que está ocupada, no lances nada que choque: espera o pregunta a quien lo lanzó.
-- No cambies la red, los usuarios ni la configuración de SSH de la Pi.
+- The robot is only started with `calleja start|stop`; building is only done with `calleja build <package>`. No
+  `ros2 launch ... robot.launch.py` or `colcon build` by hand.
+- If `calleja busy` says it is busy, do not launch anything that clashes: wait or ask whoever launched it.
+- Do not change the Pi's network, users or SSH configuration.
 
-## Problemas
+## Troubleshooting
 
-| Síntoma | Causa y solución |
+| Symptom | Cause and fix |
 |---|---|
-| `Permission denied (publickey)` | Tu llave aún no está en la Pi (paso 3), o estás usando otra llave: `ssh -i ~/.ssh/id_ed25519 root@calleja` |
-| `Could not resolve hostname calleja` | Tailscale no está activo (`sudo tailscale up`) o no ves la máquina (paso 1) |
-| Se queda colgado al conectar | La Pi está apagada o sin red. Pregunta a Justo; la Pi tarda ≈ 1.5 min en volver tras encenderla |
-| `WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED` | La Pi se reinstaló. Avisa a Justo antes de borrar la línea de `~/.ssh/known_hosts` |
+| `Permission denied (publickey)` | Your key is not on the Pi yet (step 3), or you are using another key: `ssh -i ~/.ssh/id_ed25519 root@calleja` |
+| `Could not resolve hostname calleja` | Tailscale is not up (`sudo tailscale up`) or you cannot see the machine (step 1) |
+| It hangs while connecting | The Pi is off or offline. Ask Justo; the Pi takes ≈ 1.5 min to come back after power-on |
+| `WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED` | The Pi was reinstalled. Tell Justo before deleting the line in `~/.ssh/known_hosts` |

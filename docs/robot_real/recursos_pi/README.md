@@ -1,138 +1,141 @@
-# Recursos de la Raspberry Pi 3B: ¿cabe todo el día de la prueba?
+# Raspberry Pi 3B resources: does everything fit on test day?
 
-Mediciones de la noche del 2026-12-18 en la Pi del robot, **sin servos** (solo la Pi encendida, `dry_run:=true`: no
-hay I2C). Se midió cada modo 120 s con [`medir.py`](../../../stair_climber_bringup/tools/recursos_pi/medir.py)
-(muestra cada 2 s; los CSV están en esta carpeta). Leyenda: **[V]** medido, **[H]** hipótesis, **[R]** recomendación.
+Measurements from the night of 2026-12-18 on the robot's Pi, **without servos** (only the Pi powered, `dry_run:=true`:
+no I2C). Each mode was measured for 120 s with [`medir.py`](../../../stair_climber_bringup/tools/recursos_pi/medir.py)
+(one sample every 2 s; the CSV files are in this folder). Legend: **[V]** measured, **[H]** hypothesis,
+**[R]** recommendation.
 
-**Condición de todas las medidas [V]:** la Pi estaba en **subtensión continua** (`throttled=0x50005`) y la CPU
-limitada a **600 MHz** (la mitad de sus 1.2 GHz). Es el peor caso: con la alimentación de 5 V arreglada, la CPU
-tendría el doble de margen [H].
+**Condition of every measurement [V]:** the Pi was in **continuous under-voltage** (`throttled=0x50005`) and the CPU
+capped at **600 MHz** (half of its 1.2 GHz). It is the worst case: with the 5 V supply fixed, the CPU would have twice
+the headroom [H].
 
-![CPU por configuración](cpu_por_configuracion.png)
+![CPU per configuration](cpu_por_configuracion.png)
 
-## Resultados
+## Results
 
-CPU en % de un núcleo: la Pi tiene 4, así que el máximo es 400 %. RAM: 899 MB en total.
+CPU in % of one core: the Pi has 4, so the maximum is 400 %. RAM: 899 MB in total.
 
-| Medida (CSV) | Qué corría | CPU media / máx | Carga 1 min | RAM usada (disponible mín.) | Temp. máx | Errores en el log del robot |
+| Measurement (CSV) | What was running | CPU mean / max | 1-min load | RAM used (min. available) | Max temp. | Errors in the robot log |
 |---|---|---|---|---|---|---|
-| `m0_reposo_antes` | Solo el sistema + `calleja-status` (supervisor y LEDs) | 20 / 44 % | 0.5 | 313 MB (584) | 46 °C | — |
-| `m1_robot_parado` | `calleja start dry_run:=true sensors:=false`, parado | 147 / 183 % | 2.8 | 406 MB (490) | 51 °C | — |
-| `m1b_robot_gateando` | Igual, gateando (`/cmd_vel` desde el portátil) | 153 / 197 % | 2.1 | 404 MB (493) | 52 °C | 0 overruns, 0 timeouts |
-| `m2_robot_sensores_gateando` | `calleja start dry_run:=true` (cámara + HC-SR04), gateando | 273 / 300 % | 6.4 | 458 MB (440) | 58 °C | 0 |
-| `m3_todo_autonomia_vision` | Lo anterior + `stairclimber_vision.launch.py` (visión + autonomía) en la Pi | **392 / 395 %** | **12.2** | 535 MB (359) | 61 °C | 2 overruns |
+| `m0_reposo_antes` | Only the system + `calleja-status` (supervisor and LEDs) | 20 / 44 % | 0.5 | 313 MB (584) | 46 °C | — |
+| `m1_robot_parado` | `calleja start dry_run:=true sensors:=false`, standing still | 147 / 183 % | 2.8 | 406 MB (490) | 51 °C | — |
+| `m1b_robot_gateando` | Same, crawling (`/cmd_vel` from the laptop) | 153 / 197 % | 2.1 | 404 MB (493) | 52 °C | 0 overruns, 0 timeouts |
+| `m2_robot_sensores_gateando` | `calleja start dry_run:=true` (camera + HC-SR04), crawling | 273 / 300 % | 6.4 | 458 MB (440) | 58 °C | 0 |
+| `m3_todo_autonomia_vision` | The above + `stairclimber_vision.launch.py` (vision + autonomy) on the Pi | **392 / 395 %** | **12.2** | 535 MB (359) | 61 °C | 2 overruns |
 
-En `m3` la autonomía funcionó (10 medidas de la visión en 120 s y pasó a `[APPROACH]`), pero la Pi estaba **saturada**:
-los 4 núcleos al 98 % y 12 procesos esperando CPU. Quién la usa [V]:
+In `m3` the autonomy worked (10 vision measurements in 120 s and it moved on to `[APPROACH]`), but the Pi was
+**saturated**: the 4 cores at 98 % and 12 processes waiting for CPU. Who uses it [V]:
 
-| Proceso | CPU (`m3`) | RSS |
+| Process | CPU (`m3`) | RSS |
 |---|---|---|
-| `stair_vision_node` (visión) | 113 % | 92 MB |
-| `camera_ros` (cámara, 640 × 480) | 93 % | 78 MB |
+| `stair_vision_node` (vision) | 113 % | 92 MB |
+| `camera_ros` (camera, 640 × 480) | 93 % | 78 MB |
 | `ros2_control_node` | 78 % | 52 MB |
 | `robot_supervisor` | 22 % | 31 MB |
 | `robot_state_publisher` | 18 % | 34 MB |
 | `status_leds` | 10 % | 29 MB |
-| `stairclimber_vision` (autonomía) | 7 % | 33 MB |
+| `stairclimber_vision` (autonomy) | 7 % | 33 MB |
 | `kinematic_translator` + `foot_trajectory_generator` | 9 % | 90 MB |
 | `hc_sr04` | 4 % | 30 MB |
-| `medir.py` (la propia medición) | 10-12 % | 11 MB |
+| `medir.py` (the measurement itself) | 10-12 % | 11 MB |
 
-**La RAM no es el problema [V]:** con todo junto quedan ≥ 350 MB disponibles y la swap no crece (27 MB, de antes).
-**El problema es la CPU.**
+**RAM is not the problem [V]:** with everything together ≥ 350 MB remain available and swap does not grow (27 MB,
+from before). **The problem is the CPU.**
 
-## Qué se probó para bajar la CPU (cambios temporales, deshechos después)
+## What was tried to lower the CPU (temporary changes, undone afterwards)
 
-Misma configuración que `m3` (todo junto), cambiando una cosa cada vez:
+Same configuration as `m3` (everything together), changing one thing at a time:
 
-| Medida | Cambio | CPU media | Carga | Efecto [V] |
+| Measurement | Change | Mean CPU | Load | Effect [V] |
 |---|---|---|---|---|
-| `m4_todo_camara_5fps` | Cámara a 5 fps (`FrameDurationLimits: [200000, 200000]` en `camera_ros`) | 266 % (−126) | 5.8 | Cámara 93 → 18 %, visión 113 → 67 %. La autonomía hizo las mismas 10 medidas |
+| `m4_todo_camara_5fps` | Camera at 5 fps (`FrameDurationLimits: [200000, 200000]` in `camera_ros`) | 266 % (−126) | 5.8 | Camera 93 → 18 %, vision 113 → 67 %. The autonomy made the same 10 measurements |
 | `m5_todo_5fps_control50hz` | + `controller_manager.update_rate` 100 → 50 Hz | 244 % (−22) | 4.0 | `ros2_control` 89 → 76 %, `robot_state_publisher` 16 → 9 %, 0 overruns |
-| `m6_todo_5fps_50hz_jsb25` | + `joint_state_broadcaster` a 25 Hz | **218 %** (−26) | 4.9 | Supervisor 16 → 11 %, `robot_state_publisher` 9 → 5 %. `/joint_states` medido a 24.7 Hz |
-| `m7_todo_supervisor_nuevo` | Como `m3` (sin las tres optimizaciones), con el supervisor y los LEDs de `ce1372a` (el supervisor ya no deserializa `/joint_states`; LEDs a 50 ms) | 391 % | 11.9 | Supervisor 22 → 21 %, LEDs 10 → 8.5 %: casi igual. El coste del supervisor con el robot en marcha no es deserializar `/joint_states` [H: la consulta del gráfico ROS o recibir los mensajes a 100 Hz] |
+| `m6_todo_5fps_50hz_jsb25` | + `joint_state_broadcaster` at 25 Hz | **218 %** (−26) | 4.9 | Supervisor 16 → 11 %, `robot_state_publisher` 9 → 5 %. `/joint_states` measured at 24.7 Hz |
+| `m7_todo_supervisor_nuevo` | Like `m3` (without the three optimisations), with the supervisor and LEDs from `ce1372a` (the supervisor no longer deserialises `/joint_states`; LEDs at 50 ms) | 391 % | 11.9 | Supervisor 22 → 21 %, LEDs 10 → 8.5 %: almost the same. The supervisor's cost with the robot running is not deserialising `/joint_states` [H: the ROS graph query or receiving the messages at 100 Hz] |
 
-Con los tres cambios, todo junto usa **218 % de 400** (≈ 55 % de la Pi) a 600 MHz: queda margen.
+With the three changes, everything together uses **218 % of 400** (≈ 55 % of the Pi) at 600 MHz: there is headroom.
 
-Por qué son seguros [H, sin probar con servos]:
+Why they are safe [H, not tested with servos]:
 
-- **Cámara a 5 fps:** el README de `stair_climber_vision` ya lo recomienda («como los ángulos solo se leen con el robot
-  parado, 5-10 fps sobran»). La autonomía mide cada ≈ 2.5 s. En `m3` la cámara ya iba a 9.5 fps en vez de 30 por la
-  saturación.
-- **Control a 50 Hz:** la PCA9685 genera los pulsos a **50 Hz** (`pwm_frequency_hz: 50` en `servos.yaml`): el servo
-  solo ve una posición nueva cada 20 ms, así que la mitad de las escrituras a 100 Hz no llegan nunca al servo. Además,
-  en el robot real la escritura I2C tarda hasta 15 ms (overruns del 2026-12-17): a 100 Hz (10 ms) no cabe, a 50 Hz
-  (20 ms) sí. Los pasos y emotes van en segundos, así que la trayectoria no cambia.
-- **`/joint_states` a 25 Hz:** los servos son en lazo abierto (`/joint_states` es solo la posición mandada) y lo usan
-  el gemelo de RViz, el supervisor y el TF. Nada del control depende de él.
+- **Camera at 5 fps:** the `stair_climber_vision` README already recommends it ("since the angles are only read with
+  the robot stopped, 5-10 fps are plenty"). The autonomy measures every ≈ 2.5 s. In `m3` the camera was already
+  running at 9.5 fps instead of 30 because of the saturation.
+- **Control at 50 Hz:** the PCA9685 generates the pulses at **50 Hz** (`pwm_frequency_hz: 50` in `servos.yaml`): the
+  servo only sees a new position every 20 ms, so half of the writes at 100 Hz never reach the servo. Also, on the real
+  robot the I2C write takes up to 15 ms (overruns on 2026-12-17): at 100 Hz (10 ms) it does not fit, at 50 Hz (20 ms)
+  it does. Steps and emotes are in seconds, so the trajectory does not change.
+- **`/joint_states` at 25 Hz:** the servos are open loop (`/joint_states` is only the commanded position) and it is
+  used by the RViz twin, the supervisor and TF. Nothing in the control depends on it.
 
-**No se han dejado aplicados [R]:** cambian el comportamiento del robot real y conviene que Justo los apruebe y los
-pruebe con los servos (gateo, `climb_178_real`, GUIs de calibración). Son tres líneas:
+**They were not left applied [R]:** they change the real robot's behaviour and Justo should approve them and test them
+with the servos (gait, `climb_178_real`, calibration GUIs). They are three lines:
 
 ```yaml
 # stair_climber_description/config/stair_climber_controllers_real.yaml
 controller_manager:
   ros__parameters:
-    update_rate: 50  # Hz: la PCA9685 manda los pulsos a 50 Hz
+    update_rate: 50  # Hz: the PCA9685 sends the pulses at 50 Hz
 joint_state_broadcaster:
   ros__parameters:
-    update_rate: 25  # Hz (tiene que dividir al update_rate)
+    update_rate: 25  # Hz (it has to divide update_rate)
 ```
 
 ```python
-# stair_climber_bringup/launch/robot_sensors.launch.py, parámetros de camera_node
-'FrameDurationLimits': [200000, 200000],  # 5 fps (µs por imagen)
+# stair_climber_bringup/launch/robot_sensors.launch.py, camera_node parameters
+'FrameDurationLimits': [200000, 200000],  # 5 fps (µs per image)
 ```
 
-## Qué se ha aplicado ya (inofensivo) [V]
+## What has already been applied (harmless) [V]
 
-Con [`optimizar_pi.sh`](../../../stair_climber_bringup/tools/recursos_pi/optimizar_pi.sh) (se deshace con
-`--revert`; detalle en su [README](../../../stair_climber_bringup/tools/recursos_pi/README.md)):
+With [`optimizar_pi.sh`](../../../stair_climber_bringup/tools/recursos_pi/optimizar_pi.sh) (undone with `--revert`;
+details in its [README](../../../stair_climber_bringup/tools/recursos_pi/README.md)):
 
-- Desactivados servicios que el robot no usa: `snapd` (no había ningún snap), `ModemManager`, `lttng-sessiond`,
-  `udisks2`, `rsyslog` (duplicaba el journal), `fwupd`, `unattended-upgrades` y sus timers; `cloud-init` desactivado.
-- **apt enmascarado:** durante la medida `m1b`, `apt-daily` arrancó solo a descargar actualizaciones y se comió un núcleo
-  entero (103 %) durante minutos. El día de la prueba habría pasado lo mismo. Actualizar a mano: `apt update && apt upgrade`.
-- Journal limitado a 200 MB (ocupaba 830 MB).
-- Comprobado con un reinicio: arranca en 45 s (kernel + userspace), sin servicios fallidos; red, Tailscale,
-  `calleja-netwatch` y `calleja-status` activos; 631 MB de RAM disponibles en reposo.
+- Disabled services the robot does not use: `snapd` (there was no snap), `ModemManager`, `lttng-sessiond`, `udisks2`,
+  `rsyslog` (it duplicated the journal), `fwupd`, `unattended-upgrades` and their timers; `cloud-init` disabled.
+- **apt masked:** during measurement `m1b`, `apt-daily` started by itself to download updates and ate a whole core
+  (103 %) for minutes. On test day the same would have happened. Update by hand: `apt update && apt upgrade`.
+- Journal limited to 200 MB (it took 830 MB).
+- Checked with a reboot: boots in 45 s (kernel + userspace), no failed services; network, Tailscale,
+  `calleja-netwatch` and `calleja-status` up; 631 MB of RAM available at rest.
 
-En reposo no cambia casi nada (20 → 21 % de CPU): esos servicios estaban dormidos. Lo que se gana es que ninguno se
-despierte en mitad de la prueba (como apt) y el disco.
+At rest almost nothing changes (20 → 21 % CPU): those services were asleep. What is gained is that none of them wakes
+up in the middle of the test (like apt), and disk space.
 
-## ¿Podremos lanzar todo a la vez el día de la prueba?
+## Can we launch everything at once on test day?
 
-- **[V] Tal como está hoy (a 600 MHz): justo, y mal.** Funciona, pero la Pi va saturada (392 % de 400, carga 12). Con
-  la CPU así, un retraso del control dispara el vigilante del KT (el bucle de preempts del 2026-12-17; ya arreglado en
-  `lsrc_mov_control`, rama `fix/kt-stale-step`, compilado en la Pi) y la visión va a menos fps de los que pide.
-- **[V] Con las tres optimizaciones de arriba: sí**, 218 % (≈ 55 %), sin overruns ni timeouts en 120 s.
-- **[H] Con la alimentación de 5 V arreglada (1.2 GHz): sobrado**, incluso sin las optimizaciones (el doble de CPU).
+- **[V] As it is today (at 600 MHz): barely, and badly.** It works, but the Pi is saturated (392 % of 400, load 12).
+  With the CPU like that, a delay in the control triggers the KT watchdog (the preempt loop of 2026-12-17; already
+  fixed in `lsrc_mov_control`, branch `fix/kt-stale-step`, built on the Pi) and vision runs at fewer fps than it asks
+  for.
+- **[V] With the three optimisations above: yes**, 218 % (≈ 55 %), without overruns or timeouts in 120 s.
+- **[H] With the 5 V supply fixed (1.2 GHz): plenty**, even without the optimisations (twice the CPU).
 
-[R] En orden de prioridad:
+[R] In order of priority:
 
-1. **Arreglar el 5 V de la Pi** (convertidor de ≥ 2.5-3 A, cable corto y grueso o soldado a los pines 5V/GND). Además
-   de la CPU, la subtensión reinició la Pi dos veces el 2026-12-17.
-2. ~~Aplicar las tres optimizaciones~~ **Aplicadas en el repo el 2026-12-18** (cámara 5 fps en `robot_sensors.launch.py`,
-   control 50 Hz y `/joint_states` 25 Hz en `stair_climber_controllers_real.yaml`). Falta probarlas con los servos
-   (gait, subida y autonomía).
-3. No abrir RViz ni la GUI con el robot real durante la prueba (el 2026-12-17 RViz por Tailscale cargaba la Pi).
-4. Si aun así falta CPU: `processing.every_n` de la visión (procesar 1 de cada N imágenes) o una sola postura.
+1. **Fix the Pi's 5 V** (converter of ≥ 2.5-3 A, short thick cable or soldered to the 5V/GND pins). Besides the CPU,
+   the under-voltage rebooted the Pi twice on 2026-12-17.
+2. ~~Apply the three optimisations~~ **Applied in the repo on 2026-12-18** (camera 5 fps in
+   `robot_sensors.launch.py`, control 50 Hz and `/joint_states` 25 Hz in `stair_climber_controllers_real.yaml`). They
+   still need testing with the servos (gait, climb and autonomy).
+3. Do not open RViz or the GUI with the real robot during the test (on 2026-12-17 RViz over Tailscale loaded the Pi).
+4. If CPU is still short: vision's `processing.every_n` (process 1 of every N images) or a single pose.
 
-## Otras observaciones
+## Other observations
 
-- **[V]** El hilo de control de `ros2_control_node` corre con **prioridad de tiempo real** (SCHED_FIFO, prioridad 50
-  en `top`), así que la CPU saturada no debería dejarlo sin CPU. Corrijo la hipótesis del 2026-12-17: el bloqueo de
-  2.4 s del `update()` no se explica por eso; sigue sin causa conocida [H: algo del propio JTC o la subtensión].
-- **[V]** Con el robot parado, `ros2_control_node` gasta ≈ 90 % de un núcleo, sobre todo en dos hilos del executor
-  (no el de tiempo real): publica a la frecuencia del control `/joint_states`, `/dynamic_joint_states` y los topics de
-  introspección y estadísticas del `controller_manager`. Bajar las frecuencias lo reduce (ver arriba).
-- **[V]** Parado, el FTG manda pasos de espera y el controlador registra 3 líneas de log por paso («Received / Accepted
-  new action goal», «Goal reached»), ≈ 5 por segundo al journal.
-- **[V]** El supervisor (`robot_supervisor`) pasa de ≈ 1 % a 21-27 % de un núcleo cuando el robot está en marcha; con
-  `/joint_states` a 25 Hz baja a 11 %. Con la versión `ce1372a` (sin deserializar `/joint_states`) sigue en 21 % (`m7`).
-  El coste es recibir 100 mensajes/s por DDS (la consulta del gráfico ya va a 1 Hz). **Decisión pendiente de Justo:**
-  dejar de vigilar `/joint_states` por su llegada (solo «hay publisher» + `controller_manager` vivo) o muestrearlo con
-  una suscripción temporal. Las dos cambian qué detecta el supervisor (un `ros2_control` colgado). Con `/joint_states`
-  a 25 Hz (aplicado el 2026-12-18) el problema casi desaparece (11 %), así que se deja como está.
-- **[V]** En la Pi, la rama `feat/status-service` no tiene todavía el PR #11 (`real_robot:=true` de la visión, postura
-  del robot real): se midió con la postura de Gazebo. No cambia la CPU [H].
+- **[V]** The control thread of `ros2_control_node` runs with **real-time priority** (SCHED_FIFO, priority 50 in
+  `top`), so the saturated CPU should not starve it. This corrects the hypothesis of 2026-12-17: the 2.4 s block of
+  `update()` is not explained by that; its cause is still unknown [H: something in the JTC itself, or the
+  under-voltage].
+- **[V]** With the robot stopped, `ros2_control_node` uses ≈ 90 % of one core, mostly in two executor threads (not the
+  real-time one): at the control rate it publishes `/joint_states`, `/dynamic_joint_states` and the
+  `controller_manager` introspection and statistics topics. Lowering the rates reduces it (see above).
+- **[V]** Standing still, the FTG sends idle steps and the controller logs 3 lines per step ("Received / Accepted new
+  action goal", "Goal reached"), ≈ 5 per second to the journal.
+- **[V]** The supervisor (`robot_supervisor`) goes from ≈ 1 % to 21-27 % of one core when the robot is running; with
+  `/joint_states` at 25 Hz it drops to 11 %. With version `ce1372a` (without deserialising `/joint_states`) it stays at
+  21 % (`m7`). The cost is receiving 100 messages/s over DDS (the graph query already runs at 1 Hz). **Decision
+  pending from Justo:** stop watching `/joint_states` by its arrival (only "there is a publisher" + `controller_manager`
+  alive) or sample it with a temporary subscription. Both change what the supervisor detects (a hung `ros2_control`).
+  With `/joint_states` at 25 Hz (applied on 2026-12-18) the problem almost disappears (11 %), so it is left as it is.
+- **[V]** On the Pi, the `feat/status-service` branch does not yet have PR #11 (vision `real_robot:=true`, real-robot
+  pose): it was measured with the Gazebo pose. It does not change the CPU [H].

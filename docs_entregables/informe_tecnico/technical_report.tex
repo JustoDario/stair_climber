@@ -1,0 +1,145 @@
+% Calleja technical report: cover + 10 pages (sections/, one part per file).
+% Build: pdflatex technical_report.tex (twice, for the links). Spanish version: spanish/informe.tex.
+\documentclass[11pt]{article}
+\usepackage[english]{babel}
+\usepackage{plano}
+\renewcommand{\cajetinrobot}{CALLEJA \textperiodcentered{} STAIR-CLIMBING ROBOT}
+\renewcommand{\cajetinasignatura}{MECHATRONICS \textperiodcentered{} URJC}
+\renewcommand{\cajetinhoja}{SHEET}
+
+\begin{document}
+
+% =================================================================== COVER
+\setcajetin{COVER}
+\begin{tikzpicture}[remember picture, overlay]
+  \node[anchor=north west, font=\fontsize{54}{54}\selectfont\bfseries, text=tiza] (t) at ($(current page.north west)+(22mm,-26mm)$)
+    {\textls[60]{CALLEJA}};
+  \node[anchor=north west, font=\Large, text=acento] (s) at ($(t.south west)+(1mm,-1mm)$)
+    {\espaciado{Technical report}};
+  \node[anchor=north west, font=\small, text=tenue, text width=150mm] at ($(s.south west)+(0,-3mm)$)
+    {Self-built stair-climbing robot: it crawls resting its head on two ball casters and climbs each step by pushing
+     itself up against the riser. Mechatronics, BSc in Robotics Software Engineering, URJC.};
+  \node at ($(current page.center)+(4mm,-14mm)$) {\includegraphics[width=178mm]{figuras/esquema/robot_esq_iso.png}};
+  % data sheet
+  \node[anchor=south west, draw=tiza, line width=0.6pt, fill=plano, inner sep=3mm, font=\footnotesize, text width=72mm]
+    at ($(current page.south west)+(16mm,32mm)$) {%
+    \textbf{\textcolor{acento}{TEAM}}\\[1pt]
+    Justo Valverde (spokesperson) \textperiodcentered{} Erik Aymat\\ Juan San Miguel \textperiodcentered{} Andrés Rosal\\[3pt]
+    \textbf{\textcolor{acento}{REPOSITORY}}\\[1pt]
+    \href{https://github.com/JustoDario/stair_climber}{github.com/JustoDario/stair\_climber}\\[3pt]
+    \textbf{\textcolor{acento}{DATE}} \hspace{2mm} December 2026};
+\end{tikzpicture}
+\newpage
+
+\input{sections/0_intro}
+
+% =================================================================== MECHANICAL DESIGN: INTERACTIVE COVER
+\setcajetin{1 \textperiodcentered{} MECHANICAL DESIGN}
+\section{Mechanical design}\label{sec:mecanica}
+{\color{tenue}\small Click on the name of a component to go to its sheet.}
+
+\vspace{2mm}
+\noindent\begin{tikzpicture}[
+    flecha/.style={-{Circle[length=2.2mm]}, tiza, line width=0.7pt},
+    nombre/.style={font=\small\bfseries, text=tiza, fill=plano, draw=tiza, line width=0.5pt, inner sep=1.6mm,
+                   rounded corners=0.6mm}]
+  \def\W{12.4cm}
+  % taped photo
+  \begin{scope}[rotate=-1.5]
+    \node[anchor=south west, inner sep=0, fill=papel] (img) at (0,0) {\includegraphics[width=\W]{figuras/render/robot_real_iso.jpg}};
+    \fill[papel] ($(img.south west)+(-2.5mm,-2.5mm)$) rectangle ($(img.north east)+(2.5mm,2.5mm)$);
+    \node[anchor=south west, inner sep=0] at (0,0) {\includegraphics[width=\W]{figuras/render/robot_real_iso.jpg}};
+    \celo{(img.north west)}{-35}\celo{(img.north east)}{35}\celo{(img.south east)}{-35}
+    % anchors (fraction of the image width and height, projected from Blender)
+    \path (img.south west) -- (img.north east)
+      coordinate[pos=0] (o);
+    \newcommand{\ancla}[3]{\coordinate (#1) at ($(img.south west)!#2!(img.south east) + (0,{#3*\W*0.8})$);}
+    \ancla{cabeza}{0.60}{0.54}
+    \ancla{camara}{0.733}{0.44}
+    \ancla{sonar}{0.737}{0.33}
+    \ancla{caster}{0.829}{0.405}
+    \ancla{servocadera}{0.44}{0.44}
+    \ancla{femur}{0.30}{0.43}
+    \ancla{barra}{0.21}{0.52}
+    \ancla{tibia}{0.30}{0.30}
+    \ancla{calcetin}{0.38}{0.18}
+  \end{scope}
+  % names on the sides
+  \node[nombre] (Ncab) at (13.6, 9.0) {\hyperref[sec:cabeza]{Head and lid}};
+  \node[nombre] (Ncam) at (14.3, 7.2) {\hyperref[sec:cabeza]{Camera v1.3}};
+  \node[nombre] (Nson) at (14.3, 3.4) {\hyperref[sec:cabeza]{HC-SR04}};
+  \node[nombre] (Ncas) at (14.3, 5.3) {\hyperref[sec:cabeza]{Ball casters}};
+  \node[nombre] (Nser) at (7.0, -1.0) {\hyperref[sec:servos]{Hip servo}};
+  \node[nombre] (Nfem) at (1.2, 9.0) {\hyperref[sec:femur]{Femur}};
+  \node[nombre] (Ntib) at (-0.4, 3.6) {\hyperref[sec:tibia]{Tibia}};
+  \node[nombre] (Nbar) at (-0.2, 7.6) {\hyperref[sec:barra]{Bar linkage}};
+  \node[nombre] (Ncal) at (1.4, -1.0) {\hyperref[sec:tibia]{TPU sock}};
+  \foreach \n/\a in {Ncab/cabeza, Ncam/camara, Nson/sonar, Ncas/caster, Nser/servocadera, Nfem/femur, Ntib/tibia, Nbar/barra, Ncal/calcetin}
+    \draw[flecha] (\n) -- (\a);
+\end{tikzpicture}
+
+\vspace{3mm}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\textcolor{acento}{\textbf{Concept}} & Crawling: the head rests on two ball casters and the legs push from behind. The robot never stands up. \\
+\textcolor{acento}{\textbf{Degrees of freedom}} & 6: 2 legs $\times$ (hip, femur, tibia), 25 kg$\cdot$cm DS3225 servos \\
+\textcolor{acento}{\textbf{Manufacturing}} & 3D printing (Bambu Lab H2D): head in PLA Aero, legs in PA6-GF with carbon-fibre rods \\
+\textcolor{acento}{\textbf{Fasteners}} & M3 with heat-set inserts in the $\approx$\,4 mm holes; camera with M2 \\
+\end{tabularx}
+\newpage
+
+% =================================================================== SHEET: HEAD
+\setcajetin{1.1 \textperiodcentered{} HEAD}
+\subsection{Head}\label{sec:cabeza}
+Box for the electronics and the robot's weight: it houses the battery, the Raspberry Pi, the PCA9685, the UBEC and the
+converter. The front face carries the two ball casters, the camera and the HC-SR04; the rear ears, the bearings of each
+leg's axis. Designed by Andrés Rosal in FreeCAD; printed in PLA Aero, 139.1 $\times$ 139.0 $\times$ 54.0 mm.
+
+\noindent
+\begin{minipage}[b]{10.2cm}
+  {\color{tenue}\scriptsize FRONT VIEW \textperiodcentered{} sensor face}\\[1mm]
+  \begin{anotado}{10cm}{0.408}{figuras/esquema/cabeza_esq_frontal.png}
+    \foreach \u/\v in {0.429/0.559, 0.429/0.769, 0.571/0.559, 0.571/0.769} {\agujero{\u}{\v}}
+    \foreach \u/\v in {0.083/0.329, 0.083/0.628, 0.917/0.329, 0.917/0.628} {\agujero{\u}{\v}}
+    \foreach \u/\v in {0.294/0.329, 0.294/0.628, 0.706/0.329, 0.706/0.628} {\agujero{\u}{\v}}
+    \etiqueta{0.50}{0.90}{A} \etiqueta{0.083}{0.78}{B} \etiqueta{0.917}{0.78}{B} \etiqueta{0.294}{0.17}{C} \etiqueta{0.706}{0.17}{C}
+  \end{anotado}
+\end{minipage}\hfill
+\begin{minipage}[b]{5.4cm}
+  {\color{tenue}\scriptsize TOP VIEW \textperiodcentered{} front on the left}\\[1mm]
+  \begin{anotado}{5.2cm}{1}{figuras/esquema/cabeza_esq_planta.png}
+    \foreach \u/\v in {0.802/0.775, 0.802/0.225, 0.082/0.775, 0.082/0.225} {\agujero{\u}{\v}}
+    \foreach \u/\v in {0.25/0.924, 0.25/0.857, 0.25/0.143, 0.25/0.076} {\agujero{\u}{\v}}
+    \etiqueta{0.46}{0.775}{E} \etiqueta{0.38}{0.89}{D} \etiqueta{0.38}{0.11}{D}
+  \end{anotado}
+\end{minipage}
+
+\vspace{2mm}
+\noindent\hspace*{4mm}\recorte[2]{4.6cm}{figuras/render/cabeza_real_iso.jpg}{Render (print STL)}\hspace{6mm}%
+\recorte[-4]{2.2cm}{figuras/fotos/frente_mano.jpg}{Assembled}\hspace{6mm}%
+\begin{minipage}[b]{4.4cm}\footnotesize\color{tenue}
+  PLA Aero, 35\,\% gyroid infill, tree supports. Printed with the bottom on the bed.
+  The leg-axis bearings ($\varnothing$\,11 $\times$ 5 mm) are press-fitted.
+\end{minipage}
+
+\vspace{1mm}
+\subsubsection{Screws} All screws are M3, except the camera ones. The $\approx$\,4 mm blind holes take an M3 heat-set
+insert, pressed in with the soldering iron before assembly. Screw length: the longest standard one not exceeding (thickness of the part it holds + hole depth $-$ 0.5 mm), so that it does not bottom out.
+
+{\small\noindent\begin{tabularx}{\linewidth}{@{}c l l l L c@{}}
+\toprule
+ & \textbf{Where} & \textbf{Hole} & \textbf{Fastener} & \textbf{Notes} & \textbf{Qty}\\ \midrule
+\llamada{A} & Camera v1.3 & $\varnothing$\,1.8 blind, 6.5 mm & M2 $\times$ 12 self-tapping & Cover (7.3 mm) + board & 4 \\
+\llamada{B} & Ball casters & $\varnothing$\,3 through & M3 $\times$ 8 + M3 nut & 2 per ball, countersunk & 4 \\
+\llamada{C} & Front face & $\varnothing$\,3, 3 mm & --- & No screw assigned & --- \\
+\llamada{D} & Hip servos & $\varnothing$\,3.9 blind, 6 mm & M3 insert + M3 $\times$ 6 & Servo ear 2 mm + 6 mm hole; 4 in the head and 4 in the lid & 8 \\
+\llamada{E} & Lid to head & $\varnothing$\,4 blind, 7 mm & M3 insert + M3 $\times$ 8 & Lid 3 mm + 7 mm hole & 4 \\
+\bottomrule
+\end{tabularx}}
+
+\newpage
+\input{sections/1b_leg}
+\input{sections/2_electrical}
+\input{sections/3_software}
+\input{sections/4_tests}
+
+\end{document}

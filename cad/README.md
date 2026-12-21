@@ -1,21 +1,21 @@
-# CAD de Calleja
+# Calleja CAD
 
-Piezas impresas en 3D del robot real.
+3D-printed parts of the real robot.
 
-| Carpeta | Piezas | Autor |
+| Folder | Parts | Author |
 |---|---|---|
-| [`cabeza/`](cabeza/README.md) | Cabeza, tapa y cubierta de la cámara: STEP, STL, planos con cotas, fichero de FreeCAD y tornillería | Andrés (Rosi) |
-| [`piernas/`](piernas/README.md) | Fémures, tibias, bar linkage y conexión de los motores: STL | Justo |
+| [`cabeza/`](cabeza/README.md) | Head, lid and camera cover: STEP, STL, dimensioned drawings, FreeCAD file and screws | Andrés (Rosi) |
+| [`piernas/`](piernas/README.md) | Femurs, tibias, bar linkage and motor couplings: STL | Justo |
 
-## Ajustes de impresión
+## Print settings
 
-Con los que se imprimió el robot real (2026-12):
+The ones used to print the real robot (2026-12):
 
-| Ajuste | Valor |
+| Setting | Value |
 |---|---|
-| Impresora | Bambu Lab H2D (de la asociación RoboTech) |
-| Material | Cabeza, tapa y cubierta: **PLA Aero**. Resto del cuerpo (piernas): **PA6-GF**. Los bar linkage llevan varillas de fibra de carbono dentro |
-| Boquilla / altura de capa | 0.4 mm / la de por defecto de Bambu Studio |
-| Paredes / relleno | Paredes por defecto; relleno 35 %, patrón giroide (todas las piezas) |
-| Soportes | De árbol |
-| Masa impresa | Cabeza + tapa ≈ 190 g; las dos piernas enteras ≈ 150 g (dato de Justo). Tiempos de impresión no anotados |
+| Printer | Bambu Lab H2D (from the RoboTech student association) |
+| Material | Head, lid and cover: **PLA Aero**. Rest of the body (legs): **PA6-GF**. The bar linkages have carbon-fibre rods inside |
+| Nozzle / layer height | 0.4 mm / Bambu Studio default |
+| Walls / infill | Default walls; 35 % infill, gyroid pattern (all parts) |
+| Supports | Tree |
+| Printed mass | Head + lid ≈ 190 g; both complete legs ≈ 150 g (Justo's figure). Print times not recorded |

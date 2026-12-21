@@ -1,8 +1,8 @@
-# Controllers de Rosi
+# Rosi's controllers
 
-Carpeta de Rosi en el torneo ([`TORNEO.md`](../TORNEO.md)). Solo Rosi (y su agente) toca esta carpeta. Una subcarpeta
-por versión: `rosi/<controller>/` con `controller.cmake`, `README.md` y `launch/rosi_<controller>.launch.py`
-(plantilla: [`referencia/climb_178`](../referencia/climb_178/)).
+Rosi's folder in the tournament ([`TORNEO.md`](../TORNEO.md)). Only Rosi (and their agent) touches this folder. One
+subfolder per version: `rosi/<controller>/` with `controller.cmake`, `README.md` and `launch/rosi_<controller>.launch.py`
+(template: [`referencia/climb_178`](../referencia/climb_178/)).
 
-| Controller | Categoría | Candidato | Puntuación oficial (modelo) | Idea |
+| Controller | Category | Candidate | Official score (model) | Idea |
 |---|---|---|---|---|

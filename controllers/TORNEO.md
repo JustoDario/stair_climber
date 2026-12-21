@@ -1,288 +1,291 @@
-# Torneo de controllers de Calleja
+# Calleja controller tournament
 
-Cada integrante, con su agente de IA y su simulación, desarrolla **su propia versión** del controller de la escalera.
-Al final nos quedamos con la mejor. Nadie sustituye el trabajo de otro: cada versión vive en su carpeta, y la Pi solo
-compila la que está **seleccionada**. Estas reglas son iguales para personas y agentes. Si una molesta, se cambia por
-PR antes del cierre, no se ignora.
+Each team member, with their AI agent and their simulation, develops **their own version** of the staircase
+controller. At the end we keep the best one. Nobody replaces anyone else's work: each version lives in its own folder,
+and the Pi only builds the one that is **selected**. These rules are the same for people and agents. If one gets in the
+way, it is changed by PR before the deadline, not ignored.
 
-**Leyenda:** [V] verificado, [H] hipótesis, [R] recomendación. Valores marcados `estimado` = sin medir; se pueden
-ajustar por PR antes del cierre.
+**Legend:** [V] verified, [H] hypothesis, [R] recommendation. Values marked `estimado` = estimated, not measured; they
+can be adjusted by PR before the deadline.
 
-## 1. Calendario
+## 1. Schedule
 
-| Fecha | Qué |
+| Date | What |
 |---|---|
-| 2026-12-17 | Calibración del robot real y del URDF. **Modelo congelado: commit `2649e04`, hash del modelo `b939848`** (límites de los joints medidos en el robot real menos los trims, también en Gazebo). Punto de partida: la referencia saca **39.3 / 100** en la batería `oficial` (sección 6). |
-| 17 al 19-dic | Desarrollo. Cada uno evalúa sus versiones con `evaluar.py` (batería `rapida` mientras itera, `oficial` antes de entregar). |
-| **19-dic, 23:59** | **Cierre de entregas:** PR a `main` con el candidato (sección 6). |
-| 20-dic, mañana | El árbitro (Justo) repite la batería `oficial` de todos los candidatos en una sola máquina, con el mismo commit. |
-| 20-dic, tarde | Los **2 mejores** de cada categoría se prueban en la escalera real (sección 8). **Decide el real.** El ganador queda en `seleccion.txt` y se compila en la Pi. |
-| 21-dic | Demo. |
+| 2026-12-17 | Calibration of the real robot and the URDF. **Frozen model: commit `2649e04`, model hash `b939848`** (joint limits measured on the real robot minus the trims, also in Gazebo). Starting point: the reference scores **39.3 / 100** on the `oficial` battery (section 6). |
+| 17 to 19 Dec | Development. Everyone evaluates their versions with `evaluar.py` (`rapida` battery while iterating, `oficial` before submitting). |
+| **19 Dec, 23:59** | **Submission deadline:** PR to `main` with the candidate (section 6). |
+| 20 Dec, morning | The referee (Justo) reruns the `oficial` battery for every candidate on a single machine, with the same commit. |
+| 20 Dec, afternoon | The **2 best** of each category are tested on the real staircase (section 8). **The real robot decides.** The winner goes into `seleccion.txt` and is built on the Pi. |
+| 21 Dec | Demo. |
 
-## 2. Categorías
+## 2. Categories
 
-| Categoría | Prueba de la rúbrica | Qué hace el controller | Salida |
+| Category | Rubric test | What the controller does | Output |
 |---|---|---|---|
-| `subida` | Prueba 1 (20 %) | Desde 20 cm de la primera contrahuella, mirando a la escalera: subir peldaños del Lab III (179/178/178 mm). Se valoran los peldaños, ≤ 1 min por peldaño y la estabilidad. | Hasta 3 peldaños |
-| `autonomia` | Prueba 2 + 1 (20 % + 20 %) | Desde 20 cm de la contrahuella con el tubo (PVC gris de Ø 11 cm) delante: esquivarlo sin tocarlo, llegar a la contrahuella en ≤ 1 min y subir. | Contrahuella + hasta 3 peldaños |
+| `subida` (climb) | Test 1 (20 %) | From 20 cm from the first riser, facing the staircase: climb Lab III steps (179/178/178 mm). Steps, ≤ 1 min per step and stability are scored. | Up to 3 steps |
+| `autonomia` (autonomy) | Test 2 + 1 (20 % + 20 %) | From 20 cm from the riser with the tube (grey PVC, Ø 11 cm) in front: avoid it without touching it, reach the riser in ≤ 1 min and climb. | Riser + up to 3 steps |
 
-Cada categoría tiene su ganador. Un controller de `autonomia` puede reutilizar la subida de otro (copiándola a su
-carpeta, citando de quién es).
+Each category has its own winner. An `autonomia` controller can reuse someone else's climb (copying it into its folder,
+crediting whose it is).
 
-## 3. Organización de los ficheros
+## 3. File layout
 
-Todo va en **un solo paquete**, `stair_climber_controllers` (carpeta `controllers/`). Nadie crea paquetes nuevos.
+Everything goes in **a single package**, `stair_climber_controllers` (folder `controllers/`). Nobody creates new
+packages.
 
 ```
 controllers/
-├── TORNEO.md               # estas reglas
-├── README.md               # uso del paquete
-├── seleccion.txt           # el controller elegido de cada categoría (lo cambia solo el árbitro)
+├── TORNEO.md               # these rules
+├── README.md               # package usage
+├── seleccion.txt           # the chosen controller of each category (only the referee changes it)
 ├── CMakeLists.txt  package.xml
-├── launch/seleccion.launch.py   # lanza el controller seleccionado de una categoría
+├── launch/seleccion.launch.py   # launches the selected controller of a category
 ├── torneo/
-│   ├── evaluar.py          # EL evaluador: el mismo para todos
-│   ├── escenarios.yaml     # escenarios y baterías
-│   └── resultados/         # resultados oficiales del árbitro
-├── referencia/climb_178/   # referencia de subida: el emote climb_178 actual, una vez por peldaño
+│   ├── evaluar.py          # THE evaluator: the same for everyone
+│   ├── escenarios.yaml     # scenarios and batteries
+│   └── resultados/         # the referee's official results
+├── referencia/climb_178/   # climb reference: the current climb_178 emote, once per step
 ├── erik/   justo/   juan/   rosi/
-│   └── <controller>/       # una carpeta por versión, p. ej. justo/empuje_corto
-│       ├── controller.cmake            # sus nodos (obligatorio)
-│       ├── README.md                   # idea, cómo funciona, resultados (obligatorio)
-│       ├── launch/<persona>_<controller>.launch.py   # (obligatorio, nombre único en el paquete)
-│       ├── src/*.cpp                   # nodos C++
-│       ├── config/                     # emotes, gait, parámetros
-│       └── resultados/                 # JSON de evaluar.py (los de la entrega)
+│   └── <controller>/       # one folder per version, e.g. justo/empuje_corto
+│       ├── controller.cmake            # its nodes (mandatory)
+│       ├── README.md                   # idea, how it works, results (mandatory)
+│       ├── launch/<person>_<controller>.launch.py   # (mandatory, unique name in the package)
+│       ├── src/*.cpp                   # C++ nodes
+│       ├── config/                     # emotes, gait, parameters
+│       └── resultados/                 # evaluar.py JSONs (those of the submission)
 ```
 
-Nombres:
+Names:
 
-- Controller: `snake_case`, sin el nombre de la persona (`empuje_corto`, `subida_rapida_v2`).
-- Ejecutables: `<persona>_<controller>_<nodo>` (los pone `controller_node()` en el `controller.cmake`).
-- Nodos ROS: dentro del namespace `/stair_climber`, con nombre `<persona>_<controller>_<nodo>`.
-- Topics propios: `/stair_climber/<persona>_<controller>/...`.
+- Controller: `snake_case`, without the person's name (`empuje_corto`, `subida_rapida_v2`).
+- Executables: `<person>_<controller>_<node>` (set by `controller_node()` in `controller.cmake`).
+- ROS nodes: inside the `/stair_climber` namespace, named `<person>_<controller>_<node>`.
+- Own topics: `/stair_climber/<person>_<controller>/...`.
 
-`controller.cmake` (ejemplo):
+`controller.cmake` (example):
 
 ```cmake
-# Nodos de justo/empuje_corto. Las rutas son relativas a esta carpeta.
-controller_node(climb src/climb.cpp)          # ejecutable justo_empuje_corto_climb
+# Nodes of justo/empuje_corto. Paths are relative to this folder.
+controller_node(climb src/climb.cpp)          # executable justo_empuje_corto_climb
 ```
 
-Solo se compila lo que pide la variable `CONTROLLERS` (por defecto `seleccion`, lo de `seleccion.txt`):
+Only what the `CONTROLLERS` variable asks for is built (default `seleccion`, the contents of `seleccion.txt`):
 
 ```bash
-colcon build --packages-select stair_climber_controllers --cmake-args -DCONTROLLERS=justo          # todos los míos
+colcon build --packages-select stair_climber_controllers --cmake-args -DCONTROLLERS=justo          # all of mine
 colcon build --packages-select stair_climber_controllers --cmake-args -DCONTROLLERS=justo/empuje_corto
-colcon build --packages-select stair_climber_controllers --cmake-args -DCONTROLLERS=all            # todos (la CI)
+colcon build --packages-select stair_climber_controllers --cmake-args -DCONTROLLERS=all            # all (CI)
 ```
 
-Ojo: CMake recuerda el valor; para volver a la selección, `-DCONTROLLERS=seleccion`.
+Note: CMake remembers the value; to go back to the selection, `-DCONTROLLERS=seleccion`.
 
-## 4. Contrato de un controller
+## 4. Controller contract
 
-Un controller es lo que arranca su launch file. El evaluador (y el robot real) levantan antes la simulación o el robot
-**con los controladores de `ros2_control` y los sensores, pero sin locomoción** (`locomotion:=false`). El launch del
-controller pone todo lo demás.
+A controller is whatever its launch file starts. The evaluator (and the real robot) first bring up the simulation or
+the robot **with the `ros2_control` controllers and the sensors, but without locomotion** (`locomotion:=false`). The
+controller's launch provides everything else.
 
-1. **Launch:** `launch/<persona>_<controller>.launch.py` con el argumento `use_sim_time` (por defecto `false`).
-2. **Locomoción propia:** si usa el gateo y los emotes, incluye `lsrc_mov_control/launch/lsrc_movement.launch.py` con:
-   - `params_file` = `stair_climber_locomotion/config/stair_climber_locomotion.yaml` (el robot: patas, IK, standby).
-     **No se cambia.**
-   - `gait_file` = el suyo (solo `movement.*`, `speed.*`, `movements_enabled`);
-   - `emotes_file` = los suyos (`config/emotes.yaml`).
+1. **Launch:** `launch/<person>_<controller>.launch.py` with the argument `use_sim_time` (default `false`).
+2. **Own locomotion:** if it uses the crawl and the emotes, it includes `lsrc_mov_control/launch/lsrc_movement.launch.py`
+   with:
+   - `params_file` = `stair_climber_locomotion/config/stair_climber_locomotion.yaml` (the robot: legs, IK, standby).
+     **It is not changed.**
+   - `gait_file` = its own (only `movement.*`, `speed.*`, `movements_enabled`);
+   - `emotes_file` = its own (`config/emotes.yaml`).
 
-   El ejemplo está en `referencia/climb_178/launch/`. También puede mandar trayectorias directamente a
+   The example is in `referencia/climb_178/launch/`. It can also send trajectories directly to
    `/legs_controller/follow_joint_trajectory`.
-3. **Inicio:** ofrece el servicio `/stair_climber/start` (`std_srvs/Trigger`). Responde en seguida (`success: true`) y
-   arranca. **No se mueve antes.** El cronómetro empieza en esa llamada. En el robot real, el botón o la orden de inicio
-   llaman a ese servicio.
-4. **Parada (recomendado):** `/stair_climber/stop` (`std_srvs/Trigger`) para y deja el robot quieto.
-5. **Estado (recomendado):** `/stair_climber/controller_state` (`std_msgs/String`), p. ej. `CLIMB 2/3`, `DONE`,
-   `FAILED: <motivo>`.
+3. **Start:** it offers the service `/stair_climber/start` (`std_srvs/Trigger`). It answers immediately
+   (`success: true`) and starts. **It does not move before.** The clock starts at that call. On the real robot, the
+   button or the start command calls that service.
+4. **Stop (recommended):** `/stair_climber/stop` (`std_srvs/Trigger`) stops and leaves the robot still.
+5. **State (recommended):** `/stair_climber/controller_state` (`std_msgs/String`), e.g. `CLIMB 2/3`, `DONE`,
+   `FAILED: <reason>`.
 
-### Qué puede usar (lo que existe en el robot real)
+### What it can use (what exists on the real robot)
 
-`/front_distance`, `/camera/image_raw`, `/camera/camera_info`, `/vision/*` (lanzando `stair_climber_vision` desde su
-launch), `/joint_states`, `/legs_controller/*`, `/stair_climber/*` (FTG, KT, emotes) y `/clock`.
+`/front_distance`, `/camera/image_raw`, `/camera/camera_info`, `/vision/*` (launching `stair_climber_vision` from its
+launch), `/joint_states`, `/legs_controller/*`, `/stair_climber/*` (FTG, KT, emotes) and `/clock`.
 
-### Qué está prohibido (descalifica)
+### What is forbidden (disqualifies)
 
-- Usar la verdad de Gazebo: topics o servicios de `gz` (`/world/...`, poses, `set_pose`), el CLI `gz` o cualquier dato
-  que el robot real no tenga.
-- Cambiar el modelo, el mundo, la física o el `servo_effort`: el URDF/xacro, `worlds/`, `stair_climber_controllers.yaml`.
-- Tocar `torneo/`, `seleccion.txt`, `referencia/` o la carpeta de otra persona.
-- Cambiar el código compartido (`stair_climber_*`, `legged_servo_robot_control`) desde el torneo. Si hace falta algo
-  nuevo (p. ej. una función del FTG), va en un PR aparte, avisando a todos. Hasta que entre en `main`, no vale para el
-  torneo.
-- Dependencias nuevas en `package.xml` sin acordarlo (todos compilan el mismo paquete).
+- Using Gazebo ground truth: `gz` topics or services (`/world/...`, poses, `set_pose`), the `gz` CLI or any data the
+  real robot does not have.
+- Changing the model, the world, the physics or the `servo_effort`: the URDF/xacro, `worlds/`,
+  `stair_climber_controllers.yaml`.
+- Touching `torneo/`, `seleccion.txt`, `referencia/` or someone else's folder.
+- Changing shared code (`stair_climber_*`, `legged_servo_robot_control`) from the tournament. If something new is
+  needed (e.g. an FTG feature), it goes in a separate PR, letting everyone know. Until it is in `main`, it does not
+  count for the tournament.
+- New dependencies in `package.xml` without agreeing on them (everyone builds the same package).
 
-### Lo que tiene que aguantar el robot real
+### What the real robot has to cope with
 
-- Nodos en **C++**. Python solo para launch files.
-- La Pi 3B es ≈ 10 veces más lenta que un portátil. El evaluador mide la CPU del controller: si pasa del 25 % de un
-  núcleo del PC (`estimado`), hay que justificarlo en el README.
-- Sin rutas absolutas. Lo que se lea, desde el `share` del paquete.
+- Nodes in **C++**. Python only for launch files.
+- The Pi 3B is ≈ 10 times slower than a laptop. The evaluator measures the controller's CPU: if it goes over 25 % of
+  one PC core (`estimado`), it has to be justified in the README.
+- No absolute paths. Whatever is read, from the package `share`.
 
-## 5. Métricas y puntuación (las calcula `torneo/evaluar.py`)
+## 5. Metrics and scoring (computed by `torneo/evaluar.py`)
 
-El evaluador lanza cada escenario en Gazebo sin GUI. Para medir usa la verdad de Gazebo, que el controller no puede
-usar. Mide en **tiempo de simulación** desde la llamada a `/stair_climber/start`.
+The evaluator launches each scenario in Gazebo without GUI. To measure it uses Gazebo ground truth, which the
+controller cannot use. It measures in **simulation time** from the call to `/stair_climber/start`.
 
-Geometría (escalera del Lab III, `worlds/stairs.sdf`): contrahuella k en x_k = 0.500 + 0.2982 (k − 1) m; huella k a
-H_k = 0.179, 0.357, 0.535 m. El frente del robot (casters) está 0.058 m por delante de `base_link`.
+Geometry (Lab III staircase, `worlds/stairs.sdf`): riser k at x_k = 0.500 + 0.2982 (k − 1) m; tread k at
+H_k = 0.179, 0.357, 0.535 m. The robot's front (casters) is 0.058 m in front of `base_link`.
 
-**Peldaño k subido** en t_k: primer instante desde el que, durante 3 s seguidos,
+**Step k climbed** at t_k: first instant from which, for 3 s in a row,
 
-- `base_link` está a z ≥ z0 + H_k − 0.015 (z0 = altura en el suelo antes de empezar);
-- `base_link` está a x ≥ x_k + 0.04 (la cabeza ha pasado la arista);
-- los dos pies (puntas de las tibias) están a z ≥ H_k − 0.010 (todo el robot encima);
-- y |roll| ≤ 30°.
+- `base_link` is at z ≥ z0 + H_k − 0.015 (z0 = height on the floor before starting);
+- `base_link` is at x ≥ x_k + 0.04 (the head has passed the edge);
+- both feet (tibia tips) are at z ≥ H_k − 0.010 (the whole robot on top);
+- and |roll| ≤ 30°.
 
-Tiempo del peldaño: Δt_1 = t_1 − t_0 (incluye acercarse desde 20 cm) y Δt_k = t_k − t_(k−1).
+Step time: Δt_1 = t_1 − t_0 (includes approaching from 20 cm) and Δt_k = t_k − t_(k−1).
 
-**Puntos de un peldaño** (rúbrica: ≤ 1 min por peldaño):
+**Points of a step** (rubric: ≤ 1 min per step):
 
 ```
-p(Δt) = 1                               si Δt ≤ 60 s
-      = max(0.25, 1 − (Δt − 60) / 120)  si Δt > 60 s      (90 s → 0.75, 120 s → 0.5, ≥ 150 s → 0.25)
+p(Δt) = 1                               if Δt ≤ 60 s
+      = max(0.25, 1 − (Δt − 60) / 120)  if Δt > 60 s      (90 s → 0.75, 120 s → 0.5, ≥ 150 s → 0.25)
 ```
 
-**Caída**, que acaba el intento con −1: |roll| > 60°, |pitch| > 75°, `base_link` por debajo de z0 + H_kmax − 0.08 tras
-haber subido kmax peldaños (se cae un peldaño), o |y| > 0.9 m (se sale por el lateral).
+**Fall**, which ends the attempt with −1: |roll| > 60°, |pitch| > 75°, `base_link` below z0 + H_kmax − 0.08 after
+having climbed kmax steps (it falls down a step), or |y| > 0.9 m (it goes off the side).
 
-**Estabilidad** (rúbrica: "se valora la estabilidad"): −0.25 si en algún momento |roll| > 20°; −0.25 si acaba con
+**Stability** (rubric: "stability is valued"): −0.25 if at any moment |roll| > 20°; −0.25 if it ends with
 |yaw| > 25°.
 
-### Categoría `subida`
+### Category `subida`
 
 ```
-intento = Σ p(Δt_k) (k = 1..3)  − caída − estabilidad       máx. 3, mín. −1.5
-puntuación = 100 · media(intentos) / 3
+attempt = Σ p(Δt_k) (k = 1..3)  − fall − stability       max. 3, min. −1.5
+score = 100 · mean(attempts) / 3
 ```
 
-Límite: 450 s de simulación desde `start`. Lo que no ha subido en ese tiempo no cuenta.
+Limit: 450 s of simulation from `start`. Whatever has not been climbed by then does not count.
 
-### Categoría `autonomia`
+### Category `autonomia`
 
-El tubo es móvil (0.5 kg, `obstacle_static:=false`). Se cuenta **contacto** si se mueve > 1 cm o se inclina > 3°.
+The tube is movable (0.5 kg, `obstacle_static:=false`). **Contact** is counted if it moves > 1 cm or tilts > 3°.
 
-- **Contrahuella alcanzada** en t_r: el frente del robot está a x ≥ 0.47 (a ≤ 3 cm de la contrahuella), con |y| ≤ 0.8 m
-  y |yaw| ≤ 20°. Puntos: `1` si t_r ≤ 60 s; si no, `max(0.25, 1 − (t_r − 60) / 240)`.
-- **Subida:** 0.5 · Σ p(Δt_k), con Δt_1 = t_1 − t_r.
+- **Riser reached** at t_r: the robot's front is at x ≥ 0.47 (≤ 3 cm from the riser), with |y| ≤ 0.8 m and
+  |yaw| ≤ 20°. Points: `1` if t_r ≤ 60 s; otherwise, `max(0.25, 1 − (t_r − 60) / 240)`.
+- **Climb:** 0.5 · Σ p(Δt_k), with Δt_1 = t_1 − t_r.
 
 ```
-intento = contrahuella + subida − 1 · contacto − caída − estabilidad       máx. 2.5
-puntuación = 100 · media(intentos) / 2.5
+attempt = riser + climb − 1 · contact − fall − stability       max. 2.5
+score = 100 · mean(attempts) / 2.5
 ```
 
-Límite: 600 s de simulación.
+Limit: 600 s of simulation.
 
-### Lo que se informa además (no puntúa, sirve para desempatar y para el real)
+### Also reported (not scored; used for tie-breaks and for the real robot)
 
-- **Fiabilidad:** % de intentos con al menos 1 peldaño y sin caída.
-- Tiempo medio por peldaño, |roll| y |pitch| máximos, yaw final y deriva lateral.
-- CPU del controller (% de un núcleo).
-- Factor de tiempo real de la simulación (RTF).
+- **Reliability:** % of attempts with at least 1 step and no fall.
+- Mean time per step, maximum |roll| and |pitch|, final yaw and lateral drift.
+- Controller CPU (% of one core).
+- Simulation real-time factor (RTF).
 
-**Orden:** puntuación. Si hay menos de 2 puntos de diferencia, decide la fiabilidad; después, el tiempo medio por
-peldaño.
+**Ranking:** score. If the difference is under 2 points, reliability decides; then, the mean time per step.
 
-**Intento inválido** (se repite, no puntúa): RTF medio < 0.5, el KT cortó un paso por tiempo, el controller no ofrece
-`start` en 120 s, o Gazebo o los controladores no arrancan. La lección de la escalera simulada: con el ordenador
-saturado la subida falla incluso con código que funciona, porque la simulación baja de tiempo real y el watchdog del KT
-(en tiempo de pared) corta el emote. **Evalúa con el ordenador libre** y sin pasar de `--paralelo` núcleos / 4
-(sección 6).
+**Invalid attempt** (repeated, not scored): mean RTF < 0.5, the KT cut a step for timing, the controller does not offer
+`start` within 120 s, or Gazebo or the controllers do not start. The lesson of the simulated staircase: with the
+computer saturated the climb fails even with working code, because the simulation drops below real time and the KT
+watchdog (in wall-clock time) cuts the emote. **Evaluate with the computer idle** and without exceeding
+`--paralelo` = cores / 4 (section 6).
 
-## 6. Escenarios y baterías (`torneo/escenarios.yaml`)
+## 6. Scenarios and batteries (`torneo/escenarios.yaml`)
 
-Las perturbaciones buscan lo que separa la simulación del robot real (sim-to-real). Sus valores son `estimado`.
+The perturbations target what separates the simulation from the real robot (sim-to-real). Their values are
+`estimado`.
 
-| Escenario | Categoría | Cambio respecto al nominal |
+| Scenario | Category | Change from nominal |
 |---|---|---|
-| `nominal` | subida | Frente a 20 cm de la contrahuella, recto |
-| `giro_izq` / `giro_der` | subida | Girado +10° / −10° |
-| `lejos` | subida | A 30 cm |
-| `par_bajo` | subida | `servo_effort` 2.0 N·m (servos más flojos que en el datasheet o batería baja) |
-| `lastre_50g` | subida | `front_ballast_kg` 0.05 (masa repartida distinta del modelo) |
-| `resbala` | subida | μ = 0.5 en el suelo y la escalera (en el laboratorio los pies resbalan) |
-| `tubo_centro` | autonomía | Tubo centrado en el hueco de 20 cm |
-| `tubo_izq` / `tubo_der` | autonomía | Tubo desplazado 8 cm a la izquierda / derecha |
-| `girado` | autonomía | Robot girado +10° |
-| `tubo_resbala` | autonomía | Tubo centrado y μ = 0.5 |
+| `nominal` | subida | Front 20 cm from the riser, straight |
+| `giro_izq` / `giro_der` | subida | Turned +10° / −10° |
+| `lejos` (far) | subida | At 30 cm |
+| `par_bajo` (low torque) | subida | `servo_effort` 2.0 N·m (servos weaker than the datasheet or low battery) |
+| `lastre_50g` | subida | `front_ballast_kg` 0.05 (mass distributed differently from the model) |
+| `resbala` (slippery) | subida | μ = 0.5 on the floor and the staircase (in the lab the feet slip) |
+| `tubo_centro` | autonomia | Tube centred in the 20 cm gap |
+| `tubo_izq` / `tubo_der` | autonomia | Tube moved 8 cm to the left / right |
+| `girado` (turned) | autonomia | Robot turned +10° |
+| `tubo_resbala` | autonomia | Tube centred and μ = 0.5 |
 
-| Batería | Qué | Duración a tiempo real | Con `--velocidad 0 --paralelo 4` [V, PC de 16 núcleos] |
+| Battery | What | Duration in real time | With `--velocidad 0 --paralelo 4` [V, 16-core PC] |
 |---|---|---|---|
-| `rapida` | subida: `nominal` + `giro_der`; autonomía: `tubo_centro`. 1 vez | 15-20 min por categoría | ≈ 5 min (subida) |
-| `oficial` | Todos los escenarios de la categoría, **2 veces** | ≈ 2 h subida, ≈ 1.5 h autonomía | **21-24 min** (subida) |
+| `rapida` (quick) | subida: `nominal` + `giro_der`; autonomia: `tubo_centro`. Once | 15-20 min per category | ≈ 5 min (subida) |
+| `oficial` (official) | Every scenario of the category, **twice** | ≈ 2 h subida, ≈ 1.5 h autonomia | **21-24 min** (subida) |
 
 ```bash
-# Desde la raíz del workspace, con el paquete compilado (CONTROLLERS que incluya el tuyo)
+# From the workspace root, with the package built (CONTROLLERS including yours)
 ros2 run stair_climber_controllers evaluar.py justo/empuje_corto subida --bateria rapida --velocidad 0 --paralelo 4
 ros2 run stair_climber_controllers evaluar.py justo/empuje_corto subida --bateria oficial --velocidad 0 --paralelo 4 \
   --salida src/stair_climber/controllers/justo/empuje_corto/resultados/
 ```
 
-**Velocidad.** No hace falta simular a tiempo real: el evaluador y los controllers van en tiempo de simulación.
+**Speed.** There is no need to simulate in real time: the evaluator and the controllers run in simulation time.
 
-- `--velocidad 0` deja a Gazebo ir todo lo rápido que pueda (1.9× con una sola simulación).
-- `--paralelo N` corre N intentos a la vez, cada uno con su `ROS_DOMAIN_ID` y su `GZ_PARTITION`. Con 4 a la vez cada
-  uno va a ≈ 1.2×.
-- [V] La referencia da los mismos tiempos por peldaño a 1×, 1.2× y 1.9× (± 0.3 s).
-- **Nunca por debajo de 1×:** el watchdog del KT de lsrc cuenta en tiempo de pared y un emote es un solo paso. Con la
-  simulación más lenta que el tiempo real corta el emote a mitad de la subida. El evaluador lo detecta ("el KT cortó un
-  paso por tiempo"), da el intento por inválido y lo repite. [V] Con 4 a la vez en 16 núcleos pasó en 2 de 16 intentos,
-  mientras arrancaban otras simulaciones. Si te pasa a menudo, baja `--paralelo`. Regla práctica: `--paralelo` ≤
-  núcleos / 4, y mira el RTF de cada intento (debe ser ≥ 1).
+- `--velocidad 0` (speed) lets Gazebo run as fast as it can (1.9× with a single simulation).
+- `--paralelo N` (parallel) runs N attempts at once, each with its own `ROS_DOMAIN_ID` and `GZ_PARTITION`. With 4 at
+  once each one runs at ≈ 1.2×.
+- [V] The reference gives the same times per step at 1×, 1.2× and 1.9× (± 0.3 s).
+- **Never below 1×:** the lsrc KT watchdog counts in wall-clock time and an emote is a single step. With the simulation
+  slower than real time it cuts the emote halfway through the climb. The evaluator detects it ("the KT cut a step for
+  timing"), marks the attempt invalid and repeats it. [V] With 4 at once on 16 cores it happened in 2 of 16 attempts,
+  while other simulations were starting. If it happens often, lower `--paralelo`. Rule of thumb: `--paralelo` ≤
+  cores / 4, and check each attempt's RTF (it must be ≥ 1).
 
-**Punto de partida (referencia `climb_178`, modelo `b939848`, 2026-12-17) [V]:** **39.3 / 100**, fiabilidad 86 %,
-2.71 peldaños de media, 118.3 s por peldaño. Sube los 3 peldaños en 12 de 14 intentos: `nominal`, `giro_izq`,
-`giro_der`, `lejos`, `par_bajo` y `lastre_50g` en 2 de 2 (≈ 1.53 / 3 puntos: 110.7 / 122.8 / 122.8 s). En `resbala`
-sube el primero y vuelca en los 2 (con roll > 20°: −0.25 más). Lo que hay que mejorar: el tiempo (> 1 min por peldaño) y la fricción baja. JSON en
-`referencia/climb_178/resultados/`.
+**Starting point (reference `climb_178`, model `b939848`, 2026-12-17) [V]:** **39.3 / 100**, reliability 86 %, 2.71
+steps on average, 118.3 s per step. It climbs the 3 steps in 12 of 14 attempts: `nominal`, `giro_izq`, `giro_der`,
+`lejos`, `par_bajo` and `lastre_50g` in 2 of 2 (≈ 1.53 / 3 points: 110.7 / 122.8 / 122.8 s). In `resbala` it climbs the
+first and tips over in both (with roll > 20°: −0.25 more). What has to improve: the time (> 1 min per step) and low
+friction. JSON in `referencia/climb_178/resultados/`.
 
-El resultado es un JSON por batería, con:
+The result is one JSON per battery, with:
 
-- cada intento y sus métricas;
-- la puntuación;
-- el commit del repo y si había cambios sin commit;
-- el **hash del modelo** (`git rev-parse HEAD:stair_climber_description`);
-- la máquina.
+- each attempt and its metrics;
+- the score;
+- the repo commit and whether there were uncommitted changes;
+- the **model hash** (`git rev-parse HEAD:stair_climber_description`);
+- the machine.
 
-Solo se comparan resultados con el mismo hash del modelo.
+Only results with the same model hash are compared.
 
-## 7. Entrega (antes del 19-dic, 23:59)
+## 7. Submission (before 19 Dec, 23:59)
 
-1. Rama `torneo/<persona>`. PR a `main` que **solo** toca `controllers/<persona>/`. Pasa la CI (`colcon build` con
-   `CONTROLLERS=all`). Sin atribución a IA (`CONTRIBUTING.md`).
-2. **Máximo 2 candidatos por persona y categoría.** Cada uno marcado en su README con `Candidato: subida` o
-   `Candidato: autonomia`. El resto de versiones pueden quedarse en la carpeta (no se compilan en la Pi).
-3. README del controller con:
-   - la idea y en qué se diferencia de la referencia;
-   - cómo lanzarlo;
-   - la tabla de la batería `oficial` (su JSON en `resultados/`) con el hash del modelo congelado;
-   - limitaciones conocidas.
-4. Apuntar el trabajo en `docs/contribuciones.md` (cuenta para la autoevaluación de cada uno).
+1. Branch `torneo/<person>`. PR to `main` that **only** touches `controllers/<person>/`. It passes CI (`colcon build`
+   with `CONTROLLERS=all`). No AI attribution (`CONTRIBUTING.md`).
+2. **At most 2 candidates per person and category.** Each one marked in its README with `Candidato: subida` or
+   `Candidato: autonomia`. Other versions can stay in the folder (they are not built on the Pi).
+3. Controller README with:
+   - the idea and how it differs from the reference;
+   - how to launch it;
+   - the `oficial` battery table (its JSON in `resultados/`) with the frozen model hash;
+   - known limitations.
+4. Record the work in `docs/contribuciones.md` (it counts for each person's self-assessment).
 
-## 8. Final en el robot real (20-dic)
+## 8. Final on the real robot (20 Dec)
 
-- Los 2 mejores de cada categoría según la batería `oficial` del árbitro. El árbitro los selecciona uno a uno en
-  `seleccion.txt` y los compila en la Pi (`calleja build`).
-- 3 intentos por controller en la escalera del Lab III, desde 20 cm (y con el tubo en `autonomia`).
-- Se puntúa con las mismas fórmulas, midiendo con vídeo y cronómetro:
-  - "caída" = alguien tiene que sujetar el robot;
-  - "contacto" = toca el tubo.
-- Gana la mejor media del real. Si empatan, la del simulador.
-- Se registra en `docs/ensayos.md`, con vídeo.
+- The 2 best of each category according to the referee's `oficial` battery. The referee selects them one by one in
+  `seleccion.txt` and builds them on the Pi (`calleja build`).
+- 3 attempts per controller on the Lab III staircase, from 20 cm (and with the tube in `autonomia`).
+- Scored with the same formulas, measuring with video and a stopwatch:
+  - "fall" = someone has to catch the robot;
+  - "contact" = it touches the tube.
+- The best real-robot mean wins. On a tie, the simulator's.
+- It is recorded in `docs/ensayos.md`, with video.
 
-## 9. Reglas para los agentes de IA
+## 9. Rules for AI agents
 
-Además de `CLAUDE.md` y `CONTRIBUTING.md`:
+In addition to `CLAUDE.md` and `CONTRIBUTING.md`:
 
-- Trabaja **solo** en `controllers/<tu persona>/`. Si crees que hace falta tocar otra cosa, pregunta a tu persona.
-- Evalúa siempre con `torneo/evaluar.py` y sin cambiarlo. Si encuentras un fallo del evaluador, avisa (issue o PR
-  aparte) en vez de arreglarlo en tu rama.
-- Simulaciones de prueba: sin GUI, con `ROS_DOMAIN_ID` y `GZ_PARTITION` propios (el evaluador ya lo hace), **una cada
-  vez**, y al acabar no deja ningún proceso vivo.
-- Nada en la Pi salvo lo que tu persona pida, y respetando `/root/CLAUDE.md` (`calleja status` antes de nada).
-- Apunta los ensayos que hagas (también los fallidos) en el README de tu controller.
+- Work **only** in `controllers/<your person>/`. If you think something else needs touching, ask your person.
+- Always evaluate with `torneo/evaluar.py` and without changing it. If you find a bug in the evaluator, report it
+  (issue or separate PR) instead of fixing it in your branch.
+- Test simulations: without GUI, with their own `ROS_DOMAIN_ID` and `GZ_PARTITION` (the evaluator already does it),
+  **one at a time**, and leave no process alive at the end.
+- Nothing on the Pi except what your person asks, and following `/root/CLAUDE.md` (`calleja status` before anything).
+- Record the trials you run (also the failed ones) in your controller's README.

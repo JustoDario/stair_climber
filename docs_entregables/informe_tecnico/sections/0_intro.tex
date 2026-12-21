@@ -1,0 +1,61 @@
+% =================================================================== 0 · INTRODUCTION
+\setcajetin{0 \textperiodcentered{} INTRODUCTION}
+\setcounter{section}{-1}
+\section{Introduction}\label{sec:intro}
+
+\begin{minipage}[t]{0.56\linewidth}
+\subsubsection{The challenge} The course asks for a ground robot \textbf{without wheels}, self-designed and self-built,
+that passes two tests on the indoor staircase of Laboratory III (Fuenlabrada):
+
+\begin{itemize}
+  \item \textbf{Test 1 · Climb.} At least one step (climbing more and stability are valued), in $\le$\,1 min per step.
+  \item \textbf{Test 2 · Avoidance and autonomy.} From 20 cm from the riser, avoid an obstacle and detect the riser in
+        $\le$\,1 min.
+\end{itemize}
+
+Constraints: 25 $\times$ 25 $\times$ 25 cm envelope at rest, rechargeable batteries, own structure and a start/stop
+interface. Breaking one caps the grade at 50\,\%.
+\end{minipage}\hfill
+\begin{minipage}[t]{0.40\linewidth}
+\vspace{1mm}
+{\small\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\multicolumn{2}{@{}l}{\textcolor{acento}{\textbf{LAB III STAIRCASE}} \scriptsize(measured)}\\\midrule
+Riser & 178 mm on average (177--181) \\
+Tread & 298 mm, 10 mm chamfer \\
+Width & $\approx$\,1.95 m \\
+Steps & 11 in the first flight \\
+\bottomrule
+\end{tabularx}}
+\end{minipage}
+
+\subsubsection{The concept: crawl and lean on the wall} Calleja does not walk balancing: it \textbf{crawls}. The head,
+which carries almost all the mass (battery and electronics), rests on the floor and two 3-DoF legs push from behind. To
+climb, the head presses against the riser and the legs lift it, sliding the front face along the wall, which is the
+support that keeps it from falling backwards. When the head passes the edge, the legs are tucked onto the tread and the
+robot keeps crawling. It never stands up.
+
+\vspace{5mm}
+\noindent\foreach \i in {1,...,5}{%
+  \recorte[\ifodd\i 2\else -2\fi]{2.35cm}{figuras/sim/subida_\i.jpg}{}\hspace{0.4mm}}
+
+{\color{tenue}\scriptsize Climbing one step in Gazebo with the \texttt{climb\_178} emote: approach, lift against the
+riser, crest the edge, tuck the legs and carry on.}
+
+\vspace{-2mm}
+
+\noindent\begin{minipage}[t]{0.56\linewidth}
+\vspace{0pt}
+\subsubsection{Initial phase} The conceptual design (October 2026) compared several solutions with a quality matrix
+(QFD) and chose a robot with two 3-DoF legs. With an estimated mass of 0.65 kg (computed maximum: 0.75 kg) the battery
+was sized: $\ge$\,1050 mAh and $\ge$\,7\,C, hence the 2200 mAh 2S LiPo. Three things changed afterwards: the Parallax
+servos became \textbf{DS3225} (more torque), the Raspberry Pi 4 a \textbf{Pi 3B}, and the biped that stood up switched
+to \textbf{crawling}, because in simulation it was the only stable way to climb 178 mm.
+\end{minipage}\hfill
+\begin{minipage}[t]{0.41\linewidth}
+\vspace{7mm}\centering
+\recorte[-2]{1.6cm}{figuras/fase_inicial/boceto-000.jpg}{Sketches}\hspace{0.3mm}%
+\recorte[1.5]{1.6cm}{figuras/fase_inicial/boceto-003.jpg}{Crawl}\hspace{0.3mm}%
+\recorte[-1]{1.85cm}{figuras/fase_inicial/boceto-007.png}{Leg}
+\end{minipage}
+\newpage

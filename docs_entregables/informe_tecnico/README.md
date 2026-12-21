@@ -1,45 +1,48 @@
-# Informe técnico de Calleja
+# Calleja technical report
 
-`informe.pdf`: portada + 10 páginas, con estilo de plano de ingeniería (`plano.sty`). Lo enlazado en el PDF (nombres
-de la portada del diseño mecánico y paquetes del diagrama del software) lleva a la ficha de cada parte.
+[`technical_report.pdf`](technical_report.pdf): cover + 10 pages, in an engineering-blueprint style (`plano.sty`). The
+links inside the PDF (component names on the mechanical-design cover and packages in the software diagram) jump to the
+sheet of each part. Spanish version: [`spanish/informe.pdf`](spanish/informe.pdf).
 
-| Archivo | Qué es |
+| File | What it is |
 |---|---|
-| `informe.tex` | Portada, portada del diseño mecánico y ficha de la cabeza |
-| `secciones/` | Introducción, pierna, montaje eléctrico, software y pruebas (una parte por fichero) |
-| `plano.sty` | Estilo: fondo con cuadrícula, cajetín, títulos, `\recorte` (foto con celo) y `anotado` (esquema con agujeros) |
-| `figuras/render/` | Renders realistas (Blender Cycles) de las mallas del URDF y de los STL de `cad/` |
-| `figuras/esquema/` | Esquemáticos: trazo blanco con Freestyle sobre fondo transparente |
-| `figuras/fotos/`, `fase_inicial/`, `sim/`, `electrico/`, `software/` | Fotos del robot, bocetos de la fase inicial, fotogramas de los vídeos de `docs/videos`, figuras de `docs/cableado` y capturas de las GUIs |
-| `herramientas/` | Scripts para regenerar las figuras (ver abajo) |
+| `technical_report.tex` | Cover, mechanical-design cover and head sheet |
+| `sections/` | Introduction, leg, electrical assembly, software and tests (one part per file) |
+| `spanish/informe.tex`, `spanish/secciones/` | The same report in Spanish |
+| `plano.sty` | Style: grid background, title block, headings, `\recorte` (taped photo) and `anotado` (drawing with holes). The title-block texts are `\cajetinrobot`, `\cajetinasignatura` and `\cajetinhoja` (Spanish by default, redefined in the English report) |
+| `figuras/render/` | Realistic renders (Blender Cycles) of the URDF meshes and of the STLs in `cad/` |
+| `figuras/esquema/` | Line drawings: white Freestyle strokes on a transparent background |
+| `figuras/fotos/`, `fase_inicial/`, `sim/`, `electrico/`, `software/` | Robot photos, initial-phase sketches, frames from the videos in `docs/videos`, figures from `docs/cableado` and GUI screenshots |
+| `herramientas/` | Scripts to regenerate the figures (see below) |
 
-## Compilar
+## Build
 
 ```bash
-pdflatex informe.tex && pdflatex informe.tex   # dos veces, por los enlaces
+pdflatex technical_report.tex && pdflatex technical_report.tex          # twice, for the links
+cd spanish && pdflatex informe.tex && pdflatex informe.tex             # Spanish version (uses ../plano.sty and ../figuras)
 ```
 
-## Regenerar las figuras
+## Regenerating the figures
 
-Necesita Blender 4.2 y, para el análisis de mallas, `trimesh`, `pycollada`, `scipy` y `shapely` en un venv.
+It needs Blender 4.2 and, for the mesh analysis, `trimesh`, `pycollada`, `scipy` and `shapely` in a venv.
 
 ```bash
-# 1. URDF y postura (matrices mundo de cada malla; bar linkage colocados como paralelogramo)
+# 1. URDF and pose (world matrices of each mesh; bar linkages placed as a parallelogram)
 xacro stair_climber_description/robots/stair_climber.urdf.xacro hardware:=gazebo > calleja.urdf
 python3 herramientas/fk.py calleja.urdf <meshes_dir> pose.json
-# 2. Render realista (fondo transparente) y esquemático
+# 2. Realistic render (transparent background) and line drawing
 blender -b --factory-startup -P herramientas/render.py -- pose.json $PWD/robot.png real iso
 blender -b --factory-startup -P herramientas/render.py -- pose.json $PWD/robot_esq.png esquema iso
-bash herramientas/estudio.sh robot.png robot.jpg   # fondo gris de estudio
-# 3. Agujeros de un STL (diámetro, profundidad, pasante o ciego) para las tablas de tornillería
+bash herramientas/estudio.sh robot.png robot.jpg   # grey studio background
+# 3. Holes of an STL (diameter, depth, through or blind) for the screw tables
 python3 herramientas/agujeros.py cad/piernas/stl/left_femur2.stl
 ```
 
-`render.py` escribe junto a cada imagen `<imagen>_anclas.json` con la posición de cada pieza y agujero en la imagen
-(fracciones, origen abajo a la izquierda): son las coordenadas de las flechas y de las etiquetas del `.tex`.
+Next to each image, `render.py` writes `<image>_anclas.json` with the position of each part and hole in the image
+(fractions, origin at the bottom left): those are the coordinates of the arrows and labels in the `.tex`.
 
-## Tornillería
+## Screws
 
-Todos los tornillos son M3, salvo los de la cámara (M2 × 12, rosca chapa). En los agujeros de ≈ 4-4.5 mm va un
-inserto térmico M3. Largo: el mayor estándar que no pasa de grosor de la pieza que sujeta + profundidad del agujero
-− 0.5 mm. Pendiente de confirmar: el agujero `I` del fémur y el grosor del horn (conexión de los motores).
+All screws are M3, except the camera ones (M2 × 12, self-tapping). The ≈ 4-4.5 mm holes take an M3 heat-set insert.
+Length: the longest standard one not exceeding the thickness of the part it holds + hole depth − 0.5 mm. Still to be
+confirmed: hole `I` of the femur and the horn thickness (motor coupler).

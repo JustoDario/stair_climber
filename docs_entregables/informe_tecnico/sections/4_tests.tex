@@ -1,0 +1,50 @@
+% =================================================================== 4 · TESTS, RESULTS AND FUTURE WORK
+\setcajetin{4 \textperiodcentered{} TESTS AND RESULTS}
+\section{Tests, results and future work}\label{sec:pruebas}
+All the trials, including the failed ones, are in \texttt{docs/ensayos.md} with date, conditions and result. Each thing
+was validated first in Gazebo and then on the real robot.
+
+{\scriptsize\noindent\begin{tabularx}{\linewidth}{@{}l L l@{}}
+\toprule
+\textbf{Trial} & \textbf{Result} & \textbf{Where}\\\midrule
+Climb with \texttt{climb\_178} & 3 steps in 5 of 5 (straight, turned 5° and 10°); 122 s per step & Gazebo \\
+Autonomy \texttt{stairclimber\_vision} & Goes around the tube and climbs 3 steps in 5 of 5; $\approx$\,2 min to the 1st climb & Gazebo \\
+25 cm cube & Folded: 242 $\times$ 214 $\times$ 125 mm, it fits & FK of the meshes \\
+Servos & All 6 calibrated with the GUI (offsets $\le$\,6°) & Real robot \\
+Crawl with teleop & Works; gait recalibrated with the weights on (2026-12-18) & Real robot \\
+HC-SR04 & Wall at 27.6 cm: 50 readings, 0.01 cm deviation, 15 Hz & Real robot \\
+Camera & 640 $\times$ 480; calibration with 45 images, RMS error 0.17 px & Real robot \\
+Simulation \texttt{climb\_178} & \textbf{Does not climb}: the head separates from the wall and falls backwards & Real robot \\
+\texttt{climb\_178\_real} (climb tuner) & \textbf{Climbs the staircase} (85 s emote per step) & Real robot \\
+Teleoperation \texttt{ev1} & At Lab III: avoids the tube and climbs 2 steps. Replayed as a macro at home: \texttt{DONE(2)} & Real robot \\
+Autonomy at home & Fails while side-stepping: the sonar sees something ahead (wall or furniture, not confirmed) & Real robot \\
+Pi 3B resources & Everything together: 392\,\% CPU out of 400 (at 600 MHz due to under-voltage) & Real robot \\
+\bottomrule
+\end{tabularx}}
+
+\vspace{1mm}
+\noindent\hspace*{3mm}\recorte[-2]{3.2cm}{figuras/fotos/escalera_calibracion.jpg}{Tuning on the staircase}\hspace{5mm}%
+\recorte[1.5]{5.2cm}{figuras/fotos/lateral_mesa.jpg}{Calleja assembled}\hspace{5mm}%
+\recorte[-1]{3.2cm}{figuras/fotos/impresion_piernas.jpg}{Freshly printed legs}
+
+\noindent\begin{minipage}[t]{0.48\linewidth}
+\subsubsection{What we learned}
+\begin{itemize}\small
+  \item \textbf{Simulation is not enough for the climb}: with the same recipe the real robot did not climb. Tuning it
+        phase by phase on the real staircase (climb tuner) is what worked.
+  \item \textbf{A single launcher} (\texttt{calleja}) avoided repeating the failures of the first real trial: two stacks
+        at once and the Pi saturated.
+  \item A Pi 3B is tight: camera, vision, sonar and control at once saturate it.
+\end{itemize}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\linewidth}
+\subsubsection{Improvements and future work}
+\begin{itemize}\small
+  \item \textbf{$\le$\,1 min per step}: the fast climb (\texttt{climb\_178\_real\_rapido}, 56.4 s) has only been tested
+        without servos.
+  \item \textbf{Autonomy on the real staircase} and in under 1 min, and code for the start/stop button.
+  \item Odometry (IMU or visual) instead of integrating commands.
+  \item A more powerful computer or the OAK-D Lite for vision.
+  \item An emote to fold and unfold the robot inside the 25 cm cube.
+\end{itemize}
+\end{minipage}

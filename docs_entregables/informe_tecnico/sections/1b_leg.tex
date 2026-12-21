@@ -1,0 +1,71 @@
+% =================================================================== SHEET: LEG
+\setcajetin{1.2 \textperiodcentered{} LEG}
+\subsection{Leg}\label{sec:pierna}\label{sec:servos}
+Designed by Justo Valverde, printed in PA6-GF (glass-fibre nylon). Three DS3225 servos per leg: the \textbf{hip} one is
+fixed to the head and opens the leg sideways; the \textbf{femur} and \textbf{tibia} ones sit together at the top, and the
+tibia moves through a \textbf{bar linkage} (parallelogram) that copies the rotation of its servo. The two legs are
+symmetric (mirrored).
+
+\noindent
+\begin{minipage}[b]{10.2cm}
+  {\color{tenue}\scriptsize SIDE VIEW \textperiodcentered{} left leg in the crawl pose}\\[1mm]
+  \begin{anotado}{10.0cm}{0.413}{figuras/esquema/pierna_lat.png}
+    \etiqueta{0.93}{0.42}{1} \etiqueta{0.69}{0.97}{2} \etiqueta{0.36}{0.70}{3}
+    \etiqueta{0.25}{0.95}{4} \etiqueta{0.42}{0.40}{5} \etiqueta{0.82}{0.18}{6}
+  \end{anotado}
+\end{minipage}\hfill
+\begin{minipage}[b]{5.8cm}\scriptsize
+  \llamada{1} Hip servo (abduction)\\
+  \llamada{2} Femur and tibia servos\\
+  \llamada{3} Femur (2 screwed parts)\\
+  \llamada{4} Bar linkage (carbon rod)\\
+  \llamada{5} Tibia, on 2 bearings\\
+  \llamada{6} TPU sock (grip)\\[1mm]
+  {\color{tenue}Femur 116 mm between axes; bar 115 mm between pivots: parallelogram. Effective tibia with the sock:
+  154.5 mm.}
+\end{minipage}
+
+\vspace{3mm}
+\noindent\hspace*{1mm}%
+\recorte[1.5]{2.9cm}{figuras/render/left_femur2.jpg}{Femur, part 2}\hspace{2.5mm}%
+\recorte[-2]{2.9cm}{figuras/render/left_femur1.jpg}{Femur, part 1}\hspace{2.5mm}%
+\recorte[2]{2.5cm}{figuras/render/conexion_motores.jpg}{Motor coupler}\hspace{2.5mm}%
+\recorte[-1.5]{3.3cm}{figuras/render/pierna_iso.jpg}{Assembled leg}
+
+\subsubsection{Femur}\label{sec:femur} Two parts (5 and 17.9 mm thick) screwed together that enclose the tibia servo
+and the seat of the tibia-axis bearing.
+
+\noindent
+\begin{minipage}[c]{5.8cm}
+  \begin{anotado}{5.6cm}{0.672}{figuras/esquema/left_femur2.png}
+    \foreach \u/\v in {0.078/0.217, 0.114/0.124, 0.393/0.488, 0.430/0.394} {\agujero{\u}{\v}}
+    \foreach \u/\v in {0.474/0.586, 0.716/0.673, 0.911/0.867} {\agujero{\u}{\v}}
+    \etiqueta{0.21}{0.08}{F} \etiqueta{0.53}{0.40}{F} \etiqueta{0.40}{0.66}{G} \etiqueta{0.72}{0.81}{I} \etiqueta{0.91}{0.67}{H}
+  \end{anotado}\\
+  {\color{tenue}\scriptsize TOP VIEW \textperiodcentered{} left femur, part 2}
+\end{minipage}\hfill
+\begin{minipage}[c]{10.4cm}
+{\scriptsize\renewcommand{\arraystretch}{1.15}\begin{tabularx}{\linewidth}{@{}c L l c@{}}
+\toprule
+ & \textbf{Hole (mm, measured on the STL)} & \textbf{Fastener} & \textbf{Qty}\\ \midrule
+\llamada{F} & $\varnothing$\,4.5 blind 4; tibia servo ears & Insert + M3 $\times$ 5 & 3 \\
+\llamada{F} & $\varnothing$\,4.5 blind 17.2, under part 1 (5 mm) & Insert + M3 $\times$ 20 & 1 \\
+\llamada{G} & $\varnothing$\,4.5 blind 5, under part 1 & Insert + M3 $\times$ 8 & 1 \\
+\llamada{I} & Through hole in part 1, only a 1 mm recess below & \pend{to be confirmed} & 1 \\
+\llamada{H} & Seat $\varnothing$\,10.5 + $\varnothing$\,3 (tibia axis) & 10$\times$3$\times$3 bearing & 1 \\
+\bottomrule
+\end{tabularx}}
+\end{minipage}
+
+\subsubsection{Tibia, bar linkage and motor coupler}\label{sec:tibia}\label{sec:barra}
+\begin{itemize}
+  \item \textbf{Tibia} (2 identical, 179 mm): it turns on 2 bearings of $\varnothing$\,10 $\times$ 3 $\times$ 3 mm. Its
+        bar-linkage pivot is a $\varnothing$\,3 blind hole of 8.5 mm: M3 threaded into the plastic, without an insert
+        (4 mm bar + 8.5 $-$ 0.5 $\Rightarrow$ M3 $\times$ 12). The TPU sock is press-fitted on the tip.
+  \item \textbf{Bar linkage}: main bar (77 mm) and sock-side bar (44 mm), with a $\approx$\,97 mm carbon-fibre rod
+        inside; $\varnothing$\,3 pivots.
+  \item \textbf{Motor coupler}: joins two servos (slot for the body of one and flange for the horn of the other).
+        4 $\varnothing$\,3 blind holes of 4.5 mm around the horn hub: M3 threaded into the plastic, length = horn
+        thickness \pend{not measured} + 4 mm.
+\end{itemize}
+\newpage

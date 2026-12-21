@@ -1,173 +1,173 @@
-# Calibración de la cámara del robot real
+# Real-robot camera calibration
 
-Dos medidas con un tablero de ajedrez y la cámara montada en el robot:
+Two measurements with a chessboard and the camera mounted on the robot:
 
-1. **Intrínsecos y distorsión** → [`config/camera_info/rpi_camera_v13.yaml`](../../config/camera_info/rpi_camera_v13.yaml),
-   que publica `camera_ros` en `/camera/camera_info`.
-2. **Postura de reposo** (altura de `base_link` sobre el suelo e inclinación) →
+1. **Intrinsics and distortion** → [`config/camera_info/rpi_camera_v13.yaml`](../../config/camera_info/rpi_camera_v13.yaml),
+   which `camera_ros` publishes on `/camera/camera_info`.
+2. **Rest pose** (height of `base_link` above the floor and tilt) →
    [`stair_climber_vision/config/vision_robot_real.yaml`](../../../stair_climber_vision/config/vision_robot_real.yaml),
-   que carga la visión con `real_robot:=true`.
+   which vision loads with `real_robot:=true`.
 
-Hechas el 2026-12-16 con la Pi `calleja`. Resultados y ensayos en [`docs/ensayos.md`](../../../docs/ensayos.md#robot-real).
+Done on 2026-12-16 with the `calleja` Pi. Results and trials in [`docs/ensayos.md`](../../../docs/ensayos.md#real-robot).
 
-## Cómo funciona
+## How it works
 
-La Pi 3B tarda ~20 s en buscar el tablero en una imagen, así que en la Pi solo corre la cámara y la detección va en
-el portátil:
+The Pi 3B takes ~20 s to look for the board in one image, so only the camera runs on the Pi and the detection runs on
+the laptop:
 
 ```
-Pi:        run_stream.sh → camera_node (640 × 480, girada 180°, 10 fps) → stream_frames.py → JPEG por stdout
+Pi:        run_stream.sh → camera_node (640 × 480, rotated 180°, 10 fps) → stream_frames.py → JPEG on stdout
                │ ssh (Tailscale)
-Portátil:  calib_live.py / postura_live.py → busca el tablero, guarda imágenes / calcula la postura
+Laptop:    calib_live.py / postura_live.py → find the board, save images / compute the pose
 ```
 
-| Fichero | Dónde | Qué hace |
+| File | Where | What it does |
 |---|---|---|
-| `tablero_9x7_pantalla.png` | Tablet | Tablero de 9 × 7 cuadros (8 × 6 esquinas) para mostrar a pantalla completa |
-| `tablero_9x7_25mm_A4.pdf` | Impreso | El mismo tablero en A4, cuadros de 25 mm (imprimir al 100 %) |
-| `run_stream.sh`, `stream_frames.py` | Pi | Cámara + un JPEG cada 0.4 s por stdout (4 bytes de longitud + JPEG) |
-| `calib_live.py` | Portátil | Captura guiada para los intrínsecos (ventana con zonas, distancia e inclinación que faltan) |
-| `calibrar.py` | Portátil | `calibrateCamera` → `intrinsecos.npz` y `rpi_camera_v13.yaml` |
-| `postura_live.py` | Portátil | `solvePnP` con los intrínsecos → `base.height`, `base.pitch`, `base.roll` |
-| `postura.sh` | Pi | Arranca el robot en reposo (`robot.launch.py sensors:=false`), gatea unos segundos, lanza un emote o lo para |
+| `tablero_9x7_pantalla.png` | Tablet | 9 × 7 square board (8 × 6 corners) to show full screen |
+| `tablero_9x7_25mm_A4.pdf` | Printed | The same board on A4, 25 mm squares (print at 100 %) |
+| `run_stream.sh`, `stream_frames.py` | Pi | Camera + one JPEG every 0.4 s on stdout (4-byte length + JPEG) |
+| `calib_live.py` | Laptop | Guided capture for the intrinsics (window with the missing zones, distance and tilt) |
+| `calibrar.py` | Laptop | `calibrateCamera` → `intrinsecos.npz` and `rpi_camera_v13.yaml` |
+| `postura_live.py` | Laptop | `solvePnP` with the intrinsics → `base.height`, `base.pitch`, `base.roll` |
+| `postura.sh` | Pi | Starts the robot at rest (`robot.launch.py sensors:=false`), crawls a few seconds, sends an emote or stops it |
 
-## Requisitos
+## Requirements
 
-- **Pi:** el workspace en `~/calleja_ws` con este repo, la libcamera compilada
-  ([`build_libcamera_pi.sh`](../build_libcamera_pi.sh), paso 1b del [README principal](../../../README.md)) y la
-  cámara libre: nada de `robot_sensors.launch.py` ni de `robot.launch.py` con sensores.
-- **Portátil:** Python 3 con OpenCV (`python3-opencv`) y NumPy, y SSH a la Pi sin contraseña
-  ([`docs/red_pi`](../../../docs/red_pi/README.md)). Por defecto se conecta a `root@calleja`. Si el nombre no resuelve
-  (Pi compartida por Tailscale desde otra cuenta), usa la IP:
+- **Pi:** the workspace in `~/calleja_ws` with this repo, the built libcamera
+  ([`build_libcamera_pi.sh`](../build_libcamera_pi.sh), step 1b of the [main README](../../../README.md)) and the
+  camera free: no `robot_sensors.launch.py` and no `robot.launch.py` with sensors.
+- **Laptop:** Python 3 with OpenCV (`python3-opencv`) and NumPy, and passwordless SSH to the Pi
+  ([`docs/red_pi`](../../../docs/red_pi/README.md)). By default it connects to `root@calleja`. If the name does not
+  resolve (Pi shared over Tailscale from another account), use the IP:
 
   ```bash
   export CALLEJA_SSH=root@100.78.83.15
   ```
 
-  `CALLEJA_TOOLS` cambia la carpeta de estos scripts en la Pi; por defecto,
+  `CALLEJA_TOOLS` changes the folder of these scripts on the Pi; by default,
   `~/calleja_ws/src/stair_climber/stair_climber_bringup/tools/calibracion_camara`.
-- Los scripts del portátil escriben en la carpeta desde la que se lanzan: usa una carpeta fuera del repo.
+- The laptop scripts write to the folder they are launched from: use a folder outside the repo.
 
 ```bash
 mkdir -p ~/calibracion_camara && cd ~/calibracion_camara
-T=~/calleja_ws/src/stair_climber/stair_climber_bringup/tools/calibracion_camara   # el repo en el portátil
+T=~/calleja_ws/src/stair_climber/stair_climber_bringup/tools/calibracion_camara   # the repo on the laptop
 ```
 
-## 1. Intrínsecos
+## 1. Intrinsics
 
-1. Abre `tablero_9x7_pantalla.png` en una tablet a pantalla completa y con el brillo alto, o imprime el PDF y pégalo
-   en algo plano. El tamaño del cuadro no importa para los intrínsecos.
-2. Con el robot quieto, lanza la captura y mueve la tablet delante de la cámara, a 20-60 cm:
+1. Open `tablero_9x7_pantalla.png` on a tablet full screen with high brightness, or print the PDF and stick it on
+   something flat. The square size does not matter for the intrinsics.
+2. With the robot still, start the capture and move the tablet in front of the camera, at 20-60 cm:
 
    ```bash
    python3 $T/calib_live.py intrinsecos 40
    ```
 
-   La ventana dice qué falta: zonas de la imagen sin cubrir (rejilla de 3 × 3), distancias (lejos, media, cerca) e
-   imágenes con el tablero inclinado. Solo guarda una imagen si es nítida y distinta de las ya guardadas. Termina
-   sola (`LISTO`) al tener 40 imágenes con todo cubierto; `q` o Esc para salir antes.
+   The window says what is missing: uncovered image zones (3 × 3 grid), distances (far, medium, near) and images with
+   the board tilted. It only saves an image if it is sharp and different from the ones already saved. It ends by
+   itself (`LISTO`, done) once it has 40 images with everything covered; `q` or Esc to quit earlier.
 
-   ![Imagen de la calibración](img/calibracion_ejemplo.jpg)
+   ![Calibration image](img/calibracion_ejemplo.jpg)
 
-3. Calcula la calibración:
+3. Compute the calibration:
 
    ```bash
    python3 $T/calibrar.py intrinsecos
    ```
 
-   Quita las imágenes con un error > 3 veces la mediana, recalibra y escribe `intrinsecos.npz` y
-   `rpi_camera_v13.yaml`. Copia el yaml a `stair_climber_bringup/config/camera_info/`, con un comentario arriba con
-   la fecha y el resultado.
-4. Comprueba en la Pi que `/camera/camera_info` lleva los valores nuevos (tras compilar `stair_climber_bringup`):
+   It removes the images with an error > 3 times the median, recalibrates and writes `intrinsecos.npz` and
+   `rpi_camera_v13.yaml`. Copy the yaml to `stair_climber_bringup/config/camera_info/`, with a comment at the top with
+   the date and the result.
+4. Check on the Pi that `/camera/camera_info` carries the new values (after building `stair_climber_bringup`):
 
    ```bash
    ros2 topic echo --once /camera/camera_info
    ```
 
-**Resultado (2026-12-16):** 47 imágenes, 2 descartadas, **RMS 0.17 px** con 45. fx 621.3, fy 621.2, cx 330.2,
-cy 249.4 (desviación: 1.1 px en fx y fy, 0.5 px en cx y cy), D = [0.265, −0.803, −0.0001, 0.0012, 0.434]. FoV
-horizontal 54.5°, vertical 42.3°. Los nominales del datasheet eran 634.8 / 320 / 240 sin distorsión: el centro óptico
-está 10 px a la derecha y 9 px más abajo, y en el borde de la imagen la distorsión mueve el ángulo 0.6°.
+**Result (2026-12-16):** 47 images, 2 discarded, **RMS 0.17 px** with 45. fx 621.3, fy 621.2, cx 330.2, cy 249.4
+(deviation: 1.1 px on fx and fy, 0.5 px on cx and cy), D = [0.265, −0.803, −0.0001, 0.0012, 0.434]. Horizontal FoV
+54.5°, vertical 42.3°. The datasheet nominal values were 634.8 / 320 / 240 without distortion: the optical centre is
+10 px to the right and 9 px lower, and at the image edge the distortion moves the angle by 0.6°.
 
-## 2. Postura de reposo
+## 2. Rest pose
 
-La visión necesita la altura de `base_link` y la inclinación del robot parado (`base.height`, `base.pitch`): con ellas
-pasa de píxeles a ángulos. En Gazebo el robot reposa en una de dos posturas (12.5° morro abajo u 11.3° morro arriba);
-aquí se mide la del robot real.
+Vision needs the height of `base_link` and the tilt of the robot at rest (`base.height`, `base.pitch`): with them it
+goes from pixels to angles. In Gazebo the robot rests in one of two poses (12.5° nose down or 11.3° nose up); here the
+real robot's pose is measured.
 
-### Colocación
+### Setup
 
-**No sirve el tablero tumbado en el suelo:** la cámara está a ~3-5 cm del suelo y lo ve de canto. Se pone de pie:
+**A board lying on the floor does not work:** the camera is ~3-5 cm above the floor and sees it edge-on. It is stood
+up:
 
 ```
-                                   ┌─── escalón
+                                   ┌─── step
           ~70 cm                   │
-  robot ◄────────────────► tablet ▌│      tablet apaisada, apoyada en la contrahuella,
-  [cam]                           ▌│      pantalla hacia el robot
-  ════════════════════════════════▀┘═══   h = suelo → borde de abajo de los cuadros
+  robot ◄────────────────► tablet ▌│      tablet in landscape, leaning on the riser,
+  [cam]                           ▌│      screen towards the robot
+  ════════════════════════════════▀┘═══   h = floor → bottom edge of the squares
 ```
 
-1. Tablet apaisada, de pie contra la contrahuella del primer escalón, pantalla hacia el robot, brillo alto y el
-   tablero a pantalla completa. Desactiva el apagado automático de la pantalla y comprueba con un nivel que está **vertical** (cada grado de
-   inclinación es un grado de error en la inclinación del robot).
-2. Mide **h**: del suelo al borde de abajo de los cuadros (sin el margen blanco ni el marco).
-3. Robot en el suelo a ~70 cm, de frente. Más cerca no ve la fila de arriba del tablero.
+1. Tablet in landscape, standing against the riser of the first step, screen towards the robot, high brightness and
+   the board full screen. Disable the screen auto-off and check with a level that it is **vertical** (each degree of
+   tilt is one degree of error in the robot tilt).
+2. Measure **h**: from the floor to the bottom edge of the squares (without the white margin or the frame).
+3. Robot on the floor at ~70 cm, facing it. Closer, it does not see the top row of the board.
 
-### Medida
+### Measurement
 
-1. Arranca el robot en reposo, para que los servos aguanten la postura de verdad (en la Pi, o por SSH):
+1. Start the robot at rest, so that the servos really hold the pose (on the Pi, or over SSH):
 
    ```bash
    ssh $CALLEJA_SSH '~/calleja_ws/src/stair_climber/stair_climber_bringup/tools/calibracion_camara/postura.sh arrancar'
    ```
 
-2. Lanza la medida con el lado del cuadro y **h** (con `v`, tablero vertical), en mm. En la tablet de la prueba, el
-   cuadro medía 21.5 mm y h 25 mm:
+2. Start the measurement with the square side and **h** (with `v`, vertical board), in mm. On the tablet used in the
+   test, the square measured 21.5 mm and h 25 mm:
 
    ```bash
    python3 $T/postura_live.py 21.5 v25 postura
    ```
 
-   Necesita `intrinsecos.npz` en la carpeta. Solo cuenta las imágenes con el robot quieto, promedia las últimas 20 y
-   separa las posturas por el signo de la inclinación (`morro abajo` → `base.*`, `morro arriba` → `alt_posture.*`).
-   Cada vez que el robot se para en una postura nueva lo escribe en la terminal. `q` o Esc (o Ctrl-C con
-   `NO_GUI=1`, sin ventana) termina y guarda `postura.txt` con los valores listos para el yaml.
-3. Prueba los movimientos con los que el robot llega a pararse, esperando ~15 s quieto tras cada uno:
+   It needs `intrinsecos.npz` in the folder. It only counts the images with the robot still, averages the last 20 and
+   separates the poses by the sign of the tilt (`morro abajo` (nose down) → `base.*`, `morro arriba` (nose up) →
+   `alt_posture.*`). Every time the robot stops in a new pose it prints it in the terminal. `q` or Esc (or Ctrl-C with
+   `NO_GUI=1`, no window) ends it and saves `postura.txt` with the values ready for the yaml.
+3. Try the motions after which the robot comes to rest, waiting ~15 s still after each one:
 
    ```bash
-   P='~/calleja_ws/src/stair_climber/stair_climber_bringup/tools/calibracion_camara/postura.sh'   # ~ de la Pi
-   ssh $CALLEJA_SSH "$P avanzar 1"       # gatea 1 s (cuenta desde el primer mensaje a /cmd_vel)
-   ssh $CALLEJA_SSH "$P retroceder 3"
-   ssh $CALLEJA_SSH "$P emote"           # lift_feet: levanta los pies 30 mm y los baja
-   ssh $CALLEJA_SSH "$P parar"           # al terminar: los servos dejan de aguantar
+   P='~/calleja_ws/src/stair_climber/stair_climber_bringup/tools/calibracion_camara/postura.sh'   # ~ of the Pi
+   ssh $CALLEJA_SSH "$P avanzar 1"       # crawl forward 1 s (counted from the first /cmd_vel message)
+   ssh $CALLEJA_SSH "$P retroceder 3"    # backward 3 s
+   ssh $CALLEJA_SSH "$P emote"           # lift_feet: lifts the feet 30 mm and lowers them
+   ssh $CALLEJA_SSH "$P parar"           # at the end: the servos stop holding
    ```
 
-   Gateando, el robot gira un poco: si el tablero se sale de la imagen, recolócalo.
-4. Pasa los valores a `stair_climber_vision/config/vision_robot_real.yaml`. Si el cuerpo queda plano en el suelo,
-   la altura de la cámara debe salir ~52 mm (CAD): sirve para comprobar que la tablet estaba vertical.
+   While crawling, the robot turns a little: if the board leaves the image, move it back.
+4. Copy the values to `stair_climber_vision/config/vision_robot_real.yaml`. If the body ends up flat on the floor, the
+   camera height should come out at ~52 mm (CAD): it serves to check that the tablet was vertical.
 
-Con el tablero tumbado (`python3 $T/postura_live.py <cuadro> <grosor de la tablet>`) el script también funciona, para
-cámaras más altas.
+With the board lying down (`python3 $T/postura_live.py <square> <tablet thickness>`) the script also works, for
+higher cameras.
 
-**Resultado (2026-12-16):** el robot real tiene **una sola postura**: el cuerpo plano, apoyado en el suelo (visto a
-ojo tras arrancar, gatear 1-5 s adelante y atrás y `lift_feet`). La postura morro arriba de Gazebo no aparece.
+**Result (2026-12-16):** the real robot has **a single pose**: the body flat, resting on the floor (seen by eye after
+starting, crawling 1-5 s forward and backward, and `lift_feet`). Gazebo's nose-up pose does not appear.
 
-- **Altura:** con la cabeza en el suelo, del CAD: el fondo de la cabeza está a −33.9 mm en `base_link`, así que
-  `base.height` = 0.034 m y la cámara queda a 52.4 mm.
-- **Inclinación:** la mejor medida dio la cámara a 50.5 mm (2 mm del CAD) y **3.0° morro abajo** →
-  `base.pitch` 0.052. Con el cuerpo plano, esos 3° son la inclinación de la cámara (montaje o cabeza); para la visión
-  es lo mismo.
-- Las demás medidas dieron la cámara a 33-41 mm y 1.6-2.3°. Es lo que sale si la tablet está echada ~1.5° hacia atrás
-  (ver abajo), así que no se usan.
+- **Height:** with the head on the floor, from the CAD: the bottom of the head is at −33.9 mm in `base_link`, so
+  `base.height` = 0.034 m and the camera sits at 52.4 mm.
+- **Tilt:** the best measurement gave the camera at 50.5 mm (2 mm from the CAD) and **3.0° nose down** →
+  `base.pitch` 0.052. With the body flat, those 3° are the camera tilt (mounting or head); for vision it is the same.
+- The other measurements gave the camera at 33-41 mm and 1.6-2.3°. That is what comes out if the tablet leans ~1.5°
+  backwards (see below), so they are not used.
 
-**Incertidumbre:** el cálculo supone el tablero vertical. Si está echado 1° hacia atrás, la inclinación medida sale
-~1° más morro arriba y la altura ~12 mm más baja (a 0.69 m). Para repetir la medida, comprueba con un nivel (el del
-móvil) que la tablet está vertical, y compara la altura de la cámara con los 52.4 mm del CAD: si no cuadra, la tablet
-está inclinada.
+**Uncertainty:** the computation assumes the board is vertical. If it leans 1° backwards, the measured tilt comes out
+~1° more nose up and the height ~12 mm lower (at 0.69 m). To repeat the measurement, check with a level (the phone's)
+that the tablet is vertical, and compare the camera height with the 52.4 mm of the CAD: if it does not match, the
+tablet is tilted.
 
-## Convenciones
+## Conventions
 
-- Cámara en `base_link` (CAD, `sensors.urdf.xacro`): x 39.3 mm, z 18.5 mm, sin giro. El óptico es el estándar
-  (z adelante, x derecha, y abajo).
-- `base.pitch` > 0 = morro abajo; rotación `Ry(pitch) · Rx(roll)`, la misma que `stair_climber_vision`. Verificado
-  con poses sintéticas (proyección de un tablero con altura, pitch, roll y yaw conocidos): se recuperan exactos.
+- Camera in `base_link` (CAD, `sensors.urdf.xacro`): x 39.3 mm, z 18.5 mm, no rotation. The optical frame is the
+  standard one (z forward, x right, y down).
+- `base.pitch` > 0 = nose down; rotation `Ry(pitch) · Rx(roll)`, the same as `stair_climber_vision`. Verified with
+  synthetic poses (projection of a board with known height, pitch, roll and yaw): they are recovered exactly.
