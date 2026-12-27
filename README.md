@@ -9,7 +9,12 @@ PCA9685, a camera and an HC-SR04.
 
 ## Project results
 
-The real robot climbing stairs with its two legs (GIFs at ×6; full videos in
+The real robot climbing a whole flight of stairs in one continuous run, no hands and no restarts (GIF at ×36;
+[video at ×12](docs/stair_climbing_videos/climb_03_full_staircase_x12.mp4?raw=true), with side and top shots at the end):
+
+<img src="docs/gifs/real_climb_03_full_staircase.gif" alt="Calleja climbing a whole flight of stairs" width="240">
+
+Single steps, close up (GIFs at ×6; full videos in
 [`docs/stair_climbing_videos/`](docs/stair_climbing_videos/README.md)):
 
 | Stair step ([video](docs/stair_climbing_videos/climb_01_stairs.mp4?raw=true)) | Wooden step, seen from above ([video](docs/stair_climbing_videos/climb_02_wooden_step.mp4?raw=true)) |
@@ -21,6 +26,8 @@ What the robot does today:
 - **Climbs a 178 mm step on the real robot** with the `climb_178_real` emote, tuned phase by phase with the climb
   tuner on the Lab III staircase (2026-12-18). In simulation `climb_178` climbs the first 3 steps of that staircase in
   5 of 5 runs.
+- **Climbs a whole flight of stairs on the real robot in one continuous run** (about 8 steps,
+  [video ×12](docs/stair_climbing_videos/climb_03_full_staircase_x12.mp4?raw=true)).
 - **Crawls under teleoperation** with a gait tuned live on the real floor (gait tuner), and replays recorded expert
   teleoperations (macros `ev1`, `full_stairs`).
 - **Avoids the obstacle and climbs on its own in simulation** (`stairclimber_vision`: sonar + camera, 3 steps in 5 of 5
